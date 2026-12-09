@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.ingestion.InboxSubmission;
 import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
+import dev.junyoung.omnia.ingestion.internal.domain.InboxItem;
 import dev.junyoung.omnia.ingestion.internal.repository.InboxRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +20,6 @@ public class SubmitService implements InboxSubmission {
 	@Override
 	@Transactional
 	public UUID submit(InboxSubmitCommand command) {
-		throw new UnsupportedOperationException("not implemented");
+		return inboxRepository.save(InboxItem.from(command));
 	}
 }
