@@ -88,6 +88,26 @@ jooq {
                 }
             }
         }
+        create("agent") {
+            configuration {
+                jdbc {
+                    driver = "org.postgresql.Driver"
+                    url = dbUrl
+                    user = dbUser
+                    password = dbPassword
+                }
+                generator {
+                    database {
+                        name = "org.jooq.meta.postgres.PostgresDatabase"
+                        inputSchema = "agent"
+                    }
+                    target {
+                        packageName = "dev.junyoung.omnia.agent.internal.persistence.jooq"
+                        directory = "src/main/generated"
+                    }
+                }
+            }
+        }
     }
 }
 
