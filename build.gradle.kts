@@ -62,6 +62,31 @@ flyway {
     locations = arrayOf("filesystem:$projectDir/src/main/resources/db/migration")
 }
 
+jooq {
+    executions {
+        create("ingestion") {
+            configuration {
+                jdbc {
+                    driver = "org.postgresql.Driver"
+                    url = dbUrl
+                    user = dbUser
+                    password = dbPassword
+                }
+                generator {
+                    database {
+                        name = "org.jooq.meta.postgres.PostgresDatabase"
+                        inputSchema = "ingestion"
+                    }
+                    target {
+                        packageName = "dev.junyoung.omnia.ingestion.internal.persistence.jooq"
+                        directory = "src/main/generated"
+                    }
+                }
+            }
+        }
+    }
+}
+
 // 생성 코드는 자동으로 소스 루트가 되지 않는다.
 sourceSets {
     main {
