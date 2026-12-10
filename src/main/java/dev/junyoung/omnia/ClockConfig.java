@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent.internal.config;
+package dev.junyoung.omnia;
 
 import java.time.Clock;
 
