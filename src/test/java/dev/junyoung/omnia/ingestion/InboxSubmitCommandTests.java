@@ -24,6 +24,14 @@ class InboxSubmitCommandTests {
 	}
 
 	@Test
+	@DisplayName("content가 100,000자를 넘으면 거부하고 100,000자까지는 허용한다")
+	void limitsContentLength() {
+		assertThat(new InboxSubmitCommand("t", "x".repeat(100_000), "TEXT", Map.of(), agent).content()).hasSize(100_000);
+		assertThatThrownBy(() -> new InboxSubmitCommand("t", "x".repeat(100_001), "TEXT", Map.of(), agent))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
 	@DisplayName("제출자가 없으면 거부한다")
 	void rejectsMissingSubmitter() {
 		assertThatThrownBy(() -> new InboxSubmitCommand("t", "c", "TEXT", Map.of(), null))
