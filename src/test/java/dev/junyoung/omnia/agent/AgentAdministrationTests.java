@@ -13,7 +13,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,7 +73,7 @@ class AgentAdministrationTests {
 		administration.createAgent("hermes", null, Set.of());
 
 		assertThatThrownBy(() -> administration.createAgent("hermes", null, Set.of()))
-			.isInstanceOf(DuplicateKeyException.class);
+			.isInstanceOf(DuplicateAgentNameException.class);
 	}
 
 	@Test
@@ -159,12 +158,23 @@ class AgentAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("0 이하의 ttl은 거부한다")
+	void rejectsNonPositiveTtl() {
+		UUID agentId = administration.createAgent("hermes", null, Set.of());
+
+		assertThatThrownBy(() -> administration.issueToken(agentId, Duration.ZERO))
+			.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> administration.issueToken(agentId, Duration.ofSeconds(-1)))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
 	@DisplayName("없는 에이전트나 토큰은 거부한다")
 	void rejectsUnknownTargets() {
 		assertThatThrownBy(() -> administration.issueToken(UUID.randomUUID(), null))
-			.isInstanceOf(IllegalArgumentException.class);
+			.isInstanceOf(AgentNotFoundException.class);
 		assertThatThrownBy(() -> administration.revokeToken(UUID.randomUUID()))
-			.isInstanceOf(IllegalArgumentException.class);
+			.isInstanceOf(CredentialNotFoundException.class);
 	}
 
 	private List<String> permissionsOf(UUID agentId) {

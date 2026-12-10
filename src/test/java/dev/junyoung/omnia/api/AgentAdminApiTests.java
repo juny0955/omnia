@@ -1,0 +1,170 @@
+package dev.junyoung.omnia.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Set;
+import java.util.UUID;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.jayway.jsonpath.JsonPath;
+
+import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.agent.AgentAdministration;
+import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.agent.AuthenticatedAgent;
+import dev.junyoung.omnia.agent.IssuedToken;
+import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+@Transactional
+@DisplayName("관리 API: 에이전트 등록과 토큰")
+class AgentAdminApiTests {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	AdminTokenStore adminTokens;
+
+	@Autowired
+	AgentAdministration administration;
+
+	@Autowired
+	AgentAuthentication authentication;
+
+	private String adminAuth() {
+		return "Bearer " + adminTokens.issue().token();
+	}
+
+	@Test
+	@DisplayName("에이전트를 만들고 토큰을 발급하면 그 토큰으로 인증된다")
+	void createsAgentAndIssuesWorkingToken() throws Exception {
+		String agentBody = createAgent("hermes", "[\"ingestion:submit\"]")
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		String agentId = JsonPath.read(agentBody, "$.id");
+
+		String tokenBody = issueToken(agentId, null)
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.token").value(org.hamcrest.Matchers.startsWith("omn_")))
+			.andExpect(jsonPath("$.expiresAt").doesNotExist())
+			.andReturn().getResponse().getContentAsString();
+		String token = JsonPath.read(tokenBody, "$.token");
+
+		AuthenticatedAgent agent = authentication.authenticate(token).orElseThrow();
+		assertThat(agent.agentId()).isEqualTo(UUID.fromString(agentId));
+		assertThat(agent.permissions()).containsExactly(Permission.INGESTION_SUBMIT);
+	}
+
+	@Test
+	@DisplayName("권한 없이도 에이전트를 만들 수 있다")
+	void createsAgentWithoutPermissions() throws Exception {
+		mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"viewer\"}"))
+			.andExpect(status().isCreated());
+	}
+
+	@Test
+	@DisplayName("expiresInSeconds를 주면 만료 시각이 응답에 포함된다")
+	void issuesTokenWithExpiry() throws Exception {
+		UUID agentId = administration.createAgent("hermes", null, Set.of());
+
+		issueToken(agentId.toString(), "{\"expiresInSeconds\":3600}")
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.expiresAt").exists());
+	}
+
+	@Test
+	@DisplayName("토큰을 폐기하면 인증에 실패하고 다시 폐기해도 204")
+	void revokesToken() throws Exception {
+		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		IssuedToken issued = administration.issueToken(agentId, null);
+
+		revoke(issued.credentialId()).andExpect(status().isNoContent());
+		revoke(issued.credentialId()).andExpect(status().isNoContent());
+
+		assertThat(authentication.authenticate(issued.token())).isEmpty();
+	}
+
+	@Test
+	@DisplayName("이름이 비었거나 알 수 없는 권한이면 400")
+	void rejectsInvalidInput() throws Exception {
+		createAgent(" ", "[]").andExpect(status().isBadRequest());
+		createAgent("hermes", "[\"nope:nope\"]").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("nope:nope")));
+	}
+
+	@Test
+	@DisplayName("expiresInSeconds가 0 이하면 400")
+	void rejectsNonPositiveExpiry() throws Exception {
+		UUID agentId = administration.createAgent("hermes", null, Set.of());
+
+		issueToken(agentId.toString(), "{\"expiresInSeconds\":0}").andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("없는 에이전트나 토큰이면 404")
+	void returnsNotFound() throws Exception {
+		issueToken(UUID.randomUUID().toString(), null).andExpect(status().isNotFound());
+		revoke(UUID.randomUUID()).andExpect(status().isNotFound());
+	}
+
+	@Test
+	@DisplayName("같은 이름의 에이전트는 409")
+	void rejectsDuplicateName() throws Exception {
+		createAgent("hermes", "[]").andExpect(status().isCreated());
+
+		createAgent("hermes", "[]").andExpect(status().isConflict());
+	}
+
+	@Test
+	@DisplayName("인증이 없으면 401이고 에이전트 토큰이면 403")
+	void requiresAdminAuthentication() throws Exception {
+		mvc.perform(post("/api/admin/agents").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))
+			.andExpect(status().isUnauthorized());
+
+		UUID agentId = administration.createAgent("hermes", null,
+			Set.of(Permission.INGESTION_SUBMIT, Permission.INGESTION_PROCESS));
+		IssuedToken agent = administration.issueToken(agentId, null);
+		mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))
+			.andExpect(status().isForbidden());
+	}
+
+	private ResultActions createAgent(String name, String permissionsJson) throws Exception {
+		return mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"name\":\"" + name + "\",\"permissions\":" + permissionsJson + "}"));
+	}
+
+	private ResultActions issueToken(String agentId, String body) throws Exception {
+		var request = post("/api/admin/agents/" + agentId + "/tokens")
+			.header(HttpHeaders.AUTHORIZATION, adminAuth());
+		if (body != null) {
+			request.contentType(MediaType.APPLICATION_JSON).content(body);
+		}
+		return mvc.perform(request);
+	}
+
+	private ResultActions revoke(UUID credentialId) throws Exception {
+		return mvc.perform(delete("/api/admin/tokens/" + credentialId).header(HttpHeaders.AUTHORIZATION, adminAuth()));
+	}
+}

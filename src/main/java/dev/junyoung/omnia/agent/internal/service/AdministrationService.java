@@ -8,10 +8,14 @@ import java.util.Base64;
 import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.agent.AgentAdministration;
+import dev.junyoung.omnia.agent.AgentNotFoundException;
+import dev.junyoung.omnia.agent.CredentialNotFoundException;
+import dev.junyoung.omnia.agent.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.internal.repository.AgentRepository;
@@ -35,7 +39,12 @@ public class AdministrationService implements AgentAdministration {
 		if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
 			throw new IllegalArgumentException("name must be 1-" + NAME_MAX_LENGTH + " characters");
 		}
-		UUID agentId = repository.insertAgent(name, description);
+		UUID agentId;
+		try {
+			agentId = repository.insertAgent(name, description);
+		} catch (DuplicateKeyException e) {
+			throw new DuplicateAgentNameException(name);
+		}
 		repository.insertPermissions(agentId, permissions);
 		return agentId;
 	}
@@ -43,20 +52,23 @@ public class AdministrationService implements AgentAdministration {
 	@Override
 	@Transactional
 	public IssuedToken issueToken(UUID agentId, Duration ttl) {
+		if (ttl != null && (ttl.isZero() || ttl.isNegative())) {
+			throw new IllegalArgumentException("ttl must be positive");
+		}
 		if (!repository.existsAgent(agentId)) {
-			throw new IllegalArgumentException("unknown agent: " + agentId);
+			throw new AgentNotFoundException(agentId);
 		}
 		String token = newToken();
 		OffsetDateTime expiresAt = ttl == null ? null : OffsetDateTime.now(clock).plus(ttl);
 		UUID credentialId = repository.insertCredential(agentId, TokenHasher.sha256(token), expiresAt);
-		return new IssuedToken(credentialId, token);
+		return new IssuedToken(credentialId, token, expiresAt);
 	}
 
 	@Override
 	@Transactional
 	public void revokeToken(UUID credentialId) {
 		if (!repository.revokeCredential(credentialId, OffsetDateTime.now(clock))) {
-			throw new IllegalArgumentException("unknown credential: " + credentialId);
+			throw new CredentialNotFoundException(credentialId);
 		}
 	}
 
