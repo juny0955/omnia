@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.ingestion.InboxSubmission;
 import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
+import dev.junyoung.omnia.ingestion.SubmissionStatus;
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -68,5 +69,32 @@ public class InboxTools {
 		UUID id = inboxSubmission.submit(
 			new InboxSubmitCommand(title, content, contentType, metadata, CurrentAgent.get().agentId()));
 		return new InboxSubmitResult(id);
+	}
+
+	@McpTool(
+		name = "inbox_status",
+		description = """
+			inbox_submit으로 제출한 항목의 처리 상태를 조회한다.
+			본인이 제출한 항목만 조회할 수 있다.
+
+			상태:
+			- PENDING: 처리 대기 중
+			- PROCESSING: Curator가 처리 중
+			- COMPLETED: 지식으로 반영됨
+			- REJECTED: 지식으로 반영하지 않기로 결정됨
+			- FAILED: 처리에 실패함
+			""",
+		generateOutputSchema = true,
+		annotations = @McpAnnotations(
+			readOnlyHint = true,
+			destructiveHint = false,
+			idempotentHint = true,
+			openWorldHint = false))
+	@PreAuthorize("hasAuthority('ingestion:submit')")
+	public InboxStatusResult inboxStatus(
+		@McpToolParam(description = "inbox_submit이 돌려준 항목 id") UUID id) {
+		SubmissionStatus status = inboxSubmission.findStatus(id, CurrentAgent.get().agentId())
+			.orElseThrow(() -> new IllegalArgumentException("제출한 항목을 찾을 수 없다: " + id));
+		return new InboxStatusResult(status.id(), status.status(), status.createdAt(), status.processedAt());
 	}
 }
