@@ -1,14 +1,23 @@
 package dev.junyoung.omnia.mcp.internal;
 
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpTool.McpAnnotations;
 import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
+import dev.junyoung.omnia.ingestion.InboxSubmission;
+import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
+import lombok.RequiredArgsConstructor;
+
 @Component
+@RequiredArgsConstructor
 public class InboxTools {
+
+	private final InboxSubmission inboxSubmission;
 
 	@McpTool(
 		name = "inbox_submit",
@@ -39,9 +48,10 @@ public class InboxTools {
 			destructiveHint = false,
 			idempotentHint = false,
 			openWorldHint = false))
+	@PreAuthorize("hasAuthority('ingestion:submit')")
 	public InboxSubmitResult inboxSubmit(
 		@McpToolParam(
-			description = "보존할 정보의 본문. 일반 텍스트 또는 Markdown으로 작성한다."
+			description = "보존할 정보의 본문. 일반 텍스트 또는 Markdown으로 작성한다. 100,000자 제한"
 		) String content,
 		@McpToolParam(
 			description = "본문의 내용을 대표하는 간결한 제목. 제목이 없는 경우 생략할 수 있다.",
@@ -55,6 +65,8 @@ public class InboxTools {
 			description = "출처 URL, 문서명 등 본문과 관련된 부가 정보를 키-값 형태로 제공한다.",
 			required = false
 		) Map<String, Object> metadata) {
-		throw new UnsupportedOperationException("inbox_submit은 아직 구현되지 않았다");
+		UUID id = inboxSubmission.submit(
+			new InboxSubmitCommand(title, content, contentType, metadata, CurrentAgent.get().agentId()));
+		return new InboxSubmitResult(id);
 	}
 }

@@ -1,0 +1,20 @@
+package dev.junyoung.omnia.mcp.internal;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+import dev.junyoung.omnia.agent.AuthenticatedAgent;
+
+final class CurrentAgent {
+
+	private CurrentAgent() {
+	}
+
+	static AuthenticatedAgent get() {
+		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedAgent agent) {
+			return agent;
+		}
+		throw new IllegalStateException("인증된 에이전트가 없다");
+	}
+}

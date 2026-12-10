@@ -72,11 +72,11 @@ class InboxToolContractTests {
 	}
 
 	@Test
-	@DisplayName("출력은 id와 status를 가진다")
+	@DisplayName("출력은 id만 가진다")
 	void declaresOutputSchema() throws Exception {
 		listTools()
 			.andExpect(jsonPath("$.result.tools[0].outputSchema.properties.id").exists())
-			.andExpect(jsonPath("$.result.tools[0].outputSchema.properties.status").exists());
+			.andExpect(jsonPath("$.result.tools[0].outputSchema.properties.status").doesNotExist());
 	}
 
 	private ResultActions listTools() throws Exception {
