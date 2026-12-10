@@ -3,11 +3,13 @@ package dev.junyoung.omnia.api.internal.security;
 import java.io.IOException;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,10 +20,12 @@ class BearerTokenFilter extends OncePerRequestFilter {
 
 	private static final String PREFIX = "Bearer ";
 
-	private final AgentAuthentication authentication;
+	private final AgentAuthentication agentAuthentication;
+	private final AdminTokenStore adminTokens;
 
-	BearerTokenFilter(AgentAuthentication authentication) {
-		this.authentication = authentication;
+	BearerTokenFilter(AgentAuthentication agentAuthentication, AdminTokenStore adminTokens) {
+		this.agentAuthentication = agentAuthentication;
+		this.adminTokens = adminTokens;
 	}
 
 	@Override
@@ -29,12 +33,26 @@ class BearerTokenFilter extends OncePerRequestFilter {
 		throws ServletException, IOException {
 		String header = request.getHeader(HttpHeaders.AUTHORIZATION);
 		if (header != null && header.regionMatches(true, 0, PREFIX, 0, PREFIX.length())) {
-			authentication.authenticate(header.substring(PREFIX.length()).trim()).ifPresent(agent -> {
-				SecurityContext context = SecurityContextHolder.createEmptyContext();
-				context.setAuthentication(new AgentAuthenticationToken(agent));
-				SecurityContextHolder.setContext(context);
-			});
+			authenticate(header.substring(PREFIX.length()).trim());
 		}
 		chain.doFilter(request, response);
+	}
+
+	// 접두사로 관리자와 에이전트를 가른다. 관리자 토큰은 에이전트 검증으로 넘기지 않는다.
+	private void authenticate(String token) {
+		if (token.startsWith(AdminTokenStore.PREFIX)) {
+			if (adminTokens.isValid(token)) {
+				setAuthentication(new AdminAuthenticationToken());
+			}
+			return;
+		}
+		agentAuthentication.authenticate(token)
+			.ifPresent(agent -> setAuthentication(new AgentAuthenticationToken(agent)));
+	}
+
+	private void setAuthentication(Authentication authentication) {
+		SecurityContext context = SecurityContextHolder.createEmptyContext();
+		context.setAuthentication(authentication);
+		SecurityContextHolder.setContext(context);
 	}
 }

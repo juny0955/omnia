@@ -14,6 +14,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 
 @Configuration
 @EnableWebSecurity
@@ -22,15 +23,16 @@ class SecurityConfig {
 
 	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.
 	@Bean
-	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication) {
+	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens) {
 		return http
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-			.addFilterBefore(new BearerTokenFilter(authentication), AuthorizationFilter.class)
+			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens), AuthorizationFilter.class)
 			.build();
 	}
 }

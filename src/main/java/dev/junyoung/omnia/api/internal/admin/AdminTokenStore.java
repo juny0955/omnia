@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AdminTokenStore {
 
-	static final String PREFIX = "adm_";
+	public static final String PREFIX = "adm_";
 	private static final int TOKEN_BYTES = 32;
 	private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -40,7 +40,7 @@ public class AdminTokenStore {
 		return new AdminToken(token, expiresAt);
 	}
 
-	boolean isValid(String token) {
+	public boolean isValid(String token) {
 		if (token == null) {
 			return false;
 		}
