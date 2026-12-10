@@ -35,13 +35,13 @@ class AgentAuthenticationTests {
 		UUID agentId = agent("ACTIVE");
 		credential(agentId, TOKEN, null, null);
 		permission(agentId, "ingestion:submit");
-		permission(agentId, "ingestion:process");
+		permission(agentId, "curation:process");
 
 		AuthenticatedAgent result = authentication.authenticate(TOKEN).orElseThrow();
 
 		assertThat(result.agentId()).isEqualTo(agentId);
 		assertThat(result.permissions())
-			.containsExactlyInAnyOrder(Permission.INGESTION_SUBMIT, Permission.INGESTION_PROCESS);
+			.containsExactlyInAnyOrder(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS);
 	}
 
 	@Test

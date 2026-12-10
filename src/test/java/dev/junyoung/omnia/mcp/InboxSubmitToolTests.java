@@ -80,7 +80,7 @@ class InboxSubmitToolTests {
 	@Test
 	@DisplayName("ingestion:submit 권한이 없으면 도구 오류이고 저장되지 않는다")
 	void rejectsAgentWithoutSubmitPermission() throws Exception {
-		call(agent(Set.of(Permission.INGESTION_PROCESS)).token, """
+		call(agent(Set.of(Permission.CURATION_PROCESS)).token, """
 			{"content":"본문"}""")
 			.andExpect(jsonPath("$.result.isError").value(true));
 
