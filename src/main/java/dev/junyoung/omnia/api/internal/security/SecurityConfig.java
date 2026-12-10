@@ -1,0 +1,38 @@
+package dev.junyoung.omnia.api.internal.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+
+import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
+
+@Configuration
+@EnableWebSecurity
+@EnableMethodSecurity
+class SecurityConfig {
+
+	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.
+	@Bean
+	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens) {
+		return http
+			.csrf(AbstractHttpConfigurer::disable)
+			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+			.authorizeHttpRequests(requests -> requests
+				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
+				.anyRequest().authenticated())
+			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens), AuthorizationFilter.class)
+			.build();
+	}
+}
