@@ -1,6 +1,10 @@
 spring:
   application:
     name: omnia
+  autoconfigure:
+    exclude:
+      # 인증은 토큰 필터가 맡아서 기본 사용자와 임시 비밀번호가 필요 없다.
+      - org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   datasource:
     url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/omnia}
     username: ${DB_USER:omnia}
