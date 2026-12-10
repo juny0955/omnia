@@ -29,6 +29,7 @@ class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+				.requestMatchers("/mcp/**").hasRole(AgentAuthenticationToken.ROLE)
 				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
