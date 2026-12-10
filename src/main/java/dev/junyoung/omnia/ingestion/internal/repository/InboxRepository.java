@@ -2,12 +2,15 @@ package dev.junyoung.omnia.ingestion.internal.repository;
 
 import static dev.junyoung.omnia.ingestion.internal.persistence.jooq.Tables.INBOX;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
 import org.jooq.JSONB;
 import org.springframework.stereotype.Repository;
 
+import dev.junyoung.omnia.ingestion.InboxStatus;
+import dev.junyoung.omnia.ingestion.SubmissionStatus;
 import dev.junyoung.omnia.ingestion.internal.domain.InboxItem;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,5 +33,16 @@ public class InboxRepository {
 			.returning(INBOX.ID)
 			.fetchSingle()
 			.getId();
+	}
+
+	public Optional<SubmissionStatus> findStatus(UUID id, UUID submittedBy) {
+		return dsl.select(INBOX.ID, INBOX.STATUS, INBOX.CREATED_AT, INBOX.PROCESSED_AT)
+			.from(INBOX)
+			.where(INBOX.ID.eq(id).and(INBOX.SUBMITTED_BY.eq(submittedBy)))
+			.fetchOptional(r -> new SubmissionStatus(
+				r.get(INBOX.ID),
+				InboxStatus.valueOf(r.get(INBOX.STATUS)),
+				r.get(INBOX.CREATED_AT),
+				r.get(INBOX.PROCESSED_AT)));
 	}
 }
