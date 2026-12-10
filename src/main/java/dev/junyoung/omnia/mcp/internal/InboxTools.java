@@ -59,15 +59,11 @@ public class InboxTools {
 			required = false
 		) String title,
 		@McpToolParam(
-			description = "본문 형식. 허용값은 TEXT, MARKDOWN이며 생략하면 TEXT로 처리한다.",
-			required = false
-		) String contentType,
-		@McpToolParam(
 			description = "출처 URL, 문서명 등 본문과 관련된 부가 정보를 키-값 형태로 제공한다.",
 			required = false
 		) Map<String, Object> metadata) {
 		UUID id = inboxSubmission.submit(
-			new InboxSubmitCommand(title, content, contentType, metadata, CurrentAgent.get().agentId()));
+			new InboxSubmitCommand(title, content, metadata, CurrentAgent.get().agentId()));
 		return new InboxSubmitResult(id);
 	}
 

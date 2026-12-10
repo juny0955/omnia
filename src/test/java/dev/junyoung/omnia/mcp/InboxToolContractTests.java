@@ -58,7 +58,7 @@ class InboxToolContractTests {
 		Map<String, Object> schema = schema("inbox_submit", "inputSchema");
 
 		assertThat(required(schema)).containsExactly("content");
-		assertThat(properties(schema)).containsKeys("content", "title", "contentType", "metadata")
+		assertThat(properties(schema)).containsOnlyKeys("content", "title", "metadata")
 			.doesNotContainKey("submittedBy");
 	}
 

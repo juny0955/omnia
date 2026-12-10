@@ -27,7 +27,6 @@ public class InboxRepository {
 		return dsl.insertInto(INBOX)
 			.set(INBOX.TITLE, item.title())
 			.set(INBOX.CONTENT, item.content())
-			.set(INBOX.CONTENT_TYPE, item.contentType())
 			.set(INBOX.METADATA, JSONB.valueOf(JSON.writeValueAsString(item.metadata())))
 			.set(INBOX.SUBMITTED_BY, item.submittedBy())
 			.returning(INBOX.ID)

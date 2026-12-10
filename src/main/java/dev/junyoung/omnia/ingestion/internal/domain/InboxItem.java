@@ -8,7 +8,6 @@ import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
 public record InboxItem(
 	String title,
 	String content,
-	String contentType,
 	Map<String, Object> metadata,
 	UUID submittedBy
 ) {
@@ -17,7 +16,6 @@ public record InboxItem(
 		return new InboxItem(
 			command.title(),
 			command.content(),
-			command.contentType(),
 			command.metadata(),
 			command.submittedBy());
 	}

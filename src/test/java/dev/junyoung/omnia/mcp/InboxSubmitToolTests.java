@@ -50,7 +50,7 @@ class InboxSubmitToolTests {
 		Agent agent = agent(Set.of(Permission.INGESTION_SUBMIT));
 
 		String body = call(agent.token, """
-			{"content":"본문","title":"제목","contentType":"MARKDOWN","metadata":{"source":"web"}}""")
+			{"content":"본문","title":"제목","metadata":{"source":"web"}}""")
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.result.isError").value(false))
 			.andExpect(jsonPath("$.result.structuredContent.id").isNotEmpty())
@@ -58,12 +58,11 @@ class InboxSubmitToolTests {
 
 		UUID id = UUID.fromString(JsonPath.read(body, "$.result.structuredContent.id"));
 		Map<String, Object> row = jdbc.sql("""
-				select title, content, content_type, submitted_by, status, metadata ->> 'source' as source
+				select title, content, submitted_by, status, metadata ->> 'source' as source
 				from ingestion.inbox where id = :id""")
 			.param("id", id).query().singleRow();
 		assertThat(row.get("title")).isEqualTo("제목");
 		assertThat(row.get("content")).isEqualTo("본문");
-		assertThat(row.get("content_type")).isEqualTo("MARKDOWN");
 		assertThat(row.get("source")).isEqualTo("web");
 		assertThat(row.get("status")).isEqualTo("PENDING");
 		assertThat(row.get("submitted_by")).isEqualTo(agent.id);

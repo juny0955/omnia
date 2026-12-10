@@ -33,12 +33,11 @@ class InboxSubmissionTests {
 	@DisplayName("제출하면 PENDING으로 저장된다")
 	void savesSubmissionAsPending() {
 		UUID id = inboxSubmission.submit(
-			new InboxSubmitCommand("제목", "본문", "MARKDOWN", Map.of("source", "web"), agent));
+			new InboxSubmitCommand("제목", "본문", Map.of("source", "web"), agent));
 
 		Map<String, Object> row = row(id);
 		assertThat(row.get("title")).isEqualTo("제목");
 		assertThat(row.get("content")).isEqualTo("본문");
-		assertThat(row.get("content_type")).isEqualTo("MARKDOWN");
 		assertThat(row.get("source")).isEqualTo("web");
 		assertThat(row.get("submitted_by")).isEqualTo(agent);
 		assertThat(row.get("status")).isEqualTo("PENDING");
@@ -50,26 +49,25 @@ class InboxSubmissionTests {
 	@Test
 	@DisplayName("생략한 값은 기본값으로 저장된다")
 	void appliesDefaultsWhenOmitted() {
-		UUID id = inboxSubmission.submit(new InboxSubmitCommand(null, "본문", null, null, agent));
+		UUID id = inboxSubmission.submit(new InboxSubmitCommand(null, "본문", null, agent));
 
 		Map<String, Object> row = row(id);
 		assertThat(row.get("title")).isNull();
-		assertThat(row.get("content_type")).isEqualTo("TEXT");
 		assertThat(row.get("metadata_empty")).isEqualTo(true);
 	}
 
 	@Test
 	@DisplayName("제출마다 다른 ID를 반환한다")
 	void returnsDistinctIdPerSubmission() {
-		UUID first = inboxSubmission.submit(new InboxSubmitCommand("a", "본문", null, null, agent));
-		UUID second = inboxSubmission.submit(new InboxSubmitCommand("a", "본문", null, null, agent));
+		UUID first = inboxSubmission.submit(new InboxSubmitCommand("a", "본문", null, agent));
+		UUID second = inboxSubmission.submit(new InboxSubmitCommand("a", "본문", null, agent));
 
 		assertThat(first).isNotNull().isNotEqualTo(second);
 	}
 
 	private Map<String, Object> row(UUID id) {
 		return jdbc.sql("""
-				select title, content, content_type, submitted_by, status, attempt_count,
+				select title, content, submitted_by, status, attempt_count,
 				       metadata ->> 'source' as source,
 				       metadata = '{}'::jsonb as metadata_empty,
 				       started_at is null as not_started,

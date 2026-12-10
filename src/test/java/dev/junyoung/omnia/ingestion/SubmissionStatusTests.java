@@ -79,6 +79,6 @@ class SubmissionStatusTests {
 	}
 
 	private UUID submit(UUID submitter) {
-		return inboxSubmission.submit(new InboxSubmitCommand("제목", "본문", null, null, submitter));
+		return inboxSubmission.submit(new InboxSubmitCommand("제목", "본문", null, submitter));
 	}
 }
