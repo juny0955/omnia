@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.api.internal.security;
+package dev.junyoung.omnia.api.internal.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,9 +1,9 @@
-package dev.junyoung.omnia.api.internal.security;
+package dev.junyoung.omnia.api.internal.admin;
 
 import java.time.Instant;
 
 /** 평문은 로그인 응답으로 한 번만 나가므로 toString에서 가린다. */
-record AdminToken(String token, Instant expiresAt) {
+public record AdminToken(String token, Instant expiresAt) {
 
 	@Override
 	public String toString() {

@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.api.internal.security;
+package dev.junyoung.omnia.api.internal.admin;
 
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 /** 단일 인스턴스·단일 관리자 전제라 DB 없이 메모리에만 둔다. 재시작하면 모두 만료된다. */
 @Component
-class AdminTokenStore {
+public class AdminTokenStore {
 
 	static final String PREFIX = "adm_";
 	private static final int TOKEN_BYTES = 32;
@@ -28,7 +28,7 @@ class AdminTokenStore {
 		this.ttl = ttl;
 	}
 
-	AdminToken issue() {
+	public AdminToken issue() {
 		Instant now = clock.instant();
 		expiryByToken.values().removeIf(expiresAt -> !expiresAt.isAfter(now));
 

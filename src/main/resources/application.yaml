@@ -9,3 +9,6 @@ spring:
     default-schema: public
   jooq:
     sql-dialect: postgres
+omnia:
+  admin:
+    password-hash: ${OMNIA_ADMIN_PASSWORD_HASH}
