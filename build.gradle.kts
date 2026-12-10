@@ -15,6 +15,7 @@ plugins {
     id("org.flywaydb.flyway") version "12.11.0"
 }
 val springModulithVersion by extra("2.2.0")
+val springAiVersion by extra("2.1.0")
 
 group = "dev.junyoung"
 version = "0.0.1-SNAPSHOT"
@@ -31,6 +32,7 @@ repositories {
 }
 
 dependencies {
+    implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springframework.modulith:spring-modulith-starter-core")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
@@ -55,6 +57,7 @@ dependencies {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.modulith:spring-modulith-bom:$springModulithVersion")
+        mavenBom("org.springframework.ai:spring-ai-bom:$springAiVersion")
     }
 }
 

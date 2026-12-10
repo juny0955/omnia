@@ -65,129 +65,115 @@ public class InboxRecord extends UpdatableRecordImpl<InboxRecord> {
     }
 
     /**
-     * Setter for <code>ingestion.inbox.content_type</code>.
-     */
-    public void setContentType(String value) {
-        set(3, value);
-    }
-
-    /**
-     * Getter for <code>ingestion.inbox.content_type</code>.
-     */
-    public String getContentType() {
-        return (String) get(3);
-    }
-
-    /**
      * Setter for <code>ingestion.inbox.metadata</code>.
      */
     public void setMetadata(JSONB value) {
-        set(4, value);
+        set(3, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.metadata</code>.
      */
     public JSONB getMetadata() {
-        return (JSONB) get(4);
+        return (JSONB) get(3);
     }
 
     /**
      * Setter for <code>ingestion.inbox.submitted_by</code>.
      */
     public void setSubmittedBy(UUID value) {
-        set(5, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.submitted_by</code>.
      */
     public UUID getSubmittedBy() {
-        return (UUID) get(5);
+        return (UUID) get(4);
     }
 
     /**
      * Setter for <code>ingestion.inbox.status</code>.
      */
     public void setStatus(String value) {
-        set(6, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.status</code>.
      */
     public String getStatus() {
-        return (String) get(6);
+        return (String) get(5);
     }
 
     /**
      * Setter for <code>ingestion.inbox.attempt_count</code>.
      */
     public void setAttemptCount(Integer value) {
-        set(7, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.attempt_count</code>.
      */
     public Integer getAttemptCount() {
-        return (Integer) get(7);
+        return (Integer) get(6);
     }
 
     /**
      * Setter for <code>ingestion.inbox.created_at</code>.
      */
     public void setCreatedAt(OffsetDateTime value) {
-        set(8, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.created_at</code>.
      */
     public OffsetDateTime getCreatedAt() {
-        return (OffsetDateTime) get(8);
+        return (OffsetDateTime) get(7);
     }
 
     /**
      * Setter for <code>ingestion.inbox.started_at</code>.
      */
     public void setStartedAt(OffsetDateTime value) {
-        set(9, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.started_at</code>.
      */
     public OffsetDateTime getStartedAt() {
-        return (OffsetDateTime) get(9);
+        return (OffsetDateTime) get(8);
     }
 
     /**
      * Setter for <code>ingestion.inbox.processed_at</code>.
      */
     public void setProcessedAt(OffsetDateTime value) {
-        set(10, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.processed_at</code>.
      */
     public OffsetDateTime getProcessedAt() {
-        return (OffsetDateTime) get(10);
+        return (OffsetDateTime) get(9);
     }
 
     /**
      * Setter for <code>ingestion.inbox.expires_at</code>.
      */
     public void setExpiresAt(OffsetDateTime value) {
-        set(11, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>ingestion.inbox.expires_at</code>.
      */
     public OffsetDateTime getExpiresAt() {
-        return (OffsetDateTime) get(11);
+        return (OffsetDateTime) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -213,13 +199,12 @@ public class InboxRecord extends UpdatableRecordImpl<InboxRecord> {
     /**
      * Create a detached, initialised InboxRecord
      */
-    public InboxRecord(UUID id, String title, String content, String contentType, JSONB metadata, UUID submittedBy, String status, Integer attemptCount, OffsetDateTime createdAt, OffsetDateTime startedAt, OffsetDateTime processedAt, OffsetDateTime expiresAt) {
+    public InboxRecord(UUID id, String title, String content, JSONB metadata, UUID submittedBy, String status, Integer attemptCount, OffsetDateTime createdAt, OffsetDateTime startedAt, OffsetDateTime processedAt, OffsetDateTime expiresAt) {
         super(Inbox.INBOX);
 
         setId(id);
         setTitle(title);
         setContent(content);
-        setContentType(contentType);
         setMetadata(metadata);
         setSubmittedBy(submittedBy);
         setStatus(status);

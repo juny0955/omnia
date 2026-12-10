@@ -15,6 +15,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import dev.junyoung.omnia.agent.AgentAuthentication;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 @EnableWebSecurity
@@ -29,7 +30,9 @@ class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+				.requestMatchers("/mcp/**").hasRole(AgentAuthenticationToken.ROLE)
 				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens), AuthorizationFilter.class)

@@ -1,5 +1,7 @@
 package dev.junyoung.omnia.api.internal.security;
 
+import java.util.stream.Stream;
+
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -8,12 +10,15 @@ import dev.junyoung.omnia.agent.Permission;
 
 class AgentAuthenticationToken extends AbstractAuthenticationToken {
 
+	static final String ROLE = "AGENT";
+
 	private final AuthenticatedAgent agent;
 
 	AgentAuthenticationToken(AuthenticatedAgent agent) {
-		super(agent.permissions().stream()
-			.map(Permission::getValue)
-			.map(SimpleGrantedAuthority::new)
+		super(Stream.concat(
+				Stream.of("ROLE_" + ROLE),
+				agent.permissions().stream().map(Permission::getValue)
+			).map(SimpleGrantedAuthority::new)
 			.toList());
 		this.agent = agent;
 		setAuthenticated(true);

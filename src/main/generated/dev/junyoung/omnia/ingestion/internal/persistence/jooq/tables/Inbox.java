@@ -74,11 +74,6 @@ public class Inbox extends TableImpl<InboxRecord> {
     public final TableField<InboxRecord, String> CONTENT = createField(DSL.name("content"), SQLDataType.CLOB.nullable(false), this, "");
 
     /**
-     * The column <code>ingestion.inbox.content_type</code>.
-     */
-    public final TableField<InboxRecord, String> CONTENT_TYPE = createField(DSL.name("content_type"), SQLDataType.VARCHAR(50).nullable(false).defaultValue(DSL.field(DSL.raw("'TEXT'::character varying"), SQLDataType.VARCHAR)), this, "");
-
-    /**
      * The column <code>ingestion.inbox.metadata</code>.
      */
     public final TableField<InboxRecord, JSONB> METADATA = createField(DSL.name("metadata"), SQLDataType.JSONB.nullable(false).defaultValue(DSL.field(DSL.raw("'{}'::jsonb"), SQLDataType.JSONB)), this, "");
