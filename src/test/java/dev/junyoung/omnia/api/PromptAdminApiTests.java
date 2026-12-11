@@ -183,9 +183,43 @@ class PromptAdminApiTests {
 	}
 
 	@Test
+	@DisplayName("프롬프트의 접근 목록은 허용된 에이전트의 id와 이름과 허용 시각을 돌려준다")
+	void listsAccessOfPrompt() throws Exception {
+		String assetId = JsonPath.read(
+			register("admin-access-list", null, "본문").andReturn().getResponse().getContentAsString(), "$.id");
+		UUID agentId = agents.createAgent("admin-access-agent", null, Set.of());
+		UUID unknown = UUID.randomUUID();
+		for (UUID id : new UUID[] {agentId, unknown}) {
+			mvc.perform(put("/api/admin/prompts/" + assetId + "/access/" + id)
+				.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNoContent());
+		}
+
+		mvc.perform(get("/api/admin/prompts/" + assetId + "/access").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(2))
+			.andExpect(jsonPath("$[?(@.agentId=='" + agentId + "')].agentName").value("admin-access-agent"))
+			.andExpect(jsonPath("$[?(@.agentId=='" + agentId + "')].grantedAt").isNotEmpty())
+			.andExpect(jsonPath("$[?(@.agentId=='" + unknown + "')].agentName").value(org.hamcrest.Matchers.contains((Object) null)));
+	}
+
+	@Test
+	@DisplayName("접근이 없는 프롬프트의 접근 목록은 비어 있고 없는 프롬프트는 404")
+	void accessListEmptyAndNotFound() throws Exception {
+		String assetId = JsonPath.read(
+			register("admin-access-empty", null, "본문").andReturn().getResponse().getContentAsString(), "$.id");
+
+		mvc.perform(get("/api/admin/prompts/" + assetId + "/access").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(get("/api/admin/prompts/" + UUID.randomUUID() + "/access")
+			.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNotFound());
+	}
+
+	@Test
 	@DisplayName("인증이 없으면 401이고 에이전트 토큰이면 403")
 	void requiresAdminAuthentication() throws Exception {
 		mvc.perform(get("/api/admin/prompts")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/prompts/" + UUID.randomUUID() + "/access")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/admin/agents/" + UUID.randomUUID() + "/prompts")).andExpect(status().isUnauthorized());
 
 		UUID agentId = agents.createAgent("admin-auth-" + UUID.randomUUID(), null, Set.of());

@@ -1,7 +1,9 @@
 package dev.junyoung.omnia.api.internal.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.junyoung.omnia.agent.AgentAdministration;
+import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.api.internal.controller.dto.PromptAccessResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptResponse;
@@ -32,6 +37,7 @@ import lombok.RequiredArgsConstructor;
 class PromptAdminController {
 
 	private final AssetAdministration administration;
+	private final AgentAdministration agentAdministration;
 
 	@PostMapping
 	ResponseEntity<RegisterPromptResponse> register(@RequestBody RegisterPromptRequest request) {
@@ -52,6 +58,15 @@ class PromptAdminController {
 		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, request.body()));
 		HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
 		return ResponseEntity.status(status).body(new PublishPromptResponse(result.version(), result.created()));
+	}
+
+	@GetMapping("/{assetId}/access")
+	List<PromptAccessResponse> listAccess(@PathVariable UUID assetId) {
+		Map<UUID, String> names = agentAdministration.listAgents().stream()
+			.collect(Collectors.toMap(AgentSummary::id, AgentSummary::name));
+		return administration.listAccess(assetId).stream()
+			.map(grant -> new PromptAccessResponse(grant.agentId(), names.get(grant.agentId()), grant.grantedAt()))
+			.toList();
 	}
 
 	@PutMapping("/{assetId}/access/{agentId}")
