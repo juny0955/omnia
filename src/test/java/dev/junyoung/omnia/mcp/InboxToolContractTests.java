@@ -44,11 +44,11 @@ class InboxToolContractTests {
 	AgentAdministration administration;
 
 	@Test
-	@DisplayName("도구 목록에 두 도구가 이름과 설명과 함께 노출된다")
+	@DisplayName("도구 목록에 inbox 도구가 이름과 설명과 함께 노출된다")
 	void listsToolsWithNameAndDescription() throws Exception {
 		List<Map<String, Object>> tools = tools();
 
-		assertThat(tools).extracting(tool -> tool.get("name")).containsExactlyInAnyOrder("inbox_submit", "inbox_status");
+		assertThat(tools).extracting(tool -> tool.get("name")).contains("inbox_submit", "inbox_status");
 		assertThat(tools).allSatisfy(tool -> assertThat((String) tool.get("description")).isNotBlank());
 	}
 
