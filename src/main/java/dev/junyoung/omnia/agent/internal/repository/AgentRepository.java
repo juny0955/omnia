@@ -5,13 +5,17 @@ import static dev.junyoung.omnia.agent.internal.persistence.jooq.Tables.CREDENTI
 import static dev.junyoung.omnia.agent.internal.persistence.jooq.Tables.PERMISSION;
 
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
+import dev.junyoung.omnia.agent.AgentSummary;
 import dev.junyoung.omnia.agent.Permission;
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +43,20 @@ public class AgentRepository {
 				.set(PERMISSION.AGENT_ID, agentId)
 				.set(PERMISSION.PERMISSION_, p.getValue()))
 			.toList()).execute();
+	}
+
+	public List<AgentSummary> listAgents() {
+		Map<UUID, Set<Permission>> permissions = dsl.select(PERMISSION.AGENT_ID, PERMISSION.PERMISSION_)
+			.from(PERMISSION)
+			.fetch().stream()
+			.flatMap(r -> Permission.from(r.value2()).map(p -> Map.entry(r.value1(), p)).stream())
+			.collect(Collectors.groupingBy(Map.Entry::getKey,
+				Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
+		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.STATUS, AGENT_.CREATED_AT)
+			.from(AGENT_)
+			.orderBy(AGENT_.NAME)
+			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), r.value4(),
+				permissions.getOrDefault(r.value1(), Set.of()), r.value5()));
 	}
 
 	public boolean existsAgent(UUID agentId) {

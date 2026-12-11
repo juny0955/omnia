@@ -49,6 +49,39 @@ class AgentAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("에이전트 목록은 이름 순으로 상태와 권한을 함께 돌려준다")
+	void listsAgentsByNameWithPermissions() {
+		UUID beta = administration.createAgent("list-beta", null, Set.of(Permission.KNOWLEDGE_READ));
+		UUID alpha = administration.createAgent("list-alpha", "첫째",
+			Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
+		UUID bare = administration.createAgent("list-bare", null, Set.of());
+
+		List<AgentSummary> agents = administration.listAgents().stream()
+			.filter(a -> a.name().startsWith("list-")).toList();
+
+		assertThat(agents).extracting(AgentSummary::name).containsExactly("list-alpha", "list-bare", "list-beta");
+		assertThat(agents).extracting(AgentSummary::id).containsExactly(alpha, bare, beta);
+		assertThat(agents.get(0).description()).isEqualTo("첫째");
+		assertThat(agents.get(0).status()).isEqualTo("ACTIVE");
+		assertThat(agents.get(0).permissions())
+			.containsExactlyInAnyOrder(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS);
+		assertThat(agents.get(0).createdAt()).isNotNull();
+		assertThat(agents.get(1).permissions()).isEmpty();
+		assertThat(agents.get(2).description()).isNull();
+		assertThat(agents.get(2).permissions()).containsExactly(Permission.KNOWLEDGE_READ);
+	}
+
+	@Test
+	@DisplayName("비활성 에이전트는 DISABLED 상태로 나온다")
+	void listsDisabledStatus() {
+		UUID agentId = administration.createAgent("list-disabled", null, Set.of());
+		jdbc.sql("update agent.agent set status = 'DISABLED' where id = :id").param("id", agentId).update();
+
+		assertThat(administration.listAgents()).filteredOn(a -> a.id().equals(agentId))
+			.singleElement().extracting(AgentSummary::status).isEqualTo("DISABLED");
+	}
+
+	@Test
 	@DisplayName("권한 없이도 에이전트를 만들 수 있다")
 	void createsAgentWithoutPermissions() {
 		UUID agentId = administration.createAgent("viewer", null, Set.of());
