@@ -17,6 +17,7 @@ import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
+import dev.junyoung.omnia.registry.AssetAccessGrant;
 import dev.junyoung.omnia.registry.AssetContent;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
@@ -76,6 +77,14 @@ public class AssetRepository {
 			.set(ASSET_ACCESS.ASSET_ID, assetId)
 			.onConflictDoNothing()
 			.execute();
+	}
+
+	public List<AssetAccessGrant> listAccess(UUID assetId) {
+		return dsl.select(ASSET_ACCESS.AGENT_ID, ASSET_ACCESS.CREATED_AT)
+			.from(ASSET_ACCESS)
+			.where(ASSET_ACCESS.ASSET_ID.eq(assetId))
+			.orderBy(ASSET_ACCESS.CREATED_AT, ASSET_ACCESS.AGENT_ID)
+			.fetch(r -> new AssetAccessGrant(r.value1(), r.value2()));
 	}
 
 	public void deleteAccess(UUID agentId, UUID assetId) {

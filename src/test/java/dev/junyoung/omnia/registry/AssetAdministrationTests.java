@@ -195,4 +195,41 @@ class AssetAdministrationTests {
 		assertThat(accessCount(first, assetId)).isZero();
 		assertThat(accessCount(second, assetId)).isEqualTo(1);
 	}
+
+	@Test
+	@DisplayName("접근 목록은 허용된 에이전트를 허용한 순서대로 돌려준다")
+	void listsAccessInGrantOrder() {
+		UUID assetId = register("acc-list", "본문");
+		UUID first = UUID.randomUUID();
+		UUID second = UUID.randomUUID();
+		administration.grantAccess(first, assetId);
+		jdbc.sql("update registry.asset_access set created_at = created_at - interval '1 hour' where asset_id = :id")
+			.param("id", assetId).update();
+		administration.grantAccess(second, assetId);
+
+		var grants = administration.listAccess(assetId);
+
+		assertThat(grants).extracting(AssetAccessGrant::agentId).containsExactly(first, second);
+		assertThat(grants).allSatisfy(grant -> assertThat(grant.grantedAt()).isNotNull());
+	}
+
+	@Test
+	@DisplayName("회수한 에이전트는 접근 목록에서 빠지고 접근이 없으면 목록이 비어 있다")
+	void accessListReflectsRevoke() {
+		UUID assetId = register("acc-list-revoke", "본문");
+		UUID agentId = UUID.randomUUID();
+		assertThat(administration.listAccess(assetId)).isEmpty();
+
+		administration.grantAccess(agentId, assetId);
+		administration.revokeAccess(agentId, assetId);
+
+		assertThat(administration.listAccess(assetId)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("없는 자산의 접근 목록은 조회할 수 없다")
+	void accessListRejectsUnknownAsset() {
+		assertThatThrownBy(() -> administration.listAccess(UUID.randomUUID()))
+			.isInstanceOf(AssetNotFoundException.class);
+	}
 }

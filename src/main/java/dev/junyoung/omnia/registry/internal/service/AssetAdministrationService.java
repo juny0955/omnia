@@ -7,6 +7,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.junyoung.omnia.registry.AssetAccessGrant;
 import dev.junyoung.omnia.registry.AssetAdministration;
 import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.AssetPublishResult;
@@ -62,6 +63,13 @@ public class AssetAdministrationService implements AssetAdministration {
 		repository.insertVersion(assetId, next, command.body());
 		repository.touchAsset(assetId);
 		return new AssetPublishResult(next, true);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AssetAccessGrant> listAccess(UUID assetId) {
+		requireAsset(assetId);
+		return repository.listAccess(assetId);
 	}
 
 	@Override

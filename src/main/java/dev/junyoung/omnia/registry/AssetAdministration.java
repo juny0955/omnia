@@ -23,6 +23,13 @@ public interface AssetAdministration {
 	AssetPublishResult publish(PublishAssetCommand command);
 
 	/**
+	 * 자산에 접근이 허용된 에이전트를 허용한 시각 순으로 돌려준다.
+	 *
+	 * @throws AssetNotFoundException 자산이 없을 때
+	 */
+	List<AssetAccessGrant> listAccess(UUID assetId);
+
+	/**
 	 * 에이전트에 자산 접근을 허용한다. 이미 허용돼 있으면 그대로 둔다.
 	 *
 	 * @throws AssetNotFoundException 자산이 없을 때
