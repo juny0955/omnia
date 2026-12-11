@@ -1,0 +1,9 @@
+package dev.junyoung.omnia.mcp.internal;
+
+import java.util.List;
+
+import dev.junyoung.omnia.knowledge.TagCount;
+
+/** knowledge_tags 도구의 출력. */
+public record KnowledgeTagsResult(List<TagCount> tags) {
+}

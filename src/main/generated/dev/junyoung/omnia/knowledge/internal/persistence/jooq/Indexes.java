@@ -4,6 +4,7 @@
 package dev.junyoung.omnia.knowledge.internal.persistence.jooq;
 
 
+import dev.junyoung.omnia.knowledge.internal.persistence.jooq.tables.Document;
 import dev.junyoung.omnia.knowledge.internal.persistence.jooq.tables.DocumentLink;
 import dev.junyoung.omnia.knowledge.internal.persistence.jooq.tables.DocumentTag;
 
@@ -23,6 +24,9 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
+    public static final Index IDX_DOCUMENT_BODY_TRGM = Internal.createIndex(DSL.name("idx_document_body_trgm"), Document.DOCUMENT, new OrderField[] { Document.DOCUMENT.BODY }, false);
     public static final Index IDX_DOCUMENT_LINK_TO = Internal.createIndex(DSL.name("idx_document_link_to"), DocumentLink.DOCUMENT_LINK, new OrderField[] { DocumentLink.DOCUMENT_LINK.TO_ID }, false);
+    public static final Index IDX_DOCUMENT_SUMMARY_TRGM = Internal.createIndex(DSL.name("idx_document_summary_trgm"), Document.DOCUMENT, new OrderField[] { Document.DOCUMENT.SUMMARY }, false);
     public static final Index IDX_DOCUMENT_TAG_TAG_ID = Internal.createIndex(DSL.name("idx_document_tag_tag_id"), DocumentTag.DOCUMENT_TAG, new OrderField[] { DocumentTag.DOCUMENT_TAG.TAG_ID }, false);
+    public static final Index IDX_DOCUMENT_TITLE_TRGM = Internal.createIndex(DSL.name("idx_document_title_trgm"), Document.DOCUMENT, new OrderField[] { Document.DOCUMENT.TITLE }, false);
 }
