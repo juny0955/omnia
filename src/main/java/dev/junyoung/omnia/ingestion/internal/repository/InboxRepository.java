@@ -11,11 +11,10 @@ import org.jooq.DSLContext;
 import org.jooq.JSONB;
 import org.springframework.stereotype.Repository;
 
-import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.ingestion.InboxStatus;
+import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
+import dev.junyoung.omnia.ingestion.submission.InboxSubmitCommand;
 import dev.junyoung.omnia.ingestion.submission.SubmissionStatus;
-import dev.junyoung.omnia.ingestion.internal.domain.InboxItem;
-import dev.junyoung.omnia.ingestion.internal.domain.ProcessingState;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -30,12 +29,12 @@ public class InboxRepository {
 
 	private final DSLContext dsl;
 
-	public UUID save(InboxItem item) {
+	public UUID save(InboxSubmitCommand command) {
 		return dsl.insertInto(INBOX)
-			.set(INBOX.TITLE, item.title())
-			.set(INBOX.CONTENT, item.content())
-			.set(INBOX.METADATA, JSONB.valueOf(JSON.writeValueAsString(item.metadata())))
-			.set(INBOX.SUBMITTED_BY, item.submittedBy())
+			.set(INBOX.TITLE, command.title())
+			.set(INBOX.CONTENT, command.content())
+			.set(INBOX.METADATA, JSONB.valueOf(JSON.writeValueAsString(command.metadata())))
+			.set(INBOX.SUBMITTED_BY, command.submittedBy())
 			.returning(INBOX.ID)
 			.fetchSingle()
 			.getId();

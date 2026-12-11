@@ -10,15 +10,15 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.junyoung.omnia.ingestion.InboxStatus;
+import dev.junyoung.omnia.ingestion.internal.repository.HistoryRepository;
+import dev.junyoung.omnia.ingestion.internal.repository.InboxRepository;
+import dev.junyoung.omnia.ingestion.internal.repository.ProcessingState;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.ingestion.processing.InboxNotFoundException;
 import dev.junyoung.omnia.ingestion.processing.InboxNotProcessingException;
 import dev.junyoung.omnia.ingestion.processing.InboxProcessing;
-import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ProcessingResult;
-import dev.junyoung.omnia.ingestion.internal.domain.ProcessingState;
-import dev.junyoung.omnia.ingestion.internal.repository.HistoryRepository;
-import dev.junyoung.omnia.ingestion.internal.repository.InboxRepository;
 import lombok.RequiredArgsConstructor;
 
 @Service

@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.ingestion.internal.domain;
+package dev.junyoung.omnia.ingestion.internal.repository;
 
 import java.time.OffsetDateTime;
 
