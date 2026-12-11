@@ -100,7 +100,7 @@ class ApiSecurityTests {
 	@Test
 	@DisplayName("권한이 없으면 403")
 	void forbidsWithoutPermission() throws Exception {
-		IssuedToken issued = issue(Set.of(Permission.INGESTION_PROCESS));
+		IssuedToken issued = issue(Set.of(Permission.CURATION_PROCESS));
 
 		mvc.perform(get("/probe/submit").header(HttpHeaders.AUTHORIZATION, "Bearer " + issued.token()))
 			.andExpect(status().isForbidden());

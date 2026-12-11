@@ -8,7 +8,8 @@ import lombok.Getter;
 @Getter
 public enum Permission {
 	INGESTION_SUBMIT("ingestion:submit"),
-	INGESTION_PROCESS("ingestion:process");
+	CURATION_PROCESS("curation:process"),
+	KNOWLEDGE_READ("knowledge:read");
 
 	private final String value;
 

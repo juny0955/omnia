@@ -38,14 +38,14 @@ class AgentAdministrationTests {
 	@DisplayName("에이전트를 만들면 ACTIVE 상태와 권한이 저장된다")
 	void createsActiveAgentWithPermissions() {
 		UUID agentId = administration.createAgent("hermes", "VPS 에이전트",
-			Set.of(Permission.INGESTION_SUBMIT, Permission.INGESTION_PROCESS));
+			Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
 
 		Map<String, Object> row = jdbc.sql("select name, description, status from agent.agent where id = :id")
 			.param("id", agentId).query().singleRow();
 		assertThat(row).containsEntry("name", "hermes")
 			.containsEntry("description", "VPS 에이전트")
 			.containsEntry("status", "ACTIVE");
-		assertThat(permissionsOf(agentId)).containsExactlyInAnyOrder("ingestion:submit", "ingestion:process");
+		assertThat(permissionsOf(agentId)).containsExactlyInAnyOrder("ingestion:submit", "curation:process");
 	}
 
 	@Test

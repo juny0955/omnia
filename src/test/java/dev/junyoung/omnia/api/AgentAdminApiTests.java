@@ -142,7 +142,7 @@ class AgentAdminApiTests {
 			.andExpect(status().isUnauthorized());
 
 		UUID agentId = administration.createAgent("hermes", null,
-			Set.of(Permission.INGESTION_SUBMIT, Permission.INGESTION_PROCESS));
+			Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
 		IssuedToken agent = administration.issueToken(agentId, null);
 		mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))

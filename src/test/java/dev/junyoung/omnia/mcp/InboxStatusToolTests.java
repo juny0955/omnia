@@ -99,7 +99,7 @@ class InboxStatusToolTests {
 		String owner = token(Set.of(Permission.INGESTION_SUBMIT));
 		String id = submit(owner);
 
-		callStatus(token(Set.of(Permission.INGESTION_PROCESS)), id)
+		callStatus(token(Set.of(Permission.CURATION_PROCESS)), id)
 			.andExpect(jsonPath("$.result.isError").value(true));
 	}
 

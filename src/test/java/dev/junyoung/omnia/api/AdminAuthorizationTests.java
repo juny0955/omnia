@@ -93,7 +93,7 @@ class AdminAuthorizationTests {
 	@Test
 	@DisplayName("에이전트 토큰으로 관리 경로에 접근하면 403")
 	void agentTokenCannotAccessAdminPath() throws Exception {
-		IssuedToken agent = issueAgentToken(Set.of(Permission.INGESTION_SUBMIT, Permission.INGESTION_PROCESS));
+		IssuedToken agent = issueAgentToken(Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
 
 		mvc.perform(get("/api/admin/probe").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token()))
 			.andExpect(status().isForbidden());
