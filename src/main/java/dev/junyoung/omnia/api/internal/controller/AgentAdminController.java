@@ -24,6 +24,9 @@ import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
+import dev.junyoung.omnia.registry.AssetReader;
+import dev.junyoung.omnia.registry.AssetType;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -32,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 class AgentAdminController {
 
 	private final AgentAdministration administration;
+	private final AssetReader assetReader;
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
@@ -42,6 +46,12 @@ class AgentAdminController {
 	@GetMapping("/agents")
 	List<AgentResponse> listAgents() {
 		return administration.listAgents().stream().map(AgentResponse::from).toList();
+	}
+
+	/** 에이전트가 prompt_list로 보는 것과 같은, 접근이 허용된 프롬프트 목록. */
+	@GetMapping("/agents/{agentId}/prompts")
+	List<PromptResponse> listAgentPrompts(@PathVariable UUID agentId) {
+		return assetReader.list(agentId, AssetType.PROMPT).stream().map(PromptResponse::from).toList();
 	}
 
 	@PostMapping("/agents/{agentId}/tokens")

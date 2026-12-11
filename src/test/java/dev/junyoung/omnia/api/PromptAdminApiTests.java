@@ -152,9 +152,41 @@ class PromptAdminApiTests {
 	}
 
 	@Test
+	@DisplayName("에이전트별 프롬프트 목록은 허용된 것만 최신 버전으로 돌려준다")
+	void listsPromptsOfAgent() throws Exception {
+		UUID agentId = agents.createAgent("admin-agent-prompts-" + UUID.randomUUID(), null, Set.of());
+		String allowed = JsonPath.read(
+			register("admin-ap-allowed", "허용", "v1").andReturn().getResponse().getContentAsString(), "$.id");
+		register("admin-ap-hidden", "숨김", "본문").andExpect(status().isCreated());
+		publish(allowed, "v2").andExpect(status().isCreated());
+		mvc.perform(put("/api/admin/prompts/" + allowed + "/access/" + agentId)
+			.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNoContent());
+
+		mvc.perform(get("/api/admin/agents/" + agentId + "/prompts").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].id").value(allowed))
+			.andExpect(jsonPath("$[0].name").value("admin-ap-allowed"))
+			.andExpect(jsonPath("$[0].version").value(2))
+			.andExpect(jsonPath("$[0].body").doesNotExist());
+	}
+
+	@Test
+	@DisplayName("허용된 프롬프트가 없는 에이전트의 목록은 비어 있다")
+	void listsNothingForAgentWithoutAccess() throws Exception {
+		UUID agentId = agents.createAgent("admin-agent-none-" + UUID.randomUUID(), null, Set.of());
+		register("admin-ap-none", null, "본문").andExpect(status().isCreated());
+
+		mvc.perform(get("/api/admin/agents/" + agentId + "/prompts").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(0));
+	}
+
+	@Test
 	@DisplayName("인증이 없으면 401이고 에이전트 토큰이면 403")
 	void requiresAdminAuthentication() throws Exception {
 		mvc.perform(get("/api/admin/prompts")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/agents/" + UUID.randomUUID() + "/prompts")).andExpect(status().isUnauthorized());
 
 		UUID agentId = agents.createAgent("admin-auth-" + UUID.randomUUID(), null, Set.of());
 		IssuedToken agent = agents.issueToken(agentId, null);
