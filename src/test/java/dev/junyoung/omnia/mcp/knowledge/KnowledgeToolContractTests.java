@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.mcp;
+package dev.junyoung.omnia.mcp.knowledge;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -30,8 +30,8 @@ import dev.junyoung.omnia.agent.Permission;
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
-@DisplayName("Inbox 도구 계약")
-class InboxToolContractTests {
+@DisplayName("knowledge 도구 계약")
+class KnowledgeToolContractTests {
 
 	private static final String LIST_TOOLS = """
 		{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
@@ -44,70 +44,64 @@ class InboxToolContractTests {
 	AgentAdministration administration;
 
 	@Test
-	@DisplayName("도구 목록에 inbox 도구가 이름과 설명과 함께 노출된다")
+	@DisplayName("도구 목록에 세 도구가 이름과 설명과 함께 노출된다")
 	void listsToolsWithNameAndDescription() throws Exception {
-		List<Map<String, Object>> tools = tools();
+		List<Map<String, Object>> tools = tools().stream()
+			.filter(tool -> ((String) tool.get("name")).startsWith("knowledge_")).toList();
 
-		assertThat(tools).extracting(tool -> tool.get("name")).contains("inbox_submit", "inbox_status");
+		assertThat(tools).extracting(tool -> tool.get("name"))
+			.containsExactlyInAnyOrder("knowledge_search", "knowledge_get", "knowledge_tags");
 		assertThat(tools).allSatisfy(tool -> assertThat((String) tool.get("description")).isNotBlank());
 	}
 
 	@Test
-	@DisplayName("inbox_submit은 content만 필수이고 submittedBy는 입력으로 받지 않는다")
-	void submitOnlyContentIsRequired() throws Exception {
-		Map<String, Object> schema = schema("inbox_submit", "inputSchema");
-
-		assertThat(required(schema)).containsExactly("content");
-		assertThat(properties(schema)).containsOnlyKeys("content", "title", "metadata")
-			.doesNotContainKey("submittedBy");
+	@DisplayName("세 도구 모두 읽기 전용이며 멱등하다")
+	void allAreReadOnlyAndIdempotent() throws Exception {
+		for (String name : List.of("knowledge_search", "knowledge_get", "knowledge_tags")) {
+			assertThat(annotations(name))
+				.containsEntry("readOnlyHint", true)
+				.containsEntry("destructiveHint", false)
+				.containsEntry("idempotentHint", true)
+				.containsEntry("openWorldHint", false);
+		}
 	}
 
 	@Test
-	@DisplayName("inbox_submit은 쓰기 도구이며 파괴적이지 않고 멱등하지 않다")
-	void submitDeclaresAnnotations() throws Exception {
-		assertThat(annotations("inbox_submit"))
-			.containsEntry("readOnlyHint", false)
-			.containsEntry("destructiveHint", false)
-			.containsEntry("idempotentHint", false)
-			.containsEntry("openWorldHint", false);
+	@DisplayName("knowledge_search의 입력은 모두 선택이다")
+	void searchInputsAreOptional() throws Exception {
+		Map<String, Object> input = schema("knowledge_search", "inputSchema");
+
+		assertThat(properties(input)).containsOnlyKeys("query", "tag", "limit");
+		assertThat(required(input)).isNullOrEmpty();
 	}
 
 	@Test
-	@DisplayName("inbox_submit의 출력은 id만 가진다")
-	void submitOutputHasOnlyId() throws Exception {
-		assertThat(properties(schema("inbox_submit", "outputSchema"))).containsOnlyKeys("id");
+	@DisplayName("knowledge_get은 id만 필수로 받는다")
+	void getRequiresOnlyId() throws Exception {
+		Map<String, Object> input = schema("knowledge_get", "inputSchema");
+
+		assertThat(properties(input)).containsOnlyKeys("id");
+		assertThat(required(input)).containsExactly("id");
 	}
 
 	@Test
-	@DisplayName("inbox_status는 id만 입력으로 받는다")
-	void statusRequiresOnlyId() throws Exception {
-		Map<String, Object> schema = schema("inbox_status", "inputSchema");
-
-		assertThat(required(schema)).containsExactly("id");
-		assertThat(properties(schema)).containsOnlyKeys("id");
+	@DisplayName("knowledge_tags는 입력이 없다")
+	void tagsTakesNoInput() throws Exception {
+		assertThat(properties(schema("knowledge_tags", "inputSchema"))).isNullOrEmpty();
 	}
 
 	@Test
-	@DisplayName("inbox_status는 읽기 전용이며 멱등하다")
-	void statusDeclaresAnnotations() throws Exception {
-		assertThat(annotations("inbox_status"))
-			.containsEntry("readOnlyHint", true)
-			.containsEntry("destructiveHint", false)
-			.containsEntry("idempotentHint", true)
-			.containsEntry("openWorldHint", false);
-	}
-
-	@Test
-	@DisplayName("inbox_status의 출력은 id와 상태와 시각을 가지며 processedAt은 필수가 아니다")
-	void statusOutputShape() throws Exception {
-		Map<String, Object> output = schema("inbox_status", "outputSchema");
-
-		assertThat(properties(output)).containsOnlyKeys("id", "status", "createdAt", "processedAt");
-		assertThat(required(output)).containsExactlyInAnyOrder("id", "status", "createdAt");
+	@DisplayName("출력 스키마가 검색 결과와 문서와 태그 목록의 모양을 가진다")
+	void outputShapes() throws Exception {
+		assertThat(properties(schema("knowledge_search", "outputSchema"))).containsOnlyKeys("documents");
+		assertThat(properties(schema("knowledge_tags", "outputSchema"))).containsOnlyKeys("tags");
+		assertThat(properties(schema("knowledge_get", "outputSchema")))
+			.containsOnlyKeys("id", "title", "summary", "body", "bodyLength", "tags", "metadata",
+				"version", "createdAt", "updatedAt", "links");
 	}
 
 	private List<Map<String, Object>> tools() throws Exception {
-		UUID agentId = administration.createAgent("tool-" + UUID.randomUUID(), null, Set.of(Permission.INGESTION_SUBMIT));
+		UUID agentId = administration.createAgent("contract-" + UUID.randomUUID(), null, Set.of(Permission.KNOWLEDGE_READ));
 		String token = administration.issueToken(agentId, null).token();
 		String body = mvc.perform(post("/mcp")
 				.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

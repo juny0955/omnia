@@ -5,12 +5,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import dev.junyoung.omnia.agent.AuthenticatedAgent;
 
-final class CurrentAgent {
+public final class CurrentAgent {
 
 	private CurrentAgent() {
 	}
 
-	static AuthenticatedAgent get() {
+	public static AuthenticatedAgent get() {
 		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 		if (authentication != null && authentication.getPrincipal() instanceof AuthenticatedAgent agent) {
 			return agent;

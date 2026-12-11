@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.mcp.internal;
+package dev.junyoung.omnia.mcp.internal.inbox;
 
 import java.util.Map;
 import java.util.UUID;
@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import dev.junyoung.omnia.ingestion.submission.InboxSubmission;
 import dev.junyoung.omnia.ingestion.submission.InboxSubmitCommand;
 import dev.junyoung.omnia.ingestion.submission.SubmissionStatus;
+import dev.junyoung.omnia.mcp.internal.CurrentAgent;
 import lombok.RequiredArgsConstructor;
 
 @Component

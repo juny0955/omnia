@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.mcp.internal;
+package dev.junyoung.omnia.mcp.internal.knowledge;
 
 import java.time.OffsetDateTime;
 import java.util.List;

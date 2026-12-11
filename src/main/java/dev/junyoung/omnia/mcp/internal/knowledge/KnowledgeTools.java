@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.mcp.internal;
+package dev.junyoung.omnia.mcp.internal.knowledge;
 
 import java.util.UUID;
 
@@ -41,7 +41,7 @@ public class KnowledgeTools {
 			destructiveHint = false,
 			idempotentHint = true,
 			openWorldHint = false))
-	@PreAuthorize("hasAuthority('knowledge:read')")
+	@PreAuthorize("hasAnyAuthority('knowledge:read', 'curation:process')")
 	public KnowledgeSearchResult knowledgeSearch(
 		@McpToolParam(
 			description = "공백으로 구분한 검색 단어. 모든 단어가 포함된 문서만 나온다. tag를 주면 생략할 수 있다.",
@@ -82,7 +82,7 @@ public class KnowledgeTools {
 			destructiveHint = false,
 			idempotentHint = true,
 			openWorldHint = false))
-	@PreAuthorize("hasAuthority('knowledge:read')")
+	@PreAuthorize("hasAnyAuthority('knowledge:read', 'curation:process')")
 	public KnowledgeDocumentResult knowledgeGet(
 		@McpToolParam(description = "knowledge_search 또는 링크가 돌려준 문서 id") UUID id) {
 		return knowledgeReader.get(id)
@@ -103,7 +103,7 @@ public class KnowledgeTools {
 			destructiveHint = false,
 			idempotentHint = true,
 			openWorldHint = false))
-	@PreAuthorize("hasAuthority('knowledge:read')")
+	@PreAuthorize("hasAnyAuthority('knowledge:read', 'curation:process')")
 	public KnowledgeTagsResult knowledgeTags() {
 		return new KnowledgeTagsResult(knowledgeReader.listTags());
 	}

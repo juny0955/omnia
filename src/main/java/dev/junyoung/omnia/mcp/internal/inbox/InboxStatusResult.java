@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.mcp.internal;
+package dev.junyoung.omnia.mcp.internal.inbox;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
