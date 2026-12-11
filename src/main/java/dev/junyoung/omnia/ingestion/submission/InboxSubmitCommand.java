@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.ingestion;
+package dev.junyoung.omnia.ingestion.submission;
 
 import java.util.Map;
 import java.util.UUID;

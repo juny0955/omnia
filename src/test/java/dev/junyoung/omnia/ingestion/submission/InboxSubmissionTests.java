@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.ingestion;
+package dev.junyoung.omnia.ingestion.submission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.ingestion;
+package dev.junyoung.omnia.ingestion.submission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,6 +13,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.ingestion.InboxStatus;
 
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)

@@ -9,9 +9,9 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
-import dev.junyoung.omnia.ingestion.InboxSubmission;
-import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
-import dev.junyoung.omnia.ingestion.SubmissionStatus;
+import dev.junyoung.omnia.ingestion.submission.InboxSubmission;
+import dev.junyoung.omnia.ingestion.submission.InboxSubmitCommand;
+import dev.junyoung.omnia.ingestion.submission.SubmissionStatus;
 import lombok.RequiredArgsConstructor;
 
 @Component
