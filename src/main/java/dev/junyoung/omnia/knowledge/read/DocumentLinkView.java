@@ -1,6 +1,9 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.read;
 
 import java.util.UUID;
+
+import dev.junyoung.omnia.knowledge.LinkDirection;
+import dev.junyoung.omnia.knowledge.LinkRelation;
 
 /**
  * 조회한 문서에서 본 링크 한 건. 상대 문서의 id와 제목을 함께 담는다.

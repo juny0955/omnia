@@ -124,6 +124,7 @@ class KnowledgeToolTests {
 
 		call(reader(), "knowledge_tags", "{}")
 			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.tags[0].id").isNumber())
 			.andExpect(jsonPath("$.result.structuredContent.tags[0].name").value("db"))
 			.andExpect(jsonPath("$.result.structuredContent.tags[0].documentCount").value(1))
 			.andExpect(jsonPath("$.result.structuredContent.tags[1].name").value("java"))

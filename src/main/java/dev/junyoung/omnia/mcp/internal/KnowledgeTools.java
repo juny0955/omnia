@@ -8,8 +8,8 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
-import dev.junyoung.omnia.knowledge.KnowledgeReader;
-import dev.junyoung.omnia.knowledge.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
+import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import lombok.RequiredArgsConstructor;
 
 @Component
@@ -93,7 +93,8 @@ public class KnowledgeTools {
 	@McpTool(
 		name = "knowledge_tags",
 		description = """
-			지식에 쓰인 태그와 태그별 문서 수를 이름순으로 돌려준다.
+			지식에 쓰인 태그의 id, 이름, 문서 수를 이름순으로 돌려준다.
+			문서에 태그를 붙일 때는 여기서 확인한 id를 쓴다.
 			무엇을 검색할지 모를 때 먼저 호출해 지식의 분류를 파악하고, knowledge_search의 tag로 문서를 둘러본다.
 			""",
 		generateOutputSchema = true,

@@ -20,13 +20,13 @@ import org.jooq.OrderField;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
-import dev.junyoung.omnia.knowledge.DocumentDetail;
-import dev.junyoung.omnia.knowledge.DocumentLinkView;
-import dev.junyoung.omnia.knowledge.DocumentSummary;
-import dev.junyoung.omnia.knowledge.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.DocumentDetail;
+import dev.junyoung.omnia.knowledge.read.DocumentLinkView;
+import dev.junyoung.omnia.knowledge.read.DocumentSummary;
+import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import dev.junyoung.omnia.knowledge.LinkDirection;
 import dev.junyoung.omnia.knowledge.LinkRelation;
-import dev.junyoung.omnia.knowledge.TagCount;
+import dev.junyoung.omnia.knowledge.read.TagCount;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -102,12 +102,12 @@ public class DocumentRepository {
 	}
 
 	public List<TagCount> listTags() {
-		return dsl.select(TAG.NAME, DSL.count())
+		return dsl.select(TAG.ID, TAG.NAME, DSL.count())
 			.from(TAG)
 			.join(DOCUMENT_TAG).on(DOCUMENT_TAG.TAG_ID.eq(TAG.ID))
-			.groupBy(TAG.NAME)
+			.groupBy(TAG.ID, TAG.NAME)
 			.orderBy(TAG.NAME)
-			.fetch(r -> new TagCount(r.value1(), r.value2()));
+			.fetch(r -> new TagCount(r.value1(), r.value2(), r.value3()));
 	}
 
 	private Map<UUID, List<String>> tagsOf(Collection<UUID> documentIds) {

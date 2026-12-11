@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.read;
 
 import java.util.List;
 

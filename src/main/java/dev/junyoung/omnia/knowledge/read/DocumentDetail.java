@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.read;
 
 import java.time.OffsetDateTime;
 import java.util.List;

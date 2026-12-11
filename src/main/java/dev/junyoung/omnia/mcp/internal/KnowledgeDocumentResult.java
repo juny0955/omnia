@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import dev.junyoung.omnia.knowledge.DocumentDetail;
-import dev.junyoung.omnia.knowledge.DocumentLinkView;
+import dev.junyoung.omnia.knowledge.read.DocumentDetail;
+import dev.junyoung.omnia.knowledge.read.DocumentLinkView;
 
 /** knowledge_get 도구의 출력. version은 이후 수정의 기준값이다. */
 public record KnowledgeDocumentResult(

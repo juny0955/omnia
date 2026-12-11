@@ -7,11 +7,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.junyoung.omnia.knowledge.DocumentDetail;
-import dev.junyoung.omnia.knowledge.DocumentSummary;
-import dev.junyoung.omnia.knowledge.KnowledgeReader;
-import dev.junyoung.omnia.knowledge.KnowledgeSearchQuery;
-import dev.junyoung.omnia.knowledge.TagCount;
+import dev.junyoung.omnia.knowledge.read.DocumentDetail;
+import dev.junyoung.omnia.knowledge.read.DocumentSummary;
+import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
+import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.TagCount;
 import dev.junyoung.omnia.knowledge.internal.repository.DocumentRepository;
 import lombok.RequiredArgsConstructor;
 
