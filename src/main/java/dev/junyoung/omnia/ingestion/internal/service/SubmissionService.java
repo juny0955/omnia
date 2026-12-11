@@ -6,11 +6,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.junyoung.omnia.ingestion.InboxSubmission;
-import dev.junyoung.omnia.ingestion.InboxSubmitCommand;
-import dev.junyoung.omnia.ingestion.SubmissionStatus;
-import dev.junyoung.omnia.ingestion.internal.domain.InboxItem;
 import dev.junyoung.omnia.ingestion.internal.repository.InboxRepository;
+import dev.junyoung.omnia.ingestion.submission.InboxSubmission;
+import dev.junyoung.omnia.ingestion.submission.InboxSubmitCommand;
+import dev.junyoung.omnia.ingestion.submission.SubmissionStatus;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -22,7 +21,7 @@ public class SubmissionService implements InboxSubmission {
 	@Override
 	@Transactional
 	public UUID submit(InboxSubmitCommand command) {
-		return inboxRepository.save(InboxItem.from(command));
+		return inboxRepository.save(command);
 	}
 
 	@Override
