@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.write;
 
 import java.util.Collection;
 import java.util.LinkedHashSet;

@@ -8,8 +8,8 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
-import dev.junyoung.omnia.knowledge.KnowledgeReader;
-import dev.junyoung.omnia.knowledge.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
+import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import lombok.RequiredArgsConstructor;
 
 @Component

@@ -20,13 +20,13 @@ import org.jooq.OrderField;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
-import dev.junyoung.omnia.knowledge.DocumentDetail;
-import dev.junyoung.omnia.knowledge.DocumentLinkView;
-import dev.junyoung.omnia.knowledge.DocumentSummary;
-import dev.junyoung.omnia.knowledge.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.DocumentDetail;
+import dev.junyoung.omnia.knowledge.read.DocumentLinkView;
+import dev.junyoung.omnia.knowledge.read.DocumentSummary;
+import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import dev.junyoung.omnia.knowledge.LinkDirection;
 import dev.junyoung.omnia.knowledge.LinkRelation;
-import dev.junyoung.omnia.knowledge.TagCount;
+import dev.junyoung.omnia.knowledge.read.TagCount;
 import lombok.RequiredArgsConstructor;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;

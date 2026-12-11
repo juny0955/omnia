@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.read;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

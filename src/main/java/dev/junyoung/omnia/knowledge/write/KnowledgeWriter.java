@@ -1,4 +1,6 @@
-package dev.junyoung.omnia.knowledge;
+package dev.junyoung.omnia.knowledge.write;
+
+import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 
 public interface KnowledgeWriter {
 
