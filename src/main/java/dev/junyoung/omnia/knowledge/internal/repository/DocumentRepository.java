@@ -102,12 +102,12 @@ public class DocumentRepository {
 	}
 
 	public List<TagCount> listTags() {
-		return dsl.select(TAG.NAME, DSL.count())
+		return dsl.select(TAG.ID, TAG.NAME, DSL.count())
 			.from(TAG)
 			.join(DOCUMENT_TAG).on(DOCUMENT_TAG.TAG_ID.eq(TAG.ID))
-			.groupBy(TAG.NAME)
+			.groupBy(TAG.ID, TAG.NAME)
 			.orderBy(TAG.NAME)
-			.fetch(r -> new TagCount(r.value1(), r.value2()));
+			.fetch(r -> new TagCount(r.value1(), r.value2(), r.value3()));
 	}
 
 	private Map<UUID, List<String>> tagsOf(Collection<UUID> documentIds) {

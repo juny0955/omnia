@@ -42,14 +42,31 @@ final class DocumentRules {
 		return body;
 	}
 
-	static List<String> tags(Collection<String> tags) {
+	static void requireTag(Collection<Integer> tagIds, Collection<String> newTagNames) {
+		if (tagIds.isEmpty() && newTagNames.isEmpty()) {
+			throw new IllegalArgumentException("at least one tag is required");
+		}
+	}
+
+	static List<String> tagNames(Collection<String> names) {
 		LinkedHashSet<String> normalized = new LinkedHashSet<>();
-		for (String tag : tags) {
-			if (tag == null || tag.isBlank()) {
-				throw new IllegalArgumentException("tag must not be blank");
+		for (String name : names) {
+			if (name == null || name.isBlank()) {
+				throw new IllegalArgumentException("tag name must not be blank");
 			}
-			normalized.add(tag.strip().toLowerCase());
+			normalized.add(name.strip().toLowerCase());
 		}
 		return List.copyOf(normalized);
+	}
+
+	static List<Integer> tagIds(Collection<Integer> tagIds) {
+		LinkedHashSet<Integer> distinct = new LinkedHashSet<>();
+		for (Integer tagId : tagIds) {
+			if (tagId == null) {
+				throw new IllegalArgumentException("tagId must not be null");
+			}
+			distinct.add(tagId);
+		}
+		return List.copyOf(distinct);
 	}
 }

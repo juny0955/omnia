@@ -192,7 +192,7 @@ class KnowledgeReaderTests {
 		tag(second, "db");
 
 		assertThat(reader.listTags())
-			.containsExactly(new TagCount("db", 1), new TagCount("java", 2));
+			.containsExactly(new TagCount(tagId("db"), "db", 1), new TagCount(tagId("java"), "java", 2));
 	}
 
 	private UUID document(String title, String summary, String body, int day) {
@@ -203,6 +203,10 @@ class KnowledgeReaderTests {
 				""")
 			.params(title, summary, body, at, at)
 			.query(UUID.class).single();
+	}
+
+	private int tagId(String name) {
+		return jdbc.sql("SELECT id FROM knowledge.tag WHERE name = ?").param(name).query(Integer.class).single();
 	}
 
 	private void tag(UUID documentId, String name) {

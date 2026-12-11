@@ -1,10 +1,15 @@
 package dev.junyoung.omnia.knowledge.write;
 
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
+import dev.junyoung.omnia.knowledge.TagNotFoundException;
 
 public interface KnowledgeWriter {
 
-	/** 새 문서를 만든다. 없는 태그는 함께 만든다. */
+	/**
+	 * 새 문서를 만든다. 태그는 이미 있는 태그의 id로 지정한다.
+	 *
+	 * @throws TagNotFoundException 없는 태그 id가 있을 때
+	 */
 	DocumentWriteResult create(CreateDocumentCommand command);
 
 	/**
@@ -12,6 +17,7 @@ public interface KnowledgeWriter {
 	 * 바뀐 것이 없으면 UNCHANGED이다.
 	 *
 	 * @throws DocumentNotFoundException 문서가 없을 때
+	 * @throws TagNotFoundException 없는 태그 id가 있을 때
 	 */
 	DocumentWriteResult update(UpdateDocumentCommand command);
 

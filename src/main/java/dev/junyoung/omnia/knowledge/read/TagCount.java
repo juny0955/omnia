@@ -1,4 +1,4 @@
 package dev.junyoung.omnia.knowledge.read;
 
-public record TagCount(String name, long documentCount) {
+public record TagCount(int id, String name, long documentCount) {
 }
