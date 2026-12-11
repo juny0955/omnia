@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Base64;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.AgentNotFoundException;
+import dev.junyoung.omnia.agent.AgentSummary;
 import dev.junyoung.omnia.agent.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.IssuedToken;
@@ -47,6 +49,12 @@ public class AdministrationService implements AgentAdministration {
 		}
 		repository.insertPermissions(agentId, permissions);
 		return agentId;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AgentSummary> listAgents() {
+		return repository.listAgents();
 	}
 
 	@Override

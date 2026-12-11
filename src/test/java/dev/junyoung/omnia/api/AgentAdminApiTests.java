@@ -2,10 +2,12 @@ package dev.junyoung.omnia.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -133,6 +135,44 @@ class AgentAdminApiTests {
 		createAgent("hermes", "[]").andExpect(status().isCreated());
 
 		createAgent("hermes", "[]").andExpect(status().isConflict());
+	}
+
+	@Test
+	@DisplayName("에이전트 목록은 이름 순으로 id와 상태와 권한을 돌려준다")
+	void listsAgents() throws Exception {
+		UUID beta = administration.createAgent("api-list-beta", null, Set.of());
+		UUID alpha = administration.createAgent("api-list-alpha", "첫째",
+			Set.of(Permission.KNOWLEDGE_READ, Permission.CURATION_PROCESS));
+
+		String body = mvc.perform(get("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+
+		assertThat(agentField(body, "api-list-alpha", "id")).containsExactly(alpha.toString());
+		assertThat(agentField(body, "api-list-alpha", "description")).containsExactly("첫째");
+		assertThat(agentField(body, "api-list-alpha", "status")).containsExactly("ACTIVE");
+		assertThat(JsonPath.<List<List<String>>>read(body, "$[?(@.name=='api-list-alpha')].permissions"))
+			.containsExactly(List.of("curation:process", "knowledge:read"));
+		assertThat(agentField(body, "api-list-beta", "id")).containsExactly(beta.toString());
+		assertThat(JsonPath.<List<List<String>>>read(body, "$[?(@.name=='api-list-beta')].permissions"))
+			.containsExactly(List.of());
+		List<String> names = JsonPath.read(body, "$[?(@.name =~ /api-list-.*/)].name");
+		assertThat(names).containsExactly("api-list-alpha", "api-list-beta");
+	}
+
+	private List<String> agentField(String body, String name, String field) {
+		return JsonPath.read(body, "$[?(@.name=='" + name + "')]." + field);
+	}
+
+	@Test
+	@DisplayName("에이전트 목록은 인증이 없으면 401이고 에이전트 토큰이면 403")
+	void listRequiresAdminAuthentication() throws Exception {
+		mvc.perform(get("/api/admin/agents")).andExpect(status().isUnauthorized());
+
+		UUID agentId = administration.createAgent("api-list-auth", null, Set.of());
+		IssuedToken agent = administration.issueToken(agentId, null);
+		mvc.perform(get("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token()))
+			.andExpect(status().isForbidden());
 	}
 
 	@Test

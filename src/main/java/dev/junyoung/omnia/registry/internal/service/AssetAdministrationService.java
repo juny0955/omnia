@@ -1,0 +1,101 @@
+package dev.junyoung.omnia.registry.internal.service;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import dev.junyoung.omnia.registry.AssetAccessGrant;
+import dev.junyoung.omnia.registry.AssetAdministration;
+import dev.junyoung.omnia.registry.AssetNotFoundException;
+import dev.junyoung.omnia.registry.AssetPublishResult;
+import dev.junyoung.omnia.registry.AssetSummary;
+import dev.junyoung.omnia.registry.AssetType;
+import dev.junyoung.omnia.registry.DuplicateAssetException;
+import dev.junyoung.omnia.registry.PublishAssetCommand;
+import dev.junyoung.omnia.registry.RegisterAssetCommand;
+import dev.junyoung.omnia.registry.internal.repository.AssetRepository;
+import dev.junyoung.omnia.registry.internal.repository.AssetRepository.LatestVersion;
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AssetAdministrationService implements AssetAdministration {
+
+	private final AssetRepository repository;
+
+	@Override
+	@Transactional
+	public UUID register(RegisterAssetCommand command) {
+		UUID assetId;
+		try {
+			assetId = repository.insertAsset(command.type(), command.name(), command.description());
+		} catch (DuplicateKeyException e) {
+			throw new DuplicateAssetException(command.type(), command.name());
+		}
+		repository.insertVersion(assetId, 1, command.body());
+		return assetId;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AssetSummary> list(AssetType type) {
+		if (type == null) {
+			throw new IllegalArgumentException("type must not be null");
+		}
+		return repository.listSummaries(type);
+	}
+
+	@Override
+	@Transactional
+	public AssetPublishResult publish(PublishAssetCommand command) {
+		UUID assetId = command.assetId();
+		if (!repository.existsAsset(assetId)) {
+			throw new AssetNotFoundException(assetId);
+		}
+		LatestVersion latest = repository.findLatestVersion(assetId).orElseThrow();
+		if (latest.body().equals(command.body())) {
+			return new AssetPublishResult(latest.version(), false);
+		}
+		int next = latest.version() + 1;
+		repository.insertVersion(assetId, next, command.body());
+		repository.touchAsset(assetId);
+		return new AssetPublishResult(next, true);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AssetAccessGrant> listAccess(UUID assetId) {
+		requireAsset(assetId);
+		return repository.listAccess(assetId);
+	}
+
+	@Override
+	@Transactional
+	public void grantAccess(UUID agentId, UUID assetId) {
+		requireAsset(assetId);
+		repository.insertAccess(requireAgent(agentId), assetId);
+	}
+
+	@Override
+	@Transactional
+	public void revokeAccess(UUID agentId, UUID assetId) {
+		requireAsset(assetId);
+		repository.deleteAccess(requireAgent(agentId), assetId);
+	}
+
+	private void requireAsset(UUID assetId) {
+		if (assetId == null || !repository.existsAsset(assetId)) {
+			throw new AssetNotFoundException(assetId);
+		}
+	}
+
+	private static UUID requireAgent(UUID agentId) {
+		if (agentId == null) {
+			throw new IllegalArgumentException("agentId must not be null");
+		}
+		return agentId;
+	}
+}

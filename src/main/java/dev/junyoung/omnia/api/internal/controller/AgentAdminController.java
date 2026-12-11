@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,10 +19,14 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.api.internal.controller.dto.AgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
+import dev.junyoung.omnia.registry.AssetReader;
+import dev.junyoung.omnia.registry.AssetType;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -30,11 +35,23 @@ import lombok.RequiredArgsConstructor;
 class AgentAdminController {
 
 	private final AgentAdministration administration;
+	private final AssetReader assetReader;
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
 		UUID id = administration.createAgent(request.name(), request.description(), toPermissions(request.permissions()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(new CreateAgentResponse(id));
+	}
+
+	@GetMapping("/agents")
+	List<AgentResponse> listAgents() {
+		return administration.listAgents().stream().map(AgentResponse::from).toList();
+	}
+
+	/** 에이전트가 prompt_list로 보는 것과 같은, 접근이 허용된 프롬프트 목록. */
+	@GetMapping("/agents/{agentId}/prompts")
+	List<PromptResponse> listAgentPrompts(@PathVariable UUID agentId) {
+		return assetReader.list(agentId, AssetType.PROMPT).stream().map(PromptResponse::from).toList();
 	}
 
 	@PostMapping("/agents/{agentId}/tokens")
