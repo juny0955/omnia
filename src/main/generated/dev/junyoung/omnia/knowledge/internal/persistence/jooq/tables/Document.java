@@ -4,6 +4,7 @@
 package dev.junyoung.omnia.knowledge.internal.persistence.jooq.tables;
 
 
+import dev.junyoung.omnia.knowledge.internal.persistence.jooq.Indexes;
 import dev.junyoung.omnia.knowledge.internal.persistence.jooq.Keys;
 import dev.junyoung.omnia.knowledge.internal.persistence.jooq.Knowledge;
 import dev.junyoung.omnia.knowledge.internal.persistence.jooq.tables.DocumentLink.DocumentLinkPath;
@@ -21,6 +22,7 @@ import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
+import org.jooq.Index;
 import org.jooq.InverseForeignKey;
 import org.jooq.JSONB;
 import org.jooq.Name;
@@ -168,6 +170,11 @@ public class Document extends TableImpl<DocumentRecord> {
     @Override
     public Schema getSchema() {
         return aliased() ? null : Knowledge.KNOWLEDGE;
+    }
+
+    @Override
+    public List<Index> getIndexes() {
+        return Arrays.asList(Indexes.IDX_DOCUMENT_BODY_TRGM, Indexes.IDX_DOCUMENT_SUMMARY_TRGM, Indexes.IDX_DOCUMENT_TITLE_TRGM);
     }
 
     @Override
