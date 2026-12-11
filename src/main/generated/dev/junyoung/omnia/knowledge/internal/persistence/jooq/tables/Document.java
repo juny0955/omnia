@@ -98,6 +98,11 @@ public class Document extends TableImpl<DocumentRecord> {
      */
     public final TableField<DocumentRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>knowledge.document.summary</code>.
+     */
+    public final TableField<DocumentRecord, String> SUMMARY = createField(DSL.name("summary"), SQLDataType.CLOB.nullable(false), this, "");
+
     private Document(Name alias, Table<DocumentRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -223,6 +228,8 @@ public class Document extends TableImpl<DocumentRecord> {
     public List<Check<DocumentRecord>> getChecks() {
         return Arrays.asList(
             Internal.createCheck(this, DSL.name("document_check"), "((updated_at >= created_at))", true),
+            Internal.createCheck(this, DSL.name("document_summary_length"), "((char_length(summary) <= 500))", true),
+            Internal.createCheck(this, DSL.name("document_summary_not_blank"), "((btrim(summary) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("document_title_check"), "((btrim(title) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("document_version_check"), "((version >= 1))", true)
         );

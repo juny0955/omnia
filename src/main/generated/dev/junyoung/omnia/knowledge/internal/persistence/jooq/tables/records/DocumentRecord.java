@@ -120,6 +120,20 @@ public class DocumentRecord extends UpdatableRecordImpl<DocumentRecord> {
         return (OffsetDateTime) get(6);
     }
 
+    /**
+     * Setter for <code>knowledge.document.summary</code>.
+     */
+    public void setSummary(String value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>knowledge.document.summary</code>.
+     */
+    public String getSummary() {
+        return (String) get(7);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -143,7 +157,7 @@ public class DocumentRecord extends UpdatableRecordImpl<DocumentRecord> {
     /**
      * Create a detached, initialised DocumentRecord
      */
-    public DocumentRecord(UUID id, String title, String body, JSONB metadata, Integer version, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public DocumentRecord(UUID id, String title, String body, JSONB metadata, Integer version, OffsetDateTime createdAt, OffsetDateTime updatedAt, String summary) {
         super(Document.DOCUMENT);
 
         setId(id);
@@ -153,6 +167,7 @@ public class DocumentRecord extends UpdatableRecordImpl<DocumentRecord> {
         setVersion(version);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
+        setSummary(summary);
         resetTouchedOnNotNull();
     }
 }
