@@ -20,6 +20,7 @@ import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentSummary;
+import dev.junyoung.omnia.agent.directory.AgentProfile;
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -61,6 +62,21 @@ public class AgentRepository {
 			.orderBy(AGENT_.NAME)
 			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), AgentType.valueOf(r.value4()), AgentStatus.valueOf(r.value5()),
 				permissions.getOrDefault(r.value1(), Set.of()), r.value6()));
+	}
+
+	public Optional<AgentProfile> findProfile(UUID agentId) {
+		Set<Permission> permissions = dsl.select(PERMISSION.PERMISSION_)
+			.from(PERMISSION)
+			.where(PERMISSION.AGENT_ID.eq(agentId))
+			.fetch(PERMISSION.PERMISSION_).stream()
+			.map(Permission::from)
+			.flatMap(Optional::stream)
+			.collect(Collectors.toUnmodifiableSet());
+		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.TYPE, AGENT_.STATUS)
+			.from(AGENT_)
+			.where(AGENT_.ID.eq(agentId))
+			.fetchOptional(r -> new AgentProfile(r.value1(), r.value2(), AgentType.valueOf(r.value3()),
+				AgentStatus.valueOf(r.value4()), permissions));
 	}
 
 	public Optional<AgentType> findType(UUID agentId) {
