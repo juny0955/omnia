@@ -16,9 +16,10 @@ import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
-import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentSummary;
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -58,7 +59,7 @@ public class AgentRepository {
 		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.TYPE, AGENT_.STATUS, AGENT_.CREATED_AT)
 			.from(AGENT_)
 			.orderBy(AGENT_.NAME)
-			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), AgentType.valueOf(r.value4()), r.value5(),
+			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), AgentType.valueOf(r.value4()), AgentStatus.valueOf(r.value5()),
 				permissions.getOrDefault(r.value1(), Set.of()), r.value6()));
 	}
 

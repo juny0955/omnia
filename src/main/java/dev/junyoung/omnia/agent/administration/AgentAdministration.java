@@ -1,9 +1,12 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.administration;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import dev.junyoung.omnia.agent.AgentType;
+import dev.junyoung.omnia.agent.Permission;
 
 public interface AgentAdministration {
 

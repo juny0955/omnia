@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentSummary;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptAccessResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptRequest;

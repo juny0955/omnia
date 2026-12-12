@@ -4,16 +4,17 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentSummary;
 
 public record AgentResponse(
 	UUID id,
 	String name,
 	String description,
 	AgentType type,
-	String status,
+	AgentStatus status,
 	List<String> permissions,
 	OffsetDateTime createdAt
 ) {

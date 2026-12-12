@@ -3,7 +3,7 @@ package dev.junyoung.omnia.mcp.internal;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import dev.junyoung.omnia.agent.AuthenticatedAgent;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 
 public final class CurrentAgent {
 

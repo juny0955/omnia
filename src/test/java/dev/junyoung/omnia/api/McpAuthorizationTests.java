@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 
 @SpringBootTest

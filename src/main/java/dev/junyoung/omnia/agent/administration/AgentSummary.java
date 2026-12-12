@@ -1,16 +1,19 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.administration;
 
 import java.time.OffsetDateTime;
 import java.util.Set;
 import java.util.UUID;
 
-/** status는 ACTIVE 또는 DISABLED이다. */
+import dev.junyoung.omnia.agent.AgentStatus;
+import dev.junyoung.omnia.agent.AgentType;
+import dev.junyoung.omnia.agent.Permission;
+
 public record AgentSummary(
 	UUID id,
 	String name,
 	String description,
 	AgentType type,
-	String status,
+	AgentStatus status,
 	Set<Permission> permissions,
 	OffsetDateTime createdAt
 ) {

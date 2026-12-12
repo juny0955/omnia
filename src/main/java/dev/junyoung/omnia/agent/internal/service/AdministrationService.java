@@ -13,15 +13,15 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.AgentNotFoundException;
-import dev.junyoung.omnia.agent.AgentSummary;
 import dev.junyoung.omnia.agent.AgentType;
-import dev.junyoung.omnia.agent.CredentialNotFoundException;
-import dev.junyoung.omnia.agent.DuplicateAgentNameException;
-import dev.junyoung.omnia.agent.InternalAgentTokenException;
-import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
+import dev.junyoung.omnia.agent.administration.AgentSummary;
+import dev.junyoung.omnia.agent.administration.CredentialNotFoundException;
+import dev.junyoung.omnia.agent.administration.DuplicateAgentNameException;
+import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
+import dev.junyoung.omnia.agent.administration.IssuedToken;
 import dev.junyoung.omnia.agent.internal.repository.AgentRepository;
 import lombok.RequiredArgsConstructor;
 

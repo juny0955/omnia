@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
 import dev.junyoung.omnia.registry.AssetAdministration;
 import dev.junyoung.omnia.registry.AssetType;
 import dev.junyoung.omnia.registry.PublishAssetCommand;

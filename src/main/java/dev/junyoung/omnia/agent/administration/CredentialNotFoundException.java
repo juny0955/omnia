@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.administration;
 
 import java.util.UUID;
 

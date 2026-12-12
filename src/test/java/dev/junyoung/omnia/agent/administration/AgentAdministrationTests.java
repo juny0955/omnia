@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.administration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,6 +18,11 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.agent.AgentStatus;
+import dev.junyoung.omnia.agent.AgentType;
+import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)
@@ -62,7 +67,7 @@ class AgentAdministrationTests {
 		assertThat(agents).extracting(AgentSummary::name).containsExactly("list-alpha", "list-bare", "list-beta");
 		assertThat(agents).extracting(AgentSummary::id).containsExactly(alpha, bare, beta);
 		assertThat(agents.get(0).description()).isEqualTo("첫째");
-		assertThat(agents.get(0).status()).isEqualTo("ACTIVE");
+		assertThat(agents.get(0).status()).isEqualTo(AgentStatus.ACTIVE);
 		assertThat(agents.get(0).permissions())
 			.containsExactlyInAnyOrder(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS);
 		assertThat(agents.get(0).createdAt()).isNotNull();
@@ -78,7 +83,7 @@ class AgentAdministrationTests {
 		jdbc.sql("update agent.agent set status = 'DISABLED' where id = :id").param("id", agentId).update();
 
 		assertThat(administration.listAgents()).filteredOn(a -> a.id().equals(agentId))
-			.singleElement().extracting(AgentSummary::status).isEqualTo("DISABLED");
+			.singleElement().extracting(AgentSummary::status).isEqualTo(AgentStatus.DISABLED);
 	}
 
 	@Test

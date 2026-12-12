@@ -5,8 +5,8 @@ import java.util.stream.Stream;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
-import dev.junyoung.omnia.agent.AuthenticatedAgent;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 
 class AgentAuthenticationToken extends AbstractAuthenticationToken {
 

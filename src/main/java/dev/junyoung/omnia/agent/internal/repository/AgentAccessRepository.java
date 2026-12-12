@@ -12,10 +12,9 @@ import java.util.stream.Collectors;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
 
+import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
-import dev.junyoung.omnia.agent.internal.domain.AgentAccess;
-import dev.junyoung.omnia.agent.internal.domain.AgentStatus;
 import lombok.RequiredArgsConstructor;
 
 @Repository

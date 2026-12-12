@@ -8,7 +8,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

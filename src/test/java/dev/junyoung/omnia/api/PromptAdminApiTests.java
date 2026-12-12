@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.IssuedToken;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.IssuedToken;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import dev.junyoung.omnia.registry.AssetReader;
 import dev.junyoung.omnia.registry.AssetType;
