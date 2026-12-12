@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
 import dev.junyoung.omnia.agent.administration.AgentSummary;
+import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptAccessResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptRequest;
@@ -38,6 +40,7 @@ class PromptAdminController {
 
 	private final AssetAdministration administration;
 	private final AgentAdministration agentAdministration;
+	private final AgentDirectory agentDirectory;
 
 	@PostMapping
 	ResponseEntity<RegisterPromptResponse> register(@RequestBody RegisterPromptRequest request) {
@@ -71,6 +74,9 @@ class PromptAdminController {
 
 	@PutMapping("/{assetId}/access/{agentId}")
 	ResponseEntity<Void> grantAccess(@PathVariable UUID assetId, @PathVariable UUID agentId) {
+		if (agentDirectory.find(agentId).isEmpty()) {
+			throw new AgentNotFoundException(agentId);
+		}
 		administration.grantAccess(agentId, assetId);
 		return ResponseEntity.noContent().build();
 	}

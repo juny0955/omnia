@@ -29,6 +29,7 @@ import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
 import dev.junyoung.omnia.agent.administration.IssuedToken;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
+import dev.junyoung.omnia.registry.AssetAdministration;
 import dev.junyoung.omnia.registry.AssetReader;
 import dev.junyoung.omnia.registry.AssetType;
 
@@ -50,6 +51,9 @@ class PromptAdminApiTests {
 
 	@Autowired
 	AssetReader reader;
+
+	@Autowired
+	AssetAdministration assets;
 
 	private String adminAuth() {
 		return "Bearer " + adminTokens.issue().token();
@@ -152,6 +156,26 @@ class PromptAdminApiTests {
 	}
 
 	@Test
+	@DisplayName("없는 에이전트에는 접근을 허용할 수 없고 행도 남지 않는다")
+	void grantRejectsUnknownAgent() throws Exception {
+		String assetId = JsonPath.read(
+			register("admin-grant-unknown", null, "본문").andReturn().getResponse().getContentAsString(), "$.id");
+		UUID unknown = UUID.randomUUID();
+
+		mvc.perform(put("/api/admin/prompts/" + assetId + "/access/" + unknown)
+			.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNotFound());
+
+		assertThat(assets.listAccess(UUID.fromString(assetId))).isEmpty();
+	}
+
+	@Test
+	@DisplayName("없는 에이전트의 프롬프트 목록은 404")
+	void agentPromptsRejectsUnknownAgent() throws Exception {
+		mvc.perform(get("/api/admin/agents/" + UUID.randomUUID() + "/prompts")
+			.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNotFound());
+	}
+
+	@Test
 	@DisplayName("에이전트별 프롬프트 목록은 허용된 것만 최신 버전으로 돌려준다")
 	void listsPromptsOfAgent() throws Exception {
 		UUID agentId = agents.createAgent("admin-agent-prompts-" + UUID.randomUUID(), null, Set.of());
@@ -189,10 +213,9 @@ class PromptAdminApiTests {
 			register("admin-access-list", null, "본문").andReturn().getResponse().getContentAsString(), "$.id");
 		UUID agentId = agents.createAgent("admin-access-agent", null, Set.of());
 		UUID unknown = UUID.randomUUID();
-		for (UUID id : new UUID[] {agentId, unknown}) {
-			mvc.perform(put("/api/admin/prompts/" + assetId + "/access/" + id)
-				.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNoContent());
-		}
+		mvc.perform(put("/api/admin/prompts/" + assetId + "/access/" + agentId)
+			.header(HttpHeaders.AUTHORIZATION, adminAuth())).andExpect(status().isNoContent());
+		assets.grantAccess(unknown, UUID.fromString(assetId));
 
 		mvc.perform(get("/api/admin/prompts/" + assetId + "/access").header(HttpHeaders.AUTHORIZATION, adminAuth()))
 			.andExpect(status().isOk())

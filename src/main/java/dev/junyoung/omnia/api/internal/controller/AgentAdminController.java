@@ -19,7 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
 import dev.junyoung.omnia.agent.administration.IssuedToken;
+import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.api.internal.controller.dto.AgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
@@ -37,6 +39,7 @@ class AgentAdminController {
 
 	private final AgentAdministration administration;
 	private final AssetReader assetReader;
+	private final AgentDirectory agentDirectory;
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
@@ -53,6 +56,9 @@ class AgentAdminController {
 	/** 에이전트가 prompt_list로 보는 것과 같은, 접근이 허용된 프롬프트 목록. */
 	@GetMapping("/agents/{agentId}/prompts")
 	List<PromptResponse> listAgentPrompts(@PathVariable UUID agentId) {
+		if (agentDirectory.find(agentId).isEmpty()) {
+			throw new AgentNotFoundException(agentId);
+		}
 		return assetReader.list(agentId, AssetType.PROMPT).stream().map(PromptResponse::from).toList();
 	}
 
