@@ -7,6 +7,8 @@ package dev.junyoung.omnia.runtime.internal.persistence.jooq;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Profile;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Run;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.RunItem;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Schedule;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Trigger;
 
 import java.util.Arrays;
 import java.util.List;
@@ -46,6 +48,16 @@ public class Runtime extends SchemaImpl {
     public final RunItem RUN_ITEM = RunItem.RUN_ITEM;
 
     /**
+     * The table <code>runtime.schedule</code>.
+     */
+    public final Schedule SCHEDULE = Schedule.SCHEDULE;
+
+    /**
+     * The table <code>runtime.trigger</code>.
+     */
+    public final Trigger TRIGGER = Trigger.TRIGGER;
+
+    /**
      * No further instances allowed
      */
     private Runtime() {
@@ -63,7 +75,9 @@ public class Runtime extends SchemaImpl {
         return Arrays.asList(
             Profile.PROFILE,
             Run.RUN,
-            RunItem.RUN_ITEM
+            RunItem.RUN_ITEM,
+            Schedule.SCHEDULE,
+            Trigger.TRIGGER
         );
     }
 }

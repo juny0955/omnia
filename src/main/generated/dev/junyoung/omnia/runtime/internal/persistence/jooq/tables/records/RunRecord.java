@@ -203,6 +203,20 @@ public class RunRecord extends UpdatableRecordImpl<RunRecord> {
         return (String) get(12);
     }
 
+    /**
+     * Setter for <code>runtime.run.trigger_id</code>.
+     */
+    public void setTriggerId(UUID value) {
+        set(13, value);
+    }
+
+    /**
+     * Getter for <code>runtime.run.trigger_id</code>.
+     */
+    public UUID getTriggerId() {
+        return (UUID) get(13);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -226,7 +240,7 @@ public class RunRecord extends UpdatableRecordImpl<RunRecord> {
     /**
      * Create a detached, initialised RunRecord
      */
-    public RunRecord(UUID id, UUID agentId, UUID profileId, String kind, String triggerType, UUID llmModelId, String model, UUID promptAssetId, Integer promptVersion, String status, OffsetDateTime startedAt, OffsetDateTime finishedAt, String errorMessage) {
+    public RunRecord(UUID id, UUID agentId, UUID profileId, String kind, String triggerType, UUID llmModelId, String model, UUID promptAssetId, Integer promptVersion, String status, OffsetDateTime startedAt, OffsetDateTime finishedAt, String errorMessage, UUID triggerId) {
         super(Run.RUN);
 
         setId(id);
@@ -242,6 +256,7 @@ public class RunRecord extends UpdatableRecordImpl<RunRecord> {
         setStartedAt(startedAt);
         setFinishedAt(finishedAt);
         setErrorMessage(errorMessage);
+        setTriggerId(triggerId);
         resetTouchedOnNotNull();
     }
 }

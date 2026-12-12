@@ -127,6 +127,11 @@ public class Run extends TableImpl<RunRecord> {
      */
     public final TableField<RunRecord, String> ERROR_MESSAGE = createField(DSL.name("error_message"), SQLDataType.CLOB, this, "");
 
+    /**
+     * The column <code>runtime.run.trigger_id</code>.
+     */
+    public final TableField<RunRecord, UUID> TRIGGER_ID = createField(DSL.name("trigger_id"), SQLDataType.UUID, this, "");
+
     private Run(Name alias, Table<RunRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -196,7 +201,7 @@ public class Run extends TableImpl<RunRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.IDX_RUN_AGENT_STARTED, Indexes.IDX_RUN_PROFILE_STARTED, Indexes.IDX_RUN_STARTED);
+        return Arrays.asList(Indexes.IDX_RUN_AGENT_STARTED, Indexes.IDX_RUN_PROFILE_STARTED, Indexes.IDX_RUN_STARTED, Indexes.IDX_RUN_TRIGGER_STARTED);
     }
 
     @Override

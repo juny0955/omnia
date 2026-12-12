@@ -6,6 +6,7 @@ package dev.junyoung.omnia.runtime.internal.persistence.jooq;
 
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Run;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.RunItem;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Trigger;
 
 import org.jooq.Index;
 import org.jooq.OrderField;
@@ -28,4 +29,6 @@ public class Indexes {
     public static final Index IDX_RUN_ITEM_SUBJECT = Internal.createIndex(DSL.name("idx_run_item_subject"), RunItem.RUN_ITEM, new OrderField[] { RunItem.RUN_ITEM.SUBJECT_TYPE, RunItem.RUN_ITEM.SUBJECT_ID }, false);
     public static final Index IDX_RUN_PROFILE_STARTED = Internal.createIndex(DSL.name("idx_run_profile_started"), Run.RUN, new OrderField[] { Run.RUN.PROFILE_ID, Run.RUN.STARTED_AT.desc() }, false);
     public static final Index IDX_RUN_STARTED = Internal.createIndex(DSL.name("idx_run_started"), Run.RUN, new OrderField[] { Run.RUN.STARTED_AT.desc() }, false);
+    public static final Index IDX_RUN_TRIGGER_STARTED = Internal.createIndex(DSL.name("idx_run_trigger_started"), Run.RUN, new OrderField[] { Run.RUN.TRIGGER_ID, Run.RUN.STARTED_AT.desc() }, false);
+    public static final Index IDX_TRIGGER_PROFILE = Internal.createIndex(DSL.name("idx_trigger_profile"), Trigger.TRIGGER, new OrderField[] { Trigger.TRIGGER.PROFILE_ID }, false);
 }

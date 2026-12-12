@@ -7,9 +7,13 @@ package dev.junyoung.omnia.runtime.internal.persistence.jooq;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Profile;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Run;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.RunItem;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Schedule;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Trigger;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.ProfileRecord;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.RunItemRecord;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.RunRecord;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.ScheduleRecord;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.TriggerRecord;
 
 import org.jooq.ForeignKey;
 import org.jooq.TableField;
@@ -34,10 +38,14 @@ public class Keys {
     public static final UniqueKey<ProfileRecord> PROFILE_PKEY = Internal.createUniqueKey(Profile.PROFILE, DSL.name("profile_pkey"), new TableField[] { Profile.PROFILE.ID }, true);
     public static final UniqueKey<RunRecord> RUN_PKEY = Internal.createUniqueKey(Run.RUN, DSL.name("run_pkey"), new TableField[] { Run.RUN.ID }, true);
     public static final UniqueKey<RunItemRecord> RUN_ITEM_PKEY = Internal.createUniqueKey(RunItem.RUN_ITEM, DSL.name("run_item_pkey"), new TableField[] { RunItem.RUN_ITEM.ID }, true);
+    public static final UniqueKey<ScheduleRecord> SCHEDULE_PKEY = Internal.createUniqueKey(Schedule.SCHEDULE, DSL.name("schedule_pkey"), new TableField[] { Schedule.SCHEDULE.TRIGGER_ID }, true);
+    public static final UniqueKey<TriggerRecord> TRIGGER_PKEY = Internal.createUniqueKey(Trigger.TRIGGER, DSL.name("trigger_pkey"), new TableField[] { Trigger.TRIGGER.ID }, true);
 
     // -------------------------------------------------------------------------
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
     public static final ForeignKey<RunItemRecord, RunRecord> RUN_ITEM__RUN_ITEM_RUN_ID_FKEY = Internal.createForeignKey(RunItem.RUN_ITEM, DSL.name("run_item_run_id_fkey"), new TableField[] { RunItem.RUN_ITEM.RUN_ID }, Keys.RUN_PKEY, new TableField[] { Run.RUN.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<ScheduleRecord, TriggerRecord> SCHEDULE__SCHEDULE_TRIGGER_ID_FKEY = Internal.createForeignKey(Schedule.SCHEDULE, DSL.name("schedule_trigger_id_fkey"), new TableField[] { Schedule.SCHEDULE.TRIGGER_ID }, Keys.TRIGGER_PKEY, new TableField[] { Trigger.TRIGGER.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<TriggerRecord, ProfileRecord> TRIGGER__TRIGGER_PROFILE_ID_FKEY = Internal.createForeignKey(Trigger.TRIGGER, DSL.name("trigger_profile_id_fkey"), new TableField[] { Trigger.TRIGGER.PROFILE_ID }, Keys.PROFILE_PKEY, new TableField[] { Profile.PROFILE.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
 }

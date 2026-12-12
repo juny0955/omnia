@@ -7,6 +7,8 @@ package dev.junyoung.omnia.runtime.internal.persistence.jooq;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Profile;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Run;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.RunItem;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Schedule;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Trigger;
 
 
 /**
@@ -29,4 +31,14 @@ public class Tables {
      * The table <code>runtime.run_item</code>.
      */
     public static final RunItem RUN_ITEM = RunItem.RUN_ITEM;
+
+    /**
+     * The table <code>runtime.schedule</code>.
+     */
+    public static final Schedule SCHEDULE = Schedule.SCHEDULE;
+
+    /**
+     * The table <code>runtime.trigger</code>.
+     */
+    public static final Trigger TRIGGER = Trigger.TRIGGER;
 }

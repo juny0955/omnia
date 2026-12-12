@@ -6,6 +6,7 @@ package dev.junyoung.omnia.runtime.internal.persistence.jooq.tables;
 
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.Keys;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.Runtime;
+import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.Trigger.TriggerPath;
 import dev.junyoung.omnia.runtime.internal.persistence.jooq.tables.records.ProfileRecord;
 
 import java.time.OffsetDateTime;
@@ -17,9 +18,13 @@ import java.util.UUID;
 import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
+import org.jooq.ForeignKey;
+import org.jooq.InverseForeignKey;
 import org.jooq.Name;
+import org.jooq.Path;
 import org.jooq.PlainSQL;
 import org.jooq.QueryPart;
+import org.jooq.Record;
 import org.jooq.SQL;
 import org.jooq.Schema;
 import org.jooq.Stringly;
@@ -86,11 +91,6 @@ public class Profile extends TableImpl<ProfileRecord> {
     public final TableField<ProfileRecord, UUID> PROMPT_ASSET_ID = createField(DSL.name("prompt_asset_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
-     * The column <code>runtime.profile.interval_seconds</code>.
-     */
-    public final TableField<ProfileRecord, Integer> INTERVAL_SECONDS = createField(DSL.name("interval_seconds"), SQLDataType.INTEGER, this, "");
-
-    /**
      * The column <code>runtime.profile.max_items_per_run</code>.
      */
     public final TableField<ProfileRecord, Integer> MAX_ITEMS_PER_RUN = createField(DSL.name("max_items_per_run"), SQLDataType.INTEGER.nullable(false), this, "");
@@ -144,6 +144,39 @@ public class Profile extends TableImpl<ProfileRecord> {
         this(DSL.name("profile"), null);
     }
 
+    public <O extends Record> Profile(Table<O> path, ForeignKey<O, ProfileRecord> childPath, InverseForeignKey<O, ProfileRecord> parentPath) {
+        super(path, childPath, parentPath, PROFILE);
+    }
+
+    /**
+     * A subtype implementing {@link Path} for simplified path-based joins.
+     */
+    public static class ProfilePath extends Profile implements Path<ProfileRecord> {
+
+        private static final long serialVersionUID = 1L;
+        public <O extends Record> ProfilePath(Table<O> path, ForeignKey<O, ProfileRecord> childPath, InverseForeignKey<O, ProfileRecord> parentPath) {
+            super(path, childPath, parentPath);
+        }
+        private ProfilePath(Name alias, Table<ProfileRecord> aliased) {
+            super(alias, aliased);
+        }
+
+        @Override
+        public ProfilePath as(String alias) {
+            return new ProfilePath(DSL.name(alias), this);
+        }
+
+        @Override
+        public ProfilePath as(Name alias) {
+            return new ProfilePath(alias, this);
+        }
+
+        @Override
+        public ProfilePath as(Table<?> alias) {
+            return new ProfilePath(alias.getQualifiedName(), this);
+        }
+    }
+
     @Override
     public Schema getSchema() {
         return aliased() ? null : Runtime.RUNTIME;
@@ -159,11 +192,23 @@ public class Profile extends TableImpl<ProfileRecord> {
         return Arrays.asList(Keys.PROFILE_AGENT_ID_NAME_KEY);
     }
 
+    private transient TriggerPath _trigger;
+
+    /**
+     * Get the implicit to-many join path to the <code>runtime.trigger</code>
+     * table
+     */
+    public TriggerPath trigger() {
+        if (_trigger == null)
+            _trigger = new TriggerPath(this, null, Keys.TRIGGER__TRIGGER_PROFILE_ID_FKEY.getInverseKey());
+
+        return _trigger;
+    }
+
     @Override
     public List<Check<ProfileRecord>> getChecks() {
         return Arrays.asList(
             Internal.createCheck(this, DSL.name("profile_check"), "((updated_at >= created_at))", true),
-            Internal.createCheck(this, DSL.name("profile_interval_seconds_check"), "(((interval_seconds IS NULL) OR (interval_seconds > 0)))", true),
             Internal.createCheck(this, DSL.name("profile_item_timeout_seconds_check"), "((item_timeout_seconds > 0))", true),
             Internal.createCheck(this, DSL.name("profile_kind_check"), "((btrim((kind)::text) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("profile_max_items_per_run_check"), "((max_items_per_run > 0))", true),

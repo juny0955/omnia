@@ -106,87 +106,73 @@ public class ProfileRecord extends UpdatableRecordImpl<ProfileRecord> {
     }
 
     /**
-     * Setter for <code>runtime.profile.interval_seconds</code>.
-     */
-    public void setIntervalSeconds(Integer value) {
-        set(6, value);
-    }
-
-    /**
-     * Getter for <code>runtime.profile.interval_seconds</code>.
-     */
-    public Integer getIntervalSeconds() {
-        return (Integer) get(6);
-    }
-
-    /**
      * Setter for <code>runtime.profile.max_items_per_run</code>.
      */
     public void setMaxItemsPerRun(Integer value) {
-        set(7, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>runtime.profile.max_items_per_run</code>.
      */
     public Integer getMaxItemsPerRun() {
-        return (Integer) get(7);
+        return (Integer) get(6);
     }
 
     /**
      * Setter for <code>runtime.profile.item_timeout_seconds</code>.
      */
     public void setItemTimeoutSeconds(Integer value) {
-        set(8, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>runtime.profile.item_timeout_seconds</code>.
      */
     public Integer getItemTimeoutSeconds() {
-        return (Integer) get(8);
+        return (Integer) get(7);
     }
 
     /**
      * Setter for <code>runtime.profile.enabled</code>.
      */
     public void setEnabled(Boolean value) {
-        set(9, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>runtime.profile.enabled</code>.
      */
     public Boolean getEnabled() {
-        return (Boolean) get(9);
+        return (Boolean) get(8);
     }
 
     /**
      * Setter for <code>runtime.profile.created_at</code>.
      */
     public void setCreatedAt(OffsetDateTime value) {
-        set(10, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>runtime.profile.created_at</code>.
      */
     public OffsetDateTime getCreatedAt() {
-        return (OffsetDateTime) get(10);
+        return (OffsetDateTime) get(9);
     }
 
     /**
      * Setter for <code>runtime.profile.updated_at</code>.
      */
     public void setUpdatedAt(OffsetDateTime value) {
-        set(11, value);
+        set(10, value);
     }
 
     /**
      * Getter for <code>runtime.profile.updated_at</code>.
      */
     public OffsetDateTime getUpdatedAt() {
-        return (OffsetDateTime) get(11);
+        return (OffsetDateTime) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -212,7 +198,7 @@ public class ProfileRecord extends UpdatableRecordImpl<ProfileRecord> {
     /**
      * Create a detached, initialised ProfileRecord
      */
-    public ProfileRecord(UUID id, UUID agentId, String name, String kind, UUID llmModelId, UUID promptAssetId, Integer intervalSeconds, Integer maxItemsPerRun, Integer itemTimeoutSeconds, Boolean enabled, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public ProfileRecord(UUID id, UUID agentId, String name, String kind, UUID llmModelId, UUID promptAssetId, Integer maxItemsPerRun, Integer itemTimeoutSeconds, Boolean enabled, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
         super(Profile.PROFILE);
 
         setId(id);
@@ -221,7 +207,6 @@ public class ProfileRecord extends UpdatableRecordImpl<ProfileRecord> {
         setKind(kind);
         setLlmModelId(llmModelId);
         setPromptAssetId(promptAssetId);
-        setIntervalSeconds(intervalSeconds);
         setMaxItemsPerRun(maxItemsPerRun);
         setItemTimeoutSeconds(itemTimeoutSeconds);
         setEnabled(enabled);
