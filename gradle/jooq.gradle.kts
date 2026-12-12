@@ -21,7 +21,7 @@ val dbUser: String by rootProject.extra
 val dbPassword: String by rootProject.extra
 
 // 스키마 이름이 곧 모듈 이름이다.
-val jooqSchemas = listOf("ingestion", "agent", "knowledge", "registry")
+val jooqSchemas = listOf("ingestion", "agent", "knowledge", "registry", "llm")
 
 configure<CodegenPluginExtension> {
     executions {

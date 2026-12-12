@@ -20,3 +20,5 @@ spring:
 omnia:
   admin:
     password-hash: ${OMNIA_ADMIN_PASSWORD_HASH}
+  llm:
+    master-key: ${OMNIA_LLM_MASTER_KEY:}
