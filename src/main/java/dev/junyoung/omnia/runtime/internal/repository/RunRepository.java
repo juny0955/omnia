@@ -25,6 +25,7 @@ public class RunRepository {
 		return dsl.insertInto(RUN)
 			.set(RUN.AGENT_ID, start.agentId())
 			.set(RUN.PROFILE_ID, start.profileId())
+			.set(RUN.TRIGGER_ID, start.triggerId())
 			.set(RUN.KIND, start.kind())
 			.set(RUN.TRIGGER_TYPE, start.triggerType().name())
 			.set(RUN.LLM_MODEL_ID, start.llmModelId())

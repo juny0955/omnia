@@ -35,8 +35,8 @@ class RunRecorderTests {
 	JdbcClient jdbc;
 
 	private RunStart start() {
-		return new RunStart(UUID.randomUUID(), UUID.randomUUID(), "CURATOR", TriggerType.MANUAL, UUID.randomUUID(),
-			"deepseek-v4.1-flash", UUID.randomUUID(), 3);
+		return new RunStart(UUID.randomUUID(), UUID.randomUUID(), null, "CURATOR", TriggerType.MANUAL,
+			UUID.randomUUID(), "deepseek-v4.1-flash", UUID.randomUUID(), 3);
 	}
 
 	private Map<String, Object> run(UUID id) {
@@ -62,9 +62,23 @@ class RunRecorderTests {
 	}
 
 	@Test
+	@DisplayName("트리거 ID를 기록하고 수동 실행은 비워 둔다")
+	void startRecordsTrigger() {
+		UUID triggerId = UUID.randomUUID();
+
+		UUID scheduled = recorder.start(new RunStart(UUID.randomUUID(), UUID.randomUUID(), triggerId, "CURATOR",
+			TriggerType.SCHEDULE, null, null, null, null));
+		UUID manual = recorder.start(start());
+
+		assertThat(run(scheduled).get("trigger_id")).isEqualTo(triggerId);
+		assertThat(run(manual).get("trigger_id")).isNull();
+	}
+
+	@Test
 	@DisplayName("설정을 읽기 전에 끝나는 실행은 모델·프롬프트 값 없이 기록한다")
 	void startWithoutConfig() {
-		UUID id = recorder.start(new RunStart(UUID.randomUUID(), UUID.randomUUID(), "CURATOR", TriggerType.SCHEDULE, null, null,
+		UUID id = recorder.start(new RunStart(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "CURATOR",
+			TriggerType.SCHEDULE, null, null,
 			null, null));
 
 		assertThat(run(id).get("llm_model_id")).isNull();
