@@ -8,18 +8,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
-import dev.junyoung.omnia.llm.administration.exception.DuplicateModelException;
-import dev.junyoung.omnia.llm.administration.exception.DuplicateProviderException;
 import dev.junyoung.omnia.llm.administration.LlmAdministration;
-import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
-import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
-import dev.junyoung.omnia.llm.administration.exception.ProviderInUseException;
-import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException;
-import dev.junyoung.omnia.llm.administration.summary.ProviderSummary;
 import dev.junyoung.omnia.llm.administration.command.RegisterModelCommand;
 import dev.junyoung.omnia.llm.administration.command.RegisterProviderCommand;
 import dev.junyoung.omnia.llm.administration.command.UpdateModelCommand;
 import dev.junyoung.omnia.llm.administration.command.UpdateProviderCommand;
+import dev.junyoung.omnia.llm.administration.exception.DuplicateModelException;
+import dev.junyoung.omnia.llm.administration.exception.DuplicateProviderException;
+import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
+import dev.junyoung.omnia.llm.administration.exception.ProviderInUseException;
+import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException;
+import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
+import dev.junyoung.omnia.llm.administration.summary.ProviderSummary;
+import dev.junyoung.omnia.llm.internal.cache.ModelClientCache;
 import dev.junyoung.omnia.llm.internal.crypto.SecretCipher;
 import dev.junyoung.omnia.llm.internal.crypto.SecretDecryptionException;
 import dev.junyoung.omnia.llm.internal.repository.ModelRepository;
@@ -37,6 +38,7 @@ class LlmAdministrationService implements LlmAdministration {
 	private final ProviderRepository providers;
 	private final ModelRepository models;
 	private final SecretCipher cipher;
+	private final ModelClientCache cache;
 
 	@Override
 	@Transactional
@@ -69,6 +71,7 @@ class LlmAdministrationService implements LlmAdministration {
 		if (!updated) {
 			throw new ProviderNotFoundException(command.providerId());
 		}
+		cache.invalidateProvider(command.providerId());
 	}
 
 	@Override
@@ -84,6 +87,7 @@ class LlmAdministrationService implements LlmAdministration {
 		if (!providers.updateApiKey(providerId, encrypted)) {
 			throw new ProviderNotFoundException(providerId);
 		}
+		cache.invalidateProvider(providerId);
 	}
 
 	@Override
@@ -126,6 +130,7 @@ class LlmAdministrationService implements LlmAdministration {
 		if (!updated) {
 			throw new ModelNotFoundException(command.modelId());
 		}
+		cache.invalidateModel(command.modelId());
 	}
 
 	@Override
@@ -134,6 +139,7 @@ class LlmAdministrationService implements LlmAdministration {
 		if (modelId == null || !models.delete(modelId)) {
 			throw new ModelNotFoundException(modelId);
 		}
+		cache.invalidateModel(modelId);
 	}
 
 	private void requireProvider(UUID providerId) {

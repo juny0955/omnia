@@ -1,14 +1,17 @@
 package dev.junyoung.omnia.llm.internal.repository;
 
 import static dev.junyoung.omnia.llm.internal.persistence.jooq.Tables.MODEL;
+import static dev.junyoung.omnia.llm.internal.persistence.jooq.Tables.PROVIDER;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
+import dev.junyoung.omnia.llm.ApiType;
 import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
 import lombok.RequiredArgsConstructor;
 
@@ -48,5 +51,20 @@ public class ModelRepository {
 
 	public boolean delete(UUID id) {
 		return dsl.deleteFrom(MODEL).where(MODEL.ID.eq(id)).execute() > 0;
+	}
+
+	public Optional<ClientSource> findClientSource(UUID modelId) {
+		return dsl.select(MODEL.ID, MODEL.PROVIDER_ID, MODEL.MODEL_IDENTIFIER, MODEL.ENABLED, PROVIDER.ENABLED,
+				PROVIDER.API_TYPE, PROVIDER.BASE_URL, PROVIDER.API_KEY)
+			.from(MODEL)
+			.join(PROVIDER).on(PROVIDER.ID.eq(MODEL.PROVIDER_ID))
+			.where(MODEL.ID.eq(modelId))
+			.fetchOptional(r -> new ClientSource(r.value1(), r.value2(), r.value3(), r.value4() && r.value5(),
+				ApiType.valueOf(r.value6()), r.value7(), r.value8()));
+	}
+
+	/** 모델과 provider가 모두 활성일 때만 enabled가 true다. */
+	public record ClientSource(UUID modelId, UUID providerId, String modelIdentifier, boolean enabled,
+		ApiType apiType, String baseUrl, byte[] apiKey) {
 	}
 }
