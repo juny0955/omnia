@@ -1,0 +1,52 @@
+package dev.junyoung.omnia.llm.internal.repository;
+
+import static dev.junyoung.omnia.llm.internal.persistence.jooq.Tables.MODEL;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
+import org.springframework.stereotype.Repository;
+
+import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
+import lombok.RequiredArgsConstructor;
+
+@Repository
+@RequiredArgsConstructor
+public class ModelRepository {
+
+	private final DSLContext dsl;
+
+	public UUID insert(UUID providerId, String modelIdentifier) {
+		return dsl.insertInto(MODEL)
+			.set(MODEL.PROVIDER_ID, providerId)
+			.set(MODEL.MODEL_IDENTIFIER, modelIdentifier)
+			.returning(MODEL.ID)
+			.fetchSingle()
+			.getId();
+	}
+
+	public List<ModelSummary> listByProvider(UUID providerId) {
+		return dsl.select(MODEL.ID, MODEL.PROVIDER_ID, MODEL.MODEL_IDENTIFIER, MODEL.ENABLED, MODEL.CREATED_AT,
+				MODEL.UPDATED_AT)
+			.from(MODEL)
+			.where(MODEL.PROVIDER_ID.eq(providerId))
+			.orderBy(MODEL.MODEL_IDENTIFIER)
+			.fetch(r -> new ModelSummary(r.value1(), r.value2(), r.value3(), r.value4(), r.value5(), r.value6()));
+	}
+
+	/** 바뀐 행이 없으면 false. */
+	public boolean update(UUID id, String modelIdentifier, boolean enabled) {
+		return dsl.update(MODEL)
+			.set(MODEL.MODEL_IDENTIFIER, modelIdentifier)
+			.set(MODEL.ENABLED, enabled)
+			.set(MODEL.UPDATED_AT, DSL.currentOffsetDateTime())
+			.where(MODEL.ID.eq(id))
+			.execute() > 0;
+	}
+
+	public boolean delete(UUID id) {
+		return dsl.deleteFrom(MODEL).where(MODEL.ID.eq(id)).execute() > 0;
+	}
+}

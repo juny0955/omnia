@@ -13,6 +13,8 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+
 /**
  * AES-256-GCM으로 비밀 값을 암호화한다. 저장 형식은 IV(12바이트) + 암호문 + 태그이고,
  * 소유 행의 id를 AAD로 묶어 다른 행으로 옮겨 붙인 암호문은 복호화되지 않는다.

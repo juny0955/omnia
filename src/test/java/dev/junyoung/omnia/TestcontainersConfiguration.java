@@ -19,6 +19,12 @@ public class TestcontainersConfiguration {
 	}
 
 	@Bean
+	DynamicPropertyRegistrar llmMasterKey() {
+		String key = java.util.Base64.getEncoder().encodeToString(new byte[32]);
+		return registry -> registry.add("omnia.llm.master-key", () -> key);
+	}
+
+	@Bean
 	DynamicPropertyRegistrar adminPasswordHash() {
 		String hash = new BCryptPasswordEncoder(4).encode(ADMIN_PASSWORD);
 		return registry -> registry.add("omnia.admin.password-hash", () -> hash);

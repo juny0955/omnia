@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.llm.internal.crypto;
+package dev.junyoung.omnia.llm;
 
 public class MasterKeyNotConfiguredException extends IllegalStateException {
 

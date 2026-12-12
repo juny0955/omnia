@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+
 @DisplayName("비밀 값 암호화")
 class SecretCipherTests {
 
