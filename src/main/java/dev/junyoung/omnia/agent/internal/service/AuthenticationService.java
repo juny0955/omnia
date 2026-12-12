@@ -7,10 +7,11 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.junyoung.omnia.agent.AgentAuthentication;
-import dev.junyoung.omnia.agent.AuthenticatedAgent;
-import dev.junyoung.omnia.agent.internal.domain.AgentAccess;
-import dev.junyoung.omnia.agent.internal.domain.AgentStatus;
+import dev.junyoung.omnia.agent.AgentStatus;
+import dev.junyoung.omnia.agent.AgentType;
+import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
+import dev.junyoung.omnia.agent.internal.repository.AgentAccess;
 import dev.junyoung.omnia.agent.internal.repository.AgentAccessRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -34,7 +35,8 @@ public class AuthenticationService implements AgentAuthentication {
 	}
 
 	private boolean isUsable(AgentAccess access, OffsetDateTime now) {
-		return access.status() == AgentStatus.ACTIVE
+		return access.type() == AgentType.EXTERNAL
+			&& access.status() == AgentStatus.ACTIVE
 			&& access.revokedAt() == null
 			&& (access.expiresAt() == null || access.expiresAt().isAfter(now));
 	}

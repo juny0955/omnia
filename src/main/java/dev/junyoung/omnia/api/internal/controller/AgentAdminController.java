@@ -16,9 +16,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.IssuedToken;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
+import dev.junyoung.omnia.agent.administration.IssuedToken;
+import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.api.internal.controller.dto.AgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
@@ -36,10 +39,12 @@ class AgentAdminController {
 
 	private final AgentAdministration administration;
 	private final AssetReader assetReader;
+	private final AgentDirectory agentDirectory;
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
-		UUID id = administration.createAgent(request.name(), request.description(), toPermissions(request.permissions()));
+		UUID id = administration.createAgent(toType(request.type()), request.name(), request.description(),
+			toPermissions(request.permissions()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(new CreateAgentResponse(id));
 	}
 
@@ -51,6 +56,9 @@ class AgentAdminController {
 	/** 에이전트가 prompt_list로 보는 것과 같은, 접근이 허용된 프롬프트 목록. */
 	@GetMapping("/agents/{agentId}/prompts")
 	List<PromptResponse> listAgentPrompts(@PathVariable UUID agentId) {
+		if (agentDirectory.find(agentId).isEmpty()) {
+			throw new AgentNotFoundException(agentId);
+		}
 		return assetReader.list(agentId, AssetType.PROMPT).stream().map(PromptResponse::from).toList();
 	}
 
@@ -68,6 +76,17 @@ class AgentAdminController {
 	ResponseEntity<Void> revokeToken(@PathVariable UUID credentialId) {
 		administration.revokeToken(credentialId);
 		return ResponseEntity.noContent().build();
+	}
+
+	private AgentType toType(String value) {
+		if (value == null) {
+			return AgentType.EXTERNAL;
+		}
+		try {
+			return AgentType.valueOf(value);
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("unknown agent type: " + value);
+		}
 	}
 
 	private Set<Permission> toPermissions(List<String> values) {

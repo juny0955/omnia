@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.administration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,6 +18,11 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.agent.AgentStatus;
+import dev.junyoung.omnia.agent.AgentType;
+import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)
@@ -62,7 +67,7 @@ class AgentAdministrationTests {
 		assertThat(agents).extracting(AgentSummary::name).containsExactly("list-alpha", "list-bare", "list-beta");
 		assertThat(agents).extracting(AgentSummary::id).containsExactly(alpha, bare, beta);
 		assertThat(agents.get(0).description()).isEqualTo("첫째");
-		assertThat(agents.get(0).status()).isEqualTo("ACTIVE");
+		assertThat(agents.get(0).status()).isEqualTo(AgentStatus.ACTIVE);
 		assertThat(agents.get(0).permissions())
 			.containsExactlyInAnyOrder(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS);
 		assertThat(agents.get(0).createdAt()).isNotNull();
@@ -78,7 +83,7 @@ class AgentAdministrationTests {
 		jdbc.sql("update agent.agent set status = 'DISABLED' where id = :id").param("id", agentId).update();
 
 		assertThat(administration.listAgents()).filteredOn(a -> a.id().equals(agentId))
-			.singleElement().extracting(AgentSummary::status).isEqualTo("DISABLED");
+			.singleElement().extracting(AgentSummary::status).isEqualTo(AgentStatus.DISABLED);
 	}
 
 	@Test
@@ -87,6 +92,57 @@ class AgentAdministrationTests {
 		UUID agentId = administration.createAgent("viewer", null, Set.of());
 
 		assertThat(permissionsOf(agentId)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("유형을 주지 않으면 외부 에이전트로 만들어진다")
+	void defaultsToExternal() {
+		UUID agentId = administration.createAgent("default-type", null, Set.of());
+
+		assertThat(typeOf(agentId)).isEqualTo("EXTERNAL");
+	}
+
+	@Test
+	@DisplayName("내부 에이전트를 만들면 유형과 권한이 저장된다")
+	void createsInternalAgent() {
+		UUID agentId = administration.createAgent(AgentType.INTERNAL, "curator-internal", null,
+			Set.of(Permission.CURATION_PROCESS));
+
+		assertThat(typeOf(agentId)).isEqualTo("INTERNAL");
+		assertThat(permissionsOf(agentId)).containsExactly("curation:process");
+	}
+
+	@Test
+	@DisplayName("에이전트 유형이 null이면 거부한다")
+	void rejectsNullType() {
+		assertThatThrownBy(() -> administration.createAgent(null, "no-type", null, Set.of()))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("목록에 에이전트 유형이 포함된다")
+	void listsAgentType() {
+		UUID internal = administration.createAgent(AgentType.INTERNAL, "type-list-internal", null, Set.of());
+		UUID external = administration.createAgent("type-list-external", null, Set.of());
+
+		var agents = administration.listAgents();
+
+		assertThat(agents).filteredOn(a -> a.id().equals(internal)).singleElement()
+			.extracting(AgentSummary::type).isEqualTo(AgentType.INTERNAL);
+		assertThat(agents).filteredOn(a -> a.id().equals(external)).singleElement()
+			.extracting(AgentSummary::type).isEqualTo(AgentType.EXTERNAL);
+	}
+
+	@Test
+	@DisplayName("내부 에이전트에는 토큰을 발급하지 않고 자격 증명도 남기지 않는다")
+	void doesNotIssueTokenToInternalAgent() {
+		UUID agentId = administration.createAgent(AgentType.INTERNAL, "no-token-internal", null, Set.of());
+
+		assertThatThrownBy(() -> administration.issueToken(agentId, null))
+			.isInstanceOf(InternalAgentTokenException.class);
+		int credentials = jdbc.sql("select count(*) from agent.credential where agent_id = :id")
+			.param("id", agentId).query(Integer.class).single();
+		assertThat(credentials).isZero();
 	}
 
 	@Test
@@ -218,5 +274,10 @@ class AgentAdministrationTests {
 	private boolean expiresInFuture(UUID credentialId) {
 		return jdbc.sql("select expires_at > now() from agent.credential where id = :id")
 			.param("id", credentialId).query(Boolean.class).single();
+	}
+
+	private String typeOf(UUID agentId) {
+		return jdbc.sql("select type from agent.agent where id = :id").param("id", agentId)
+			.query(String.class).single();
 	}
 }

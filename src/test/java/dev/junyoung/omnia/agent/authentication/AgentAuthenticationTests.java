@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.authentication;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,6 +14,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.agent.Permission;
 
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)
@@ -75,6 +76,16 @@ class AgentAuthenticationTests {
 	@DisplayName("비활성 에이전트의 토큰은 거부한다")
 	void rejectsDisabledAgent() {
 		UUID agentId = agent("DISABLED");
+		credential(agentId, TOKEN, null, null);
+
+		assertThat(authentication.authenticate(TOKEN)).isEmpty();
+	}
+
+	@Test
+	@DisplayName("내부 에이전트에 자격 증명이 있어도 토큰 인증은 거부한다")
+	void rejectsInternalAgentToken() {
+		UUID agentId = jdbc.sql("insert into agent.agent (name, type) values (:name, 'INTERNAL') returning id")
+			.param("name", "internal-" + UUID.randomUUID()).query(UUID.class).single();
 		credential(agentId, TOKEN, null, null);
 
 		assertThat(authentication.authenticate(TOKEN)).isEmpty();

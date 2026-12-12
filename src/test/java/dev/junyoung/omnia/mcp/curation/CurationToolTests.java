@@ -24,8 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
 
 @SpringBootTest
 @AutoConfigureMockMvc

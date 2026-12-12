@@ -25,9 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.jayway.jsonpath.JsonPath;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.IssuedToken;
 import dev.junyoung.omnia.api.internal.admin.AdminToken;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 

@@ -2,5 +2,6 @@ package dev.junyoung.omnia.api.internal.controller.dto;
 
 import java.util.List;
 
-public record CreateAgentRequest(String name, String description, List<String> permissions) {
+/** type을 생략하면 EXTERNAL이다. */
+public record CreateAgentRequest(String name, String description, String type, List<String> permissions) {
 }

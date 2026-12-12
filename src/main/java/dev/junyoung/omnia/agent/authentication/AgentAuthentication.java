@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.agent;
+package dev.junyoung.omnia.agent.authentication;
 
 import java.util.Optional;
 

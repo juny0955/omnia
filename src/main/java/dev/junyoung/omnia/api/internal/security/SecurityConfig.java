@@ -13,7 +13,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
-import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import jakarta.servlet.DispatcherType;
 

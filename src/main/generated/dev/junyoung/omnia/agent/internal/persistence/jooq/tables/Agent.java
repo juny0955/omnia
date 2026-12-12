@@ -90,6 +90,11 @@ public class Agent extends TableImpl<AgentRecord> {
      */
     public final TableField<AgentRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>agent.agent.type</code>.
+     */
+    public final TableField<AgentRecord, String> TYPE = createField(DSL.name("type"), SQLDataType.VARCHAR(20).nullable(false).defaultValue(DSL.field(DSL.raw("'EXTERNAL'::character varying"), SQLDataType.VARCHAR)), this, "");
+
     private Agent(Name alias, Table<AgentRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -196,7 +201,8 @@ public class Agent extends TableImpl<AgentRecord> {
     @Override
     public List<Check<AgentRecord>> getChecks() {
         return Arrays.asList(
-            Internal.createCheck(this, DSL.name("agent_status_check"), "(((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'DISABLED'::character varying])::text[])))", true)
+            Internal.createCheck(this, DSL.name("agent_status_check"), "(((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'DISABLED'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("agent_type_valid"), "(((type)::text = ANY ((ARRAY['INTERNAL'::character varying, 'EXTERNAL'::character varying])::text[])))", true)
         );
     }
 

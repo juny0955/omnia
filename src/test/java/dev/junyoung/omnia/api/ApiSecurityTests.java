@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.AgentAdministration;
-import dev.junyoung.omnia.agent.AuthenticatedAgent;
-import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
+import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.administration.IssuedToken;
+import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 
 @SpringBootTest
 @AutoConfigureMockMvc
