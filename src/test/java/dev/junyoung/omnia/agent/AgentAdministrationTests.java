@@ -90,6 +90,57 @@ class AgentAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("유형을 주지 않으면 외부 에이전트로 만들어진다")
+	void defaultsToExternal() {
+		UUID agentId = administration.createAgent("default-type", null, Set.of());
+
+		assertThat(typeOf(agentId)).isEqualTo("EXTERNAL");
+	}
+
+	@Test
+	@DisplayName("내부 에이전트를 만들면 유형과 권한이 저장된다")
+	void createsInternalAgent() {
+		UUID agentId = administration.createAgent(AgentType.INTERNAL, "curator-internal", null,
+			Set.of(Permission.CURATION_PROCESS));
+
+		assertThat(typeOf(agentId)).isEqualTo("INTERNAL");
+		assertThat(permissionsOf(agentId)).containsExactly("curation:process");
+	}
+
+	@Test
+	@DisplayName("에이전트 유형이 null이면 거부한다")
+	void rejectsNullType() {
+		assertThatThrownBy(() -> administration.createAgent(null, "no-type", null, Set.of()))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("목록에 에이전트 유형이 포함된다")
+	void listsAgentType() {
+		UUID internal = administration.createAgent(AgentType.INTERNAL, "type-list-internal", null, Set.of());
+		UUID external = administration.createAgent("type-list-external", null, Set.of());
+
+		var agents = administration.listAgents();
+
+		assertThat(agents).filteredOn(a -> a.id().equals(internal)).singleElement()
+			.extracting(AgentSummary::type).isEqualTo(AgentType.INTERNAL);
+		assertThat(agents).filteredOn(a -> a.id().equals(external)).singleElement()
+			.extracting(AgentSummary::type).isEqualTo(AgentType.EXTERNAL);
+	}
+
+	@Test
+	@DisplayName("내부 에이전트에는 토큰을 발급하지 않고 자격 증명도 남기지 않는다")
+	void doesNotIssueTokenToInternalAgent() {
+		UUID agentId = administration.createAgent(AgentType.INTERNAL, "no-token-internal", null, Set.of());
+
+		assertThatThrownBy(() -> administration.issueToken(agentId, null))
+			.isInstanceOf(InternalAgentTokenException.class);
+		int credentials = jdbc.sql("select count(*) from agent.credential where agent_id = :id")
+			.param("id", agentId).query(Integer.class).single();
+		assertThat(credentials).isZero();
+	}
+
+	@Test
 	@DisplayName("이름이 비었거나 100자를 넘으면 거부한다")
 	void rejectsInvalidName() {
 		assertThatThrownBy(() -> administration.createAgent(" ", null, Set.of()))
@@ -218,5 +269,10 @@ class AgentAdministrationTests {
 	private boolean expiresInFuture(UUID credentialId) {
 		return jdbc.sql("select expires_at > now() from agent.credential where id = :id")
 			.param("id", credentialId).query(Boolean.class).single();
+	}
+
+	private String typeOf(UUID agentId) {
+		return jdbc.sql("select type from agent.agent where id = :id").param("id", agentId)
+			.query(String.class).single();
 	}
 }

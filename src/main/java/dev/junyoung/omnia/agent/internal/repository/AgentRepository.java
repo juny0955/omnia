@@ -7,6 +7,7 @@ import static dev.junyoung.omnia.agent.internal.persistence.jooq.Tables.PERMISSI
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
 import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import lombok.RequiredArgsConstructor;
 
@@ -25,8 +27,9 @@ public class AgentRepository {
 
 	private final DSLContext dsl;
 
-	public UUID insertAgent(String name, String description) {
+	public UUID insertAgent(AgentType type, String name, String description) {
 		return dsl.insertInto(AGENT_)
+			.set(AGENT_.TYPE, type.name())
 			.set(AGENT_.NAME, name)
 			.set(AGENT_.DESCRIPTION, description)
 			.returning(AGENT_.ID)
@@ -52,15 +55,18 @@ public class AgentRepository {
 			.flatMap(r -> Permission.from(r.value2()).map(p -> Map.entry(r.value1(), p)).stream())
 			.collect(Collectors.groupingBy(Map.Entry::getKey,
 				Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
-		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.STATUS, AGENT_.CREATED_AT)
+		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.TYPE, AGENT_.STATUS, AGENT_.CREATED_AT)
 			.from(AGENT_)
 			.orderBy(AGENT_.NAME)
-			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), r.value4(),
-				permissions.getOrDefault(r.value1(), Set.of()), r.value5()));
+			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), AgentType.valueOf(r.value4()), r.value5(),
+				permissions.getOrDefault(r.value1(), Set.of()), r.value6()));
 	}
 
-	public boolean existsAgent(UUID agentId) {
-		return dsl.fetchExists(AGENT_, AGENT_.ID.eq(agentId));
+	public Optional<AgentType> findType(UUID agentId) {
+		return dsl.select(AGENT_.TYPE)
+			.from(AGENT_)
+			.where(AGENT_.ID.eq(agentId))
+			.fetchOptional(r -> AgentType.valueOf(r.value1()));
 	}
 
 	public UUID insertCredential(UUID agentId, String tokenHash, OffsetDateTime expiresAt) {

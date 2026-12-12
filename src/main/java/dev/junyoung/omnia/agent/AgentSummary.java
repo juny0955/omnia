@@ -9,6 +9,7 @@ public record AgentSummary(
 	UUID id,
 	String name,
 	String description,
+	AgentType type,
 	String status,
 	Set<Permission> permissions,
 	OffsetDateTime createdAt

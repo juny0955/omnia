@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.junyoung.omnia.agent.AgentAdministration;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.api.internal.controller.dto.AgentResponse;
@@ -39,7 +40,8 @@ class AgentAdminController {
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
-		UUID id = administration.createAgent(request.name(), request.description(), toPermissions(request.permissions()));
+		UUID id = administration.createAgent(toType(request.type()), request.name(), request.description(),
+			toPermissions(request.permissions()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(new CreateAgentResponse(id));
 	}
 
@@ -68,6 +70,17 @@ class AgentAdminController {
 	ResponseEntity<Void> revokeToken(@PathVariable UUID credentialId) {
 		administration.revokeToken(credentialId);
 		return ResponseEntity.noContent().build();
+	}
+
+	private AgentType toType(String value) {
+		if (value == null) {
+			return AgentType.EXTERNAL;
+		}
+		try {
+			return AgentType.valueOf(value);
+		} catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("unknown agent type: " + value);
+		}
 	}
 
 	private Set<Permission> toPermissions(List<String> values) {

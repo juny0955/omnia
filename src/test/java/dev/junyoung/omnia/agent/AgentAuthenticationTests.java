@@ -81,6 +81,16 @@ class AgentAuthenticationTests {
 	}
 
 	@Test
+	@DisplayName("내부 에이전트에 자격 증명이 있어도 토큰 인증은 거부한다")
+	void rejectsInternalAgentToken() {
+		UUID agentId = jdbc.sql("insert into agent.agent (name, type) values (:name, 'INTERNAL') returning id")
+			.param("name", "internal-" + UUID.randomUUID()).query(UUID.class).single();
+		credential(agentId, TOKEN, null, null);
+
+		assertThat(authentication.authenticate(TOKEN)).isEmpty();
+	}
+
+	@Test
 	@DisplayName("등록되지 않은 토큰은 거부한다")
 	void rejectsUnknownToken() {
 		assertThat(authentication.authenticate("omn_unknown")).isEmpty();

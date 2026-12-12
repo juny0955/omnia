@@ -28,6 +28,7 @@ import com.jayway.jsonpath.JsonPath;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.AuthenticatedAgent;
 import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
@@ -173,6 +174,45 @@ class AgentAdminApiTests {
 		IssuedToken agent = administration.issueToken(agentId, null);
 		mvc.perform(get("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token()))
 			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@DisplayName("type을 INTERNAL로 주면 내부 에이전트로 만들고 목록에 유형이 나온다")
+	void createsInternalAgent() throws Exception {
+		String body = mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"api-internal\",\"type\":\"INTERNAL\",\"permissions\":[\"curation:process\"]}"))
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		String agentId = JsonPath.read(body, "$.id");
+
+		String list = mvc.perform(get("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<List<String>>read(list, "$[?(@.id=='" + agentId + "')].type")).containsExactly("INTERNAL");
+	}
+
+	@Test
+	@DisplayName("type을 생략하면 EXTERNAL이고 알 수 없는 값이면 400")
+	void defaultsTypeAndRejectsUnknown() throws Exception {
+		String body = createAgent("api-default-type", "[]").andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		String agentId = JsonPath.read(body, "$.id");
+		String list = mvc.perform(get("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<List<String>>read(list, "$[?(@.id=='" + agentId + "')].type")).containsExactly("EXTERNAL");
+
+		mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, adminAuth())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"api-bad-type\",\"type\":\"ROBOT\"}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("ROBOT")));
+	}
+
+	@Test
+	@DisplayName("내부 에이전트의 토큰 발급은 409")
+	void rejectsTokenForInternalAgent() throws Exception {
+		UUID agentId = administration.createAgent(AgentType.INTERNAL, "api-internal-token", null, Set.of());
+
+		issueToken(agentId.toString(), null).andExpect(status().isConflict());
 	}
 
 	@Test

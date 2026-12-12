@@ -16,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.agent.AgentAdministration;
 import dev.junyoung.omnia.agent.AgentNotFoundException;
 import dev.junyoung.omnia.agent.AgentSummary;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.DuplicateAgentNameException;
+import dev.junyoung.omnia.agent.InternalAgentTokenException;
 import dev.junyoung.omnia.agent.IssuedToken;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.internal.repository.AgentRepository;
@@ -37,13 +39,16 @@ public class AdministrationService implements AgentAdministration {
 
 	@Override
 	@Transactional
-	public UUID createAgent(String name, String description, Set<Permission> permissions) {
+	public UUID createAgent(AgentType type, String name, String description, Set<Permission> permissions) {
+		if (type == null) {
+			throw new IllegalArgumentException("type must not be null");
+		}
 		if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
 			throw new IllegalArgumentException("name must be 1-" + NAME_MAX_LENGTH + " characters");
 		}
 		UUID agentId;
 		try {
-			agentId = repository.insertAgent(name, description);
+			agentId = repository.insertAgent(type, name, description);
 		} catch (DuplicateKeyException e) {
 			throw new DuplicateAgentNameException(name);
 		}
@@ -63,8 +68,9 @@ public class AdministrationService implements AgentAdministration {
 		if (ttl != null && (ttl.isZero() || ttl.isNegative())) {
 			throw new IllegalArgumentException("ttl must be positive");
 		}
-		if (!repository.existsAgent(agentId)) {
-			throw new AgentNotFoundException(agentId);
+		AgentType type = repository.findType(agentId).orElseThrow(() -> new AgentNotFoundException(agentId));
+		if (type == AgentType.INTERNAL) {
+			throw new InternalAgentTokenException(agentId);
 		}
 		String token = newToken();
 		OffsetDateTime expiresAt = ttl == null ? null : OffsetDateTime.now(clock).plus(ttl);

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.agent.AgentAuthentication;
+import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.AuthenticatedAgent;
 import dev.junyoung.omnia.agent.internal.domain.AgentAccess;
 import dev.junyoung.omnia.agent.internal.domain.AgentStatus;
@@ -34,7 +35,8 @@ public class AuthenticationService implements AgentAuthentication {
 	}
 
 	private boolean isUsable(AgentAccess access, OffsetDateTime now) {
-		return access.status() == AgentStatus.ACTIVE
+		return access.type() == AgentType.EXTERNAL
+			&& access.status() == AgentStatus.ACTIVE
 			&& access.revokedAt() == null
 			&& (access.expiresAt() == null || access.expiresAt().isAfter(now));
 	}
