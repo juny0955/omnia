@@ -1,0 +1,49 @@
+package dev.junyoung.omnia.runtime.internal.service;
+
+import java.util.UUID;
+
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+
+import dev.junyoung.omnia.runtime.internal.model.ItemRecord;
+import dev.junyoung.omnia.runtime.internal.model.RunStart;
+import dev.junyoung.omnia.runtime.internal.model.RunStatus;
+import dev.junyoung.omnia.runtime.internal.repository.RunRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+/** 실행 이력을 기록한다. 호출자의 작업과 별개로 바로 커밋되어 실행 중에도 이력이 보인다. */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RunRecorder {
+
+	static final String ABORT_MESSAGE = "서버 비정상 종료로 중단됨";
+
+	private final RunRepository runs;
+
+	public UUID start(RunStart start) {
+		return runs.insert(start);
+	}
+
+	public void recordItem(UUID runId, ItemRecord item) {
+		runs.insertItem(runId, item);
+	}
+
+	/** 이미 끝난 실행이면 false. */
+	public boolean finish(UUID runId, RunStatus status, String errorMessage) {
+		if (status == RunStatus.RUNNING)
+			throw new IllegalArgumentException("RUNNING으로 종료할 수 없습니다");
+		return runs.finish(runId, status, errorMessage);
+	}
+
+	/** 서버가 한 대라는 전제로, 기동 시 남아 있는 RUNNING은 모두 중단된 실행으로 본다. */
+	@EventListener(ApplicationReadyEvent.class)
+	public int abortInterrupted() {
+		int aborted = runs.abortRunning(ABORT_MESSAGE);
+		if (aborted > 0)
+			log.warn("중단된 실행 {}건을 ABORTED로 정리했습니다", aborted);
+		return aborted;
+	}
+}
