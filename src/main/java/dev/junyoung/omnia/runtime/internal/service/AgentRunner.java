@@ -15,7 +15,7 @@ import dev.junyoung.omnia.agent.directory.AgentProfile;
 import dev.junyoung.omnia.llm.models.LlmModels;
 import dev.junyoung.omnia.runtime.internal.agent.AgentExecution;
 import dev.junyoung.omnia.runtime.internal.agent.InternalAgent;
-import dev.junyoung.omnia.runtime.internal.exception.ProfileNotFoundException;
+import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
 import dev.junyoung.omnia.runtime.internal.model.ProfileConfig;
 import dev.junyoung.omnia.runtime.internal.model.RunResult;
 import dev.junyoung.omnia.runtime.internal.model.RunStart;

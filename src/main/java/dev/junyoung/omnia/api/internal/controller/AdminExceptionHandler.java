@@ -17,6 +17,10 @@ import dev.junyoung.omnia.llm.administration.exception.ProviderInUseException;
 import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException;
 import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.DuplicateAssetException;
+import dev.junyoung.omnia.runtime.administration.exception.DuplicateProfileException;
+import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
+import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
+import dev.junyoung.omnia.runtime.history.RunNotFoundException;
 
 @RestControllerAdvice(basePackageClasses = AdminExceptionHandler.class)
 class AdminExceptionHandler {
@@ -27,13 +31,15 @@ class AdminExceptionHandler {
 	}
 
 	@ExceptionHandler({AgentNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
-		ProviderNotFoundException.class, ModelNotFoundException.class})
+		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
+		TriggerNotFoundException.class, RunNotFoundException.class})
 	ProblemDetail notFound(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
 	}
 
 	@ExceptionHandler({DuplicateAgentNameException.class, DuplicateAssetException.class, InternalAgentTokenException.class,
-		DuplicateProviderException.class, DuplicateModelException.class, ProviderInUseException.class})
+		DuplicateProviderException.class, DuplicateModelException.class, ProviderInUseException.class,
+		DuplicateProfileException.class})
 	ProblemDetail conflict(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}

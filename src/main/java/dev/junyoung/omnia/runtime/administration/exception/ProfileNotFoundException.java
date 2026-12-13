@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.exception;
+package dev.junyoung.omnia.runtime.administration.exception;
 
 import java.util.UUID;
 
