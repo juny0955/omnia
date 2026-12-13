@@ -22,7 +22,7 @@ import dev.junyoung.omnia.runtime.internal.model.RunStart;
 import dev.junyoung.omnia.runtime.internal.model.RunStatus;
 import dev.junyoung.omnia.runtime.internal.model.TriggerType;
 
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("실행 이력 기록")
