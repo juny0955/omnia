@@ -4,13 +4,14 @@ import { Dialog } from './Dialog.tsx'
 type Props = {
   title: string
   wide?: boolean
+  closeOnSubmit?: boolean
   submitLabel: string
   onSubmit: (form: FormData) => Promise<unknown>
   onClose: () => void
   children: ReactNode
 }
 
-export function FormDialog({ title, wide, submitLabel, onSubmit, onClose, children }: Props) {
+export function FormDialog({ title, wide, closeOnSubmit = true, submitLabel, onSubmit, onClose, children }: Props) {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
 
@@ -20,7 +21,7 @@ export function FormDialog({ title, wide, submitLabel, onSubmit, onClose, childr
     setError('')
     try {
       await onSubmit(new FormData(event.currentTarget))
-      onClose()
+      if (closeOnSubmit) onClose()
     } catch (e) {
       setError((e as Error).message)
       setPending(false)

@@ -545,6 +545,24 @@ textarea.input {
   white-space: normal;
 }
 
+td small {
+  display: block;
+  color: var(--ink-subtle);
+  font-size: 12px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--ink-muted);
+}
+
 @media (max-width: 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

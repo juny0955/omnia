@@ -16,9 +16,14 @@ export function Dialog({ title, wide, onClose, children }: Props) {
       ref={ref}
       className={wide ? 'dialog dialog-wide' : 'dialog'}
       aria-label={title}
-      onCancel={(event) => {
+      // Chrome은 Esc를 연달아 누르면 cancel을 막아도 닫으므로 키 입력에서 끊는다.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
         event.preventDefault()
         onClose()
+      }}
+      onCancel={(event) => {
+        event.preventDefault()
       }}
     >
       <h2>{title}</h2>

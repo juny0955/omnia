@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AgentsPage } from './agents/AgentsPage.tsx'
 import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
@@ -10,6 +11,7 @@ import { ModelsPage } from './models/ModelsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 
 const ELEMENTS: Record<string, ReactNode> = {
+  '/agents': <AgentsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
 }
