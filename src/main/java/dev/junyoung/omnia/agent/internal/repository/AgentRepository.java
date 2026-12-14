@@ -20,6 +20,7 @@ import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentSummary;
+import dev.junyoung.omnia.agent.administration.TokenSummary;
 import dev.junyoung.omnia.agent.directory.AgentProfile;
 import lombok.RequiredArgsConstructor;
 
@@ -94,6 +95,14 @@ public class AgentRepository {
 			.returning(CREDENTIAL.ID)
 			.fetchSingle()
 			.getId();
+	}
+
+	public List<TokenSummary> listCredentials(UUID agentId) {
+		return dsl.select(CREDENTIAL.ID, CREDENTIAL.CREATED_AT, CREDENTIAL.EXPIRES_AT, CREDENTIAL.REVOKED_AT)
+			.from(CREDENTIAL)
+			.where(CREDENTIAL.AGENT_ID.eq(agentId))
+			.orderBy(CREDENTIAL.CREATED_AT.desc(), CREDENTIAL.ID)
+			.fetch(r -> new TokenSummary(r.value1(), r.value2(), r.value3(), r.value4()));
 	}
 
 	/** 대상이 없으면 false. 이미 폐기된 건 폐기 시각을 유지한다. */
