@@ -563,6 +563,52 @@ legend {
   color: var(--ink-muted);
 }
 
+.badge-fail {
+  color: var(--danger);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background: var(--surface-2);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pager {
+  margin-top: 16px;
+}
+
+.run-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+.run-item small {
+  color: var(--ink-subtle);
+}
+
+.break {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.page-header .input {
+  width: auto;
+}
+
 @media (max-width: 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

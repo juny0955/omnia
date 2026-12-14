@@ -5,6 +5,7 @@ import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
 import { PageHeader } from './components/PageHeader.tsx'
+import { ExecutionsPage } from './executions/ExecutionsPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
@@ -13,6 +14,7 @@ import { RuntimePage } from './runtime/RuntimePage.tsx'
 
 const ELEMENTS: Record<string, ReactNode> = {
   '/agents': <AgentsPage />,
+  '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
   '/runtime': <RuntimePage />,
