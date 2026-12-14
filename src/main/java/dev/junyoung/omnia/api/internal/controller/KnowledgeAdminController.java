@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentDetailResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeTagResponse;
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
@@ -41,5 +42,10 @@ class KnowledgeAdminController {
 	@GetMapping("/stats")
 	KnowledgeStats stats() {
 		return knowledge.stats();
+	}
+
+	@GetMapping("/tags")
+	List<KnowledgeTagResponse> listTags() {
+		return knowledge.listTags().stream().map(KnowledgeTagResponse::from).toList();
 	}
 }
