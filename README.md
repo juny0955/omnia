@@ -138,6 +138,8 @@ VPS에는 Docker, Tailscale, PostgreSQL 18, `deploy` 계정, `/opt/omnia/.env`�
 
 `.env`에는 위 환경 변수와 `SERVER_ADDRESS`(Tailscale IP)를 설정합니다.
 
+대시보드는 같은 앱에서 `http://<SERVER_ADDRESS>:8080/`으로 열립니다. 로컬에서 jar에 담으려면 `frontend/`에서 `npm ci && npm run build`를 먼저 실행합니다.
+
 ## 개발 방향
 
 Omnia는 개인 사용을 목적으로 개발되고 있으며, 기능을 단계적으로 확장합니다.

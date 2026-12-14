@@ -22,6 +22,13 @@ import jakarta.servlet.DispatcherType;
 @EnableMethodSecurity
 class SecurityConfig {
 
+	// 화면 경로는 frontend/src/layout/pages.ts와 맞춘다.
+	private static final String[] DASHBOARD_PATHS = {
+		"/", "/index.html", "/assets/**",
+		"/inbox", "/knowledge", "/knowledge/*", "/tags", "/agents", "/runtime",
+		"/executions", "/registry", "/models", "/monitoring", "/settings"
+	};
+
 	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.
 	@Bean
 	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens) {
@@ -33,6 +40,7 @@ class SecurityConfig {
 				.requestMatchers("/mcp/**").hasRole(AgentAuthenticationToken.ROLE)
 				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				.requestMatchers(HttpMethod.GET, DASHBOARD_PATHS).permitAll()
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens), AuthorizationFilter.class)

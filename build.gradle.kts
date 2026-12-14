@@ -60,3 +60,10 @@ apply(from = "gradle/jooq.gradle.kts")
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+// 대시보드는 npm run build를 먼저 해야 jar에 담긴다.
+tasks.processResources {
+    from("frontend/dist") {
+        into("static")
+    }
+}
