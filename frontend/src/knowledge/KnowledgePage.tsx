@@ -1,6 +1,6 @@
 import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource.ts'
 import { Pager } from '../components/Pager.tsx'
 import { formatDate, type DocumentSummary, type KnowledgeStats, type Tag } from './types.ts'
@@ -16,7 +16,8 @@ const STATS = [
 export function KnowledgePage() {
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
-  const [tag, setTag] = useState('')
+  const [params, setParams] = useSearchParams()
+  const tag = params.get('tag') ?? ''
   const [page, setPage] = useState(0)
   const navigate = useNavigate()
   const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) })
@@ -66,7 +67,8 @@ export function KnowledgePage() {
         aria-label="태그"
         value={tag}
         onChange={(event) => {
-          setTag(event.target.value)
+          const next = event.target.value
+          setParams(next ? { tag: next } : {}, { replace: true })
           setPage(0)
         }}
       >

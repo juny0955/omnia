@@ -1047,6 +1047,11 @@ legend {
   border-bottom: 0;
 }
 
+.tag-count {
+  color: var(--ink-subtle);
+  font-size: 13px;
+}
+
 @media (max-width: 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

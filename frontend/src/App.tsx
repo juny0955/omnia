@@ -9,6 +9,7 @@ import { ExecutionsPage } from './executions/ExecutionsPage.tsx'
 import { InboxPage } from './inbox/InboxPage.tsx'
 import { DocumentPage } from './knowledge/DocumentPage.tsx'
 import { KnowledgePage } from './knowledge/KnowledgePage.tsx'
+import { TagsPage } from './knowledge/TagsPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
@@ -19,6 +20,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/agents': <AgentsPage />,
   '/inbox': <InboxPage />,
   '/knowledge': <KnowledgePage />,
+  '/tags': <TagsPage />,
   '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
