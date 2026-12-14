@@ -4,7 +4,7 @@ import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { TextField } from './fields.tsx'
+import { TextField } from '../components/fields.tsx'
 import { ProviderCard } from './ProviderCard.tsx'
 import type { Provider } from './types.ts'
 

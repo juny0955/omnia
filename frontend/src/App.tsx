@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
@@ -7,6 +7,12 @@ import { PageHeader } from './components/PageHeader.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
+import { RegistryPage } from './registry/RegistryPage.tsx'
+
+const ELEMENTS: Record<string, ReactNode> = {
+  '/models': <ModelsPage />,
+  '/registry': <RegistryPage />,
+}
 
 function App() {
   const [session, setSession] = useState(loadSession)
@@ -43,7 +49,7 @@ function App() {
             <Route
               key={page.path}
               path={page.path}
-              element={page.path === '/models' ? <ModelsPage /> : <PageHeader title={page.title} />}
+              element={ELEMENTS[page.path] ?? <PageHeader title={page.title} />}
             />
           ))}
           <Route path="*" element={<Navigate to="/" replace />} />

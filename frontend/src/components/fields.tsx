@@ -1,10 +1,19 @@
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 export function TextField({ label, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="field">
       {label}
       <input className="input" autoComplete="off" {...input} />
+    </label>
+  )
+}
+
+export function TextAreaField({ label, ...textarea }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  return (
+    <label className="field">
+      {label}
+      <textarea className="input mono" rows={12} {...textarea} />
     </label>
   )
 }

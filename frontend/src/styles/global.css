@@ -450,9 +450,13 @@ td {
   border-top: 1px solid var(--hairline);
 }
 
-td:first-child,
-th:first-child {
+.table-scroll td:first-child,
+.table-scroll th:first-child {
   width: 60%;
+}
+
+.table-wrap .cell-wrap {
+  width: 100%;
 }
 
 .row-actions {
@@ -518,6 +522,27 @@ th:first-child {
 
 .note {
   color: var(--ink-subtle);
+}
+
+textarea.input {
+  resize: vertical;
+}
+
+.dialog-wide {
+  width: min(720px, calc(100% - 32px));
+}
+
+.check-list {
+  display: flex;
+  max-height: 320px;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.cell-wrap {
+  min-width: 160px;
+  white-space: normal;
 }
 
 @media (max-width: 720px) {

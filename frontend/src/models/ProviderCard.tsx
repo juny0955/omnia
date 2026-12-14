@@ -4,7 +4,7 @@ import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
-import { EnabledField, StatusBadge, TextField } from './fields.tsx'
+import { EnabledField, StatusBadge, TextField } from '../components/fields.tsx'
 import type { Model, Provider } from './types.ts'
 
 type Editing =
