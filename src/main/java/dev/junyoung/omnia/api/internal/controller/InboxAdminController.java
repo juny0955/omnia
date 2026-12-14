@@ -1,12 +1,15 @@
 package dev.junyoung.omnia.api.internal.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.junyoung.omnia.api.internal.controller.dto.InboxDetailResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.InboxResponse;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.query.InboxListQuery;
@@ -43,5 +46,10 @@ class InboxAdminController {
 	@GetMapping("/stats")
 	InboxStats stats() {
 		return inbox.stats();
+	}
+
+	@GetMapping("/{inboxId}")
+	InboxDetailResponse get(@PathVariable UUID inboxId) {
+		return InboxDetailResponse.from(inbox.get(inboxId));
 	}
 }
