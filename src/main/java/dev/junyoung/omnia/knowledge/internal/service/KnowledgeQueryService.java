@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.knowledge.read.DocumentDetail;
+import dev.junyoung.omnia.knowledge.read.DocumentListItem;
+import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.DocumentSummary;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
@@ -25,6 +27,11 @@ public class KnowledgeQueryService implements KnowledgeReader {
 	@Override
 	public List<DocumentSummary> search(KnowledgeSearchQuery query) {
 		return documentRepository.search(query);
+	}
+
+	@Override
+	public List<DocumentListItem> list(DocumentListQuery query) {
+		return documentRepository.list(query);
 	}
 
 	@Override

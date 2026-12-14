@@ -13,6 +13,9 @@ public interface KnowledgeReader {
 	 */
 	List<DocumentSummary> search(KnowledgeSearchQuery query);
 
+	/** 검색어가 없으면 최근 수정순, 있으면 search와 같은 관련도순이다. */
+	List<DocumentListItem> list(DocumentListQuery query);
+
 	/** 문서 하나를 본문과 링크까지 읽는다. 없으면 비어 있다. */
 	Optional<DocumentDetail> get(UUID id);
 
