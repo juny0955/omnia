@@ -49,7 +49,7 @@ import dev.junyoung.omnia.runtime.internal.model.RunStatus;
 import dev.junyoung.omnia.runtime.internal.model.TriggerType;
 
 // 겹침 검사는 여러 스레드가 필요하므로 트랜잭션 없이 실행하고 만든 행은 직접 지운다.
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import({TestcontainersConfiguration.class, AgentRunnerTests.FakeAgentConfig.class})
 @DisplayName("내부 에이전트 실행 진입점")
 class AgentRunnerTests {

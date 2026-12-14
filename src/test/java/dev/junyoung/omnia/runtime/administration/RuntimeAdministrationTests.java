@@ -31,7 +31,7 @@ import dev.junyoung.omnia.runtime.administration.exception.DuplicateProfileExcep
 import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
 import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
 
-@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("런타임 프로필·트리거 관리")
