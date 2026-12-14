@@ -19,6 +19,8 @@ public interface KnowledgeReader {
 	/** 문서 하나를 본문과 링크까지 읽는다. 없으면 비어 있다. */
 	Optional<DocumentDetail> get(UUID id);
 
+	KnowledgeStats stats();
+
 	/** 태그와 태그별 문서 수를 이름순으로 돌려준다. */
 	List<TagCount> listTags();
 }

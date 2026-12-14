@@ -5,6 +5,7 @@ import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.DOCU
 import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.DOCUMENT_TAG;
 import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.TAG;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -26,6 +27,7 @@ import dev.junyoung.omnia.knowledge.read.DocumentListItem;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.DocumentSummary;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.KnowledgeStats;
 import dev.junyoung.omnia.knowledge.LinkDirection;
 import dev.junyoung.omnia.knowledge.LinkRelation;
 import dev.junyoung.omnia.knowledge.read.TagCount;
@@ -130,6 +132,13 @@ public class DocumentRepository {
 				r.getCreatedAt(),
 				r.getUpdatedAt(),
 				linksOf(id)));
+	}
+
+	public KnowledgeStats stats(OffsetDateTime recentSince) {
+		return new KnowledgeStats(
+			dsl.fetchCount(DOCUMENT),
+			dsl.fetchCount(dsl.selectDistinct(DOCUMENT_TAG.TAG_ID).from(DOCUMENT_TAG)),
+			dsl.fetchCount(DOCUMENT, DOCUMENT.UPDATED_AT.ge(recentSince)));
 	}
 
 	public List<TagCount> listTags() {

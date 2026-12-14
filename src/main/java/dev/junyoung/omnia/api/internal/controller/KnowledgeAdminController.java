@@ -14,6 +14,7 @@ import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentResponse;
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
+import dev.junyoung.omnia.knowledge.read.KnowledgeStats;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -35,5 +36,10 @@ class KnowledgeAdminController {
 	KnowledgeDocumentDetailResponse get(@PathVariable UUID documentId) {
 		return knowledge.get(documentId).map(KnowledgeDocumentDetailResponse::from)
 			.orElseThrow(() -> new DocumentNotFoundException(documentId));
+	}
+
+	@GetMapping("/stats")
+	KnowledgeStats stats() {
+		return knowledge.stats();
 	}
 }
