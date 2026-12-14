@@ -145,16 +145,16 @@ class KnowledgeToolTests {
 	}
 
 	@Test
-	@DisplayName("curation:process 권한만으로도 세 도구를 쓸 수 있다")
-	void curatorCanRead() throws Exception {
+	@DisplayName("curation:process 권한만으로는 세 도구를 쓸 수 없다")
+	void rejectsCurationPermissionOnly() throws Exception {
 		String token = token(Set.of(Permission.CURATION_PROCESS));
 		UUID id = document("제목", "요약", "본문");
 
 		call(token, "knowledge_search", """
-			{"query":"제목"}""").andExpect(jsonPath("$.result.isError").value(false));
+			{"query":"제목"}""").andExpect(jsonPath("$.result.isError").value(true));
 		call(token, "knowledge_get", """
-			{"id":"%s"}""".formatted(id)).andExpect(jsonPath("$.result.isError").value(false));
-		call(token, "knowledge_tags", "{}").andExpect(jsonPath("$.result.isError").value(false));
+			{"id":"%s"}""".formatted(id)).andExpect(jsonPath("$.result.isError").value(true));
+		call(token, "knowledge_tags", "{}").andExpect(jsonPath("$.result.isError").value(true));
 	}
 
 	private String reader() {
