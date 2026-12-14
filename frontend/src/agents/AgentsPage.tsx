@@ -1,17 +1,19 @@
-import { FileText, KeyRound, Plus } from 'lucide-react'
+import { FileText, KeyRound, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
-import { StatusBadge, TextField } from '../components/fields.tsx'
+import { StatusBadge } from '../components/fields.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { AgentFields } from './AgentFields.tsx'
+import { EditAgentDialog } from './EditAgentDialog.tsx'
 import { PromptsDialog } from './PromptsDialog.tsx'
 import { TokensDialog } from './TokensDialog.tsx'
-import { PERMISSIONS, type Agent } from './types.ts'
+import type { Agent } from './types.ts'
 
 const PATH = '/api/admin/agents'
 
-type Editing = { type: 'create' } | { type: 'tokens' | 'prompts'; agent: Agent }
+type Editing = { type: 'create' } | { type: 'edit' | 'tokens' | 'prompts'; agent: Agent }
 
 export function AgentsPage() {
   const agents = useResource<Agent[]>(PATH)
@@ -60,6 +62,14 @@ export function AgentsPage() {
                   <td className="mono">{agent.permissions.join(', ') || '없음'}</td>
                   <td className="row-actions">
                     <div className="actions">
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => setEditing({ type: 'edit', agent })}
+                      >
+                        <Pencil size={14} aria-hidden />
+                        수정
+                      </button>
                       {agent.type === 'EXTERNAL' && (
                         <button
                           type="button"
@@ -105,8 +115,7 @@ export function AgentsPage() {
             agents.reload()
           }}
         >
-          <TextField label="이름" name="name" maxLength={100} required />
-          <TextField label="설명" name="description" />
+          <AgentFields />
           <label className="field">
             유형
             <select className="input" name="type">
@@ -114,17 +123,9 @@ export function AgentsPage() {
               <option value="INTERNAL">내부 (Omnia 안에서 실행)</option>
             </select>
           </label>
-          <fieldset className="check-list">
-            <legend>권한</legend>
-            {PERMISSIONS.map((permission) => (
-              <label key={permission} className="check">
-                <input type="checkbox" name="permissions" value={permission} />
-                <span className="mono">{permission}</span>
-              </label>
-            ))}
-          </fieldset>
         </FormDialog>
       )}
+      {editing?.type === 'edit' && <EditAgentDialog agent={editing.agent} onSaved={agents.reload} onClose={close} />}
       {editing?.type === 'tokens' && <TokensDialog agent={editing.agent} onClose={close} />}
       {editing?.type === 'prompts' && <PromptsDialog agent={editing.agent} onClose={close} />}
     </>
