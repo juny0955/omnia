@@ -13,6 +13,7 @@ import dev.junyoung.omnia.ingestion.query.InboxListQuery;
 import dev.junyoung.omnia.ingestion.query.InboxQuery;
 import dev.junyoung.omnia.ingestion.query.InboxStats;
 import dev.junyoung.omnia.ingestion.query.InboxSummary;
+import dev.junyoung.omnia.ingestion.query.TargetHistory;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +23,11 @@ import lombok.RequiredArgsConstructor;
 public class QueryService implements InboxQuery {
 
 	private final InboxQueryRepository repository;
+
+	@Override
+	public List<TargetHistory> historyOf(String targetDomain, String targetType, UUID targetId) {
+		return repository.historyOf(targetDomain, targetType, targetId);
+	}
 
 	@Override
 	public List<InboxSummary> list(InboxListQuery query) {

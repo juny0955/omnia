@@ -5,6 +5,7 @@ import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.DOCU
 import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.DOCUMENT_TAG;
 import static dev.junyoung.omnia.knowledge.internal.persistence.jooq.Tables.TAG;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -22,8 +23,11 @@ import org.springframework.stereotype.Repository;
 
 import dev.junyoung.omnia.knowledge.read.DocumentDetail;
 import dev.junyoung.omnia.knowledge.read.DocumentLinkView;
+import dev.junyoung.omnia.knowledge.read.DocumentListItem;
+import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.DocumentSummary;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
+import dev.junyoung.omnia.knowledge.read.KnowledgeStats;
 import dev.junyoung.omnia.knowledge.LinkDirection;
 import dev.junyoung.omnia.knowledge.LinkRelation;
 import dev.junyoung.omnia.knowledge.read.TagCount;
@@ -47,32 +51,11 @@ public class DocumentRepository {
 	private final DSLContext dsl;
 
 	public List<DocumentSummary> search(KnowledgeSearchQuery query) {
-		List<Condition> conditions = new ArrayList<>();
-		List<Field<Integer>> scores = new ArrayList<>();
-		for (String term : query.terms()) {
-			Condition inTitle = DOCUMENT.TITLE.containsIgnoreCase(term);
-			Condition inSummary = DOCUMENT.SUMMARY.containsIgnoreCase(term);
-			Condition inBody = DOCUMENT.BODY.containsIgnoreCase(term);
-			conditions.add(inTitle.or(inSummary).or(inBody));
-			scores.add(DSL.when(inTitle, TITLE_WEIGHT).otherwise(0)
-				.plus(DSL.when(inSummary, SUMMARY_WEIGHT).otherwise(0))
-				.plus(DSL.when(inBody, BODY_WEIGHT).otherwise(0)));
-		}
-		if (query.tag() != null) {
-			conditions.add(DOCUMENT.ID.in(
-				dsl.select(DOCUMENT_TAG.DOCUMENT_ID)
-					.from(DOCUMENT_TAG)
-					.join(TAG).on(TAG.ID.eq(DOCUMENT_TAG.TAG_ID))
-					.where(TAG.NAME.eq(query.tag()))));
-		}
-
-		List<OrderField<?>> order = new ArrayList<>();
-		scores.stream().reduce(Field::plus).ifPresent(score -> order.add(score.desc()));
-		order.add(DOCUMENT.UPDATED_AT.desc());
+		Matching matching = matching(query.terms(), query.tag());
 		var rows = dsl.select(DOCUMENT.ID, DOCUMENT.TITLE, DOCUMENT.SUMMARY, DOCUMENT.UPDATED_AT)
 			.from(DOCUMENT)
-			.where(conditions)
-			.orderBy(order)
+			.where(matching.conditions())
+			.orderBy(matching.order())
 			.limit(query.limit())
 			.fetch();
 
@@ -83,6 +66,56 @@ public class DocumentRepository {
 			r.get(DOCUMENT.SUMMARY),
 			tags.getOrDefault(r.get(DOCUMENT.ID), List.of()),
 			r.get(DOCUMENT.UPDATED_AT)));
+	}
+
+	public List<DocumentListItem> list(DocumentListQuery query) {
+		Matching matching = matching(query.terms(), query.tag());
+		var rows = dsl.select(DOCUMENT.ID, DOCUMENT.TITLE, DOCUMENT.SUMMARY, DOCUMENT.VERSION, DOCUMENT.UPDATED_AT)
+			.from(DOCUMENT)
+			.where(matching.conditions())
+			.orderBy(matching.order())
+			.limit(query.limit())
+			.offset(query.offset())
+			.fetch();
+
+		Map<UUID, List<String>> tags = tagsOf(rows.getValues(DOCUMENT.ID));
+		return rows.map(r -> new DocumentListItem(
+			r.get(DOCUMENT.ID),
+			r.get(DOCUMENT.TITLE),
+			r.get(DOCUMENT.SUMMARY),
+			tags.getOrDefault(r.get(DOCUMENT.ID), List.of()),
+			r.get(DOCUMENT.VERSION),
+			r.get(DOCUMENT.UPDATED_AT)));
+	}
+
+	private Matching matching(List<String> terms, String tag) {
+		List<Condition> conditions = new ArrayList<>();
+		List<Field<Integer>> scores = new ArrayList<>();
+		for (String term : terms) {
+			Condition inTitle = DOCUMENT.TITLE.containsIgnoreCase(term);
+			Condition inSummary = DOCUMENT.SUMMARY.containsIgnoreCase(term);
+			Condition inBody = DOCUMENT.BODY.containsIgnoreCase(term);
+			conditions.add(inTitle.or(inSummary).or(inBody));
+			scores.add(DSL.when(inTitle, TITLE_WEIGHT).otherwise(0)
+				.plus(DSL.when(inSummary, SUMMARY_WEIGHT).otherwise(0))
+				.plus(DSL.when(inBody, BODY_WEIGHT).otherwise(0)));
+		}
+		if (tag != null) {
+			conditions.add(DOCUMENT.ID.in(
+				dsl.select(DOCUMENT_TAG.DOCUMENT_ID)
+					.from(DOCUMENT_TAG)
+					.join(TAG).on(TAG.ID.eq(DOCUMENT_TAG.TAG_ID))
+					.where(TAG.NAME.eq(tag))));
+		}
+
+		List<OrderField<?>> order = new ArrayList<>();
+		scores.stream().reduce(Field::plus).ifPresent(score -> order.add(score.desc()));
+		order.add(DOCUMENT.UPDATED_AT.desc());
+		order.add(DOCUMENT.ID.asc());
+		return new Matching(conditions, order);
+	}
+
+	private record Matching(List<Condition> conditions, List<OrderField<?>> order) {
 	}
 
 	public Optional<DocumentDetail> find(UUID id) {
@@ -99,6 +132,13 @@ public class DocumentRepository {
 				r.getCreatedAt(),
 				r.getUpdatedAt(),
 				linksOf(id)));
+	}
+
+	public KnowledgeStats stats(OffsetDateTime recentSince) {
+		return new KnowledgeStats(
+			dsl.fetchCount(DOCUMENT),
+			dsl.fetchCount(dsl.selectDistinct(DOCUMENT_TAG.TAG_ID).from(DOCUMENT_TAG)),
+			dsl.fetchCount(DOCUMENT, DOCUMENT.UPDATED_AT.ge(recentSince)));
 	}
 
 	public List<TagCount> listTags() {

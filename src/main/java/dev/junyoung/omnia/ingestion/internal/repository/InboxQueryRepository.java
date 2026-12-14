@@ -23,6 +23,7 @@ import dev.junyoung.omnia.ingestion.query.InboxHistory;
 import dev.junyoung.omnia.ingestion.query.InboxListQuery;
 import dev.junyoung.omnia.ingestion.query.InboxStats;
 import dev.junyoung.omnia.ingestion.query.InboxSummary;
+import dev.junyoung.omnia.ingestion.query.TargetHistory;
 
 import lombok.RequiredArgsConstructor;
 
@@ -76,6 +77,17 @@ public class InboxQueryRepository {
 				r.value9(),
 				JSON.readValue(r.value10().data(), METADATA_TYPE),
 				history(id)));
+	}
+
+	public List<TargetHistory> historyOf(String targetDomain, String targetType, UUID targetId) {
+		return dsl.select(RESULTS.OPERATION, HISTORY.FINISHED_AT)
+			.from(RESULTS)
+			.join(HISTORY).on(HISTORY.ID.eq(RESULTS.HISTORY_ID))
+			.where(RESULTS.TARGET_DOMAIN.eq(targetDomain))
+			.and(RESULTS.TARGET_TYPE.eq(targetType))
+			.and(RESULTS.TARGET_ID.eq(targetId))
+			.orderBy(HISTORY.FINISHED_AT.desc(), RESULTS.ID)
+			.fetch(r -> new TargetHistory(ProcessingOperation.valueOf(r.value1()), r.value2()));
 	}
 
 	private List<InboxHistory> history(UUID inboxId) {
