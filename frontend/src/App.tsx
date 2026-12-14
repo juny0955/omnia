@@ -13,10 +13,12 @@ import { TagsPage } from './knowledge/TagsPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
+import { OverviewPage } from './overview/OverviewPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 import { RuntimePage } from './runtime/RuntimePage.tsx'
 
 const ELEMENTS: Record<string, ReactNode> = {
+  '/': <OverviewPage />,
   '/agents': <AgentsPage />,
   '/inbox': <InboxPage />,
   '/knowledge': <KnowledgePage />,
