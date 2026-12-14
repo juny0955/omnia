@@ -25,13 +25,17 @@ public record CuratorProperties(Integer maxConsecutiveFailures, Integer maxChang
 			maxLinks = positive(maxLinks, 50, "max-links");
 			maxTags = positive(maxTags, 200, "max-tags");
 		}
+
+		public static Tools defaults() {
+			return new Tools(null, null, null, null, null);
+		}
 	}
 
 	public CuratorProperties {
 		maxConsecutiveFailures = positive(maxConsecutiveFailures, DEFAULT_MAX_CONSECUTIVE_FAILURES,
 			"max-consecutive-failures");
 		maxChanges = positive(maxChanges, DEFAULT_MAX_CHANGES, "max-changes");
-		tools = tools == null ? new Tools(null, null, null, null, null) : tools;
+		tools = tools == null ? Tools.defaults() : tools;
 	}
 
 	public static CuratorProperties defaults() {

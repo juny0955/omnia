@@ -10,4 +10,12 @@ public record ValidDecision(CurationDecision.Action action, String reason, List<
 	public ValidDecision {
 		changes = List.copyOf(changes);
 	}
+
+	public static ValidDecision complete(List<CurationChange> changes) {
+		return new ValidDecision(CurationDecision.Action.COMPLETE, null, changes);
+	}
+
+	public static ValidDecision reject(String reason) {
+		return new ValidDecision(CurationDecision.Action.REJECT, reason, List.of());
+	}
 }

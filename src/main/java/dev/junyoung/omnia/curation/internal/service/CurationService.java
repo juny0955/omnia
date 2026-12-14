@@ -110,12 +110,12 @@ public class CurationService implements InboxCuration {
 			LinkWriteResult result = writer.link(
 				new LinkCommand(resolve(change.from()), resolve(change.to()), change.relation()));
 			applied.add(new AppliedLink(result.fromId(), result.toId(), result.relation(), result.operation()));
-			results.add(new ProcessingResult(KNOWLEDGE, DOCUMENT_LINK, result.fromId(), toProcessing(result.operation())));
+			results.add(linkResult(result));
 		}
 
 		private void record(String ref, DocumentWriteResult result) {
 			applied.add(new AppliedDocument(ref, result.id(), result.operation()));
-			results.add(new ProcessingResult(KNOWLEDGE, DOCUMENT, result.id(), toProcessing(result.operation())));
+			results.add(documentResult(result));
 		}
 
 		private UUID resolve(DocumentTarget target) {
@@ -129,6 +129,14 @@ public class CurationService implements InboxCuration {
 			}
 			return id;
 		}
+	}
+
+	private static ProcessingResult documentResult(DocumentWriteResult result) {
+		return new ProcessingResult(KNOWLEDGE, DOCUMENT, result.id(), toProcessing(result.operation()));
+	}
+
+	private static ProcessingResult linkResult(LinkWriteResult result) {
+		return new ProcessingResult(KNOWLEDGE, DOCUMENT_LINK, result.fromId(), toProcessing(result.operation()));
 	}
 
 	private static ProcessingOperation toProcessing(WriteOperation operation) {

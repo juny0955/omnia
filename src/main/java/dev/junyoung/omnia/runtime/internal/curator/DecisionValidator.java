@@ -38,14 +38,14 @@ public class DecisionValidator {
 			throw new InvalidDecisionException("REJECT에는 reason이 필요하다");
 		if (!proposed.isEmpty())
 			throw new InvalidDecisionException("REJECT에는 변경을 넣을 수 없다");
-		return new ValidDecision(CurationDecision.Action.REJECT, decision.reason().strip(), List.of());
+		return ValidDecision.reject(decision.reason().strip());
 	}
 
 	private ValidDecision complete(List<CurationDecision.Change> proposed, Set<UUID> read, Set<UUID> truncated) {
 		if (proposed.size() > maxChanges)
 			throw new InvalidDecisionException("변경은 최대 " + maxChanges + "개까지 허용된다: " + proposed.size());
 		List<CurationChange> changes = proposed.stream().map(change -> toChange(change, read, truncated)).toList();
-		return new ValidDecision(CurationDecision.Action.COMPLETE, null, changes);
+		return ValidDecision.complete(changes);
 	}
 
 	private CurationChange toChange(CurationDecision.Change change, Set<UUID> read, Set<UUID> truncated) {

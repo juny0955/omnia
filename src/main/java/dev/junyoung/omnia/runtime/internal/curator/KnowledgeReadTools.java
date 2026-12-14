@@ -52,6 +52,16 @@ public class KnowledgeReadTools {
 	public record DocumentResult(UUID id, String title, String summary, String body, int bodyLength,
 		boolean truncated, List<String> tags, Map<String, Object> metadata, int version, OffsetDateTime createdAt,
 		OffsetDateTime updatedAt, List<DocumentLinkView> links, int totalLinks) {
+
+		/** 본문·링크를 상한까지만 담고, 잘렸으면 truncated와 전체 개수로 알린다. */
+		static DocumentResult from(DocumentDetail detail, ToolLimits limits) {
+			boolean truncated = detail.body().length() > limits.maxBodyChars();
+			String body = truncated ? detail.body().substring(0, limits.maxBodyChars()) : detail.body();
+			List<DocumentLinkView> links = detail.links().stream().limit(limits.maxLinks()).toList();
+			return new DocumentResult(detail.id(), detail.title(), detail.summary(), body, detail.bodyLength(),
+				truncated, detail.tags(), detail.metadata(), detail.version(), detail.createdAt(), detail.updatedAt(),
+				links, detail.links().size());
+		}
 	}
 
 	public record TagsResult(List<TagCount> tags, int totalTags) {
@@ -101,14 +111,10 @@ public class KnowledgeReadTools {
 		DocumentDetail detail = reader.get(id)
 			.orElseThrow(() -> new IllegalArgumentException("문서를 찾을 수 없다: " + id));
 		readDocuments.add(detail.id());
-		boolean truncated = detail.body().length() > limits.maxBodyChars();
-		if (truncated)
+		DocumentResult result = DocumentResult.from(detail, limits);
+		if (result.truncated())
 			truncatedDocuments.add(detail.id());
-		String body = truncated ? detail.body().substring(0, limits.maxBodyChars()) : detail.body();
-		List<DocumentLinkView> links = detail.links().stream().limit(limits.maxLinks()).toList();
-		return new DocumentResult(detail.id(), detail.title(), detail.summary(), body, detail.bodyLength(), truncated,
-			detail.tags(), detail.metadata(), detail.version(), detail.createdAt(), detail.updatedAt(), links,
-			detail.links().size());
+		return result;
 	}
 
 	@Tool(name = "knowledge_tags", description = """

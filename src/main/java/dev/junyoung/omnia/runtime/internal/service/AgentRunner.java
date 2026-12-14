@@ -45,8 +45,7 @@ public class AgentRunner {
 	 */
 	public RunResult run(UUID profileId, UUID triggerId, TriggerType triggerType) {
 		ProfileConfig profile = profiles.find(profileId).orElseThrow(() -> new ProfileNotFoundException(profileId));
-		UUID runId = recorder.start(new RunStart(profile.agentId(), profile.id(), triggerId, profile.kind(),
-			triggerType, profile.llmModelId(), null, profile.promptAssetId(), null));
+		UUID runId = recorder.start(RunStart.of(profile, triggerId, triggerType));
 
 		InternalAgent implementation = implementations.stream()
 			.filter(candidate -> candidate.kind().equals(profile.kind())).findFirst().orElse(null);

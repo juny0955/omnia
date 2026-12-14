@@ -92,6 +92,6 @@ public class InboxTools {
 		@McpToolParam(description = "inbox_submit이 돌려준 항목 id") UUID id) {
 		SubmissionStatus status = inboxSubmission.findStatus(id, CurrentAgent.get().agentId())
 			.orElseThrow(() -> new IllegalArgumentException("제출한 항목을 찾을 수 없다: " + id));
-		return new InboxStatusResult(status.id(), status.status(), status.createdAt(), status.processedAt());
+		return InboxStatusResult.from(status);
 	}
 }

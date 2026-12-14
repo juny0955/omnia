@@ -19,7 +19,6 @@ import dev.junyoung.omnia.curation.InboxCuration;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
-import dev.junyoung.omnia.runtime.internal.model.ItemOutcome;
 import dev.junyoung.omnia.runtime.internal.model.ItemRecord;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -98,8 +97,7 @@ public class InboxItemProcessor {
 	}
 
 	private ItemRecord succeeded(ClaimedInbox item, InboxStatus status, Instant startedAt, Integer in, Integer out) {
-		return new ItemRecord(SUBJECT_TYPE, item.id(), ItemOutcome.SUCCEEDED, status.name(), null, startedAt,
-			Instant.now(), in, out);
+		return ItemRecord.succeeded(SUBJECT_TYPE, item.id(), status.name(), startedAt, in, out);
 	}
 
 	private ItemRecord failed(ClaimedInbox item, CuratorContext context, Exception cause, Instant startedAt,
@@ -113,8 +111,7 @@ public class InboxItemProcessor {
 			log.error("Inbox 항목 fail 기록에 실패했다: inbox={}", item.id(), failError);
 			message = message + " (fail 기록도 실패: " + describe(failError) + ")";
 		}
-		return new ItemRecord(SUBJECT_TYPE, item.id(), ItemOutcome.FAILED, result, truncate(message), startedAt,
-			Instant.now(), in, out);
+		return ItemRecord.failed(SUBJECT_TYPE, item.id(), result, truncate(message), startedAt, in, out);
 	}
 
 	private static String describe(Throwable e) {
