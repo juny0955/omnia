@@ -22,6 +22,8 @@ import dev.junyoung.omnia.agent.administration.AgentSummary;
 import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptAccessResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.PromptVersionDetailResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.PromptVersionResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.PublishPromptResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.RegisterPromptRequest;
@@ -52,6 +54,16 @@ class PromptAdminController {
 	@GetMapping
 	List<PromptResponse> list() {
 		return administration.list(AssetType.PROMPT).stream().map(PromptResponse::from).toList();
+	}
+
+	@GetMapping("/{assetId}/versions")
+	List<PromptVersionResponse> listVersions(@PathVariable UUID assetId) {
+		return administration.listVersions(assetId).stream().map(PromptVersionResponse::from).toList();
+	}
+
+	@GetMapping("/{assetId}/versions/{version}")
+	PromptVersionDetailResponse getVersion(@PathVariable UUID assetId, @PathVariable int version) {
+		return PromptVersionDetailResponse.from(administration.getVersion(assetId, version));
 	}
 
 	/** 새 버전을 만들면 201, 최신 버전과 본문이 같아 만들지 않으면 200. */
