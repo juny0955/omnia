@@ -28,6 +28,7 @@ public class KnowledgeReadTools {
 	private final ToolLimits limits;
 	private final AtomicInteger calls = new AtomicInteger();
 	private final Set<UUID> readDocuments = ConcurrentHashMap.newKeySet();
+	private final Set<UUID> truncatedDocuments = ConcurrentHashMap.newKeySet();
 
 	public KnowledgeReadTools(KnowledgeReader reader, ToolLimits limits) {
 		this.reader = reader;
@@ -37,6 +38,11 @@ public class KnowledgeReadTools {
 	/** knowledge_get으로 실제로 읽은 문서의 id. */
 	public Set<UUID> readDocumentIds() {
 		return Set.copyOf(readDocuments);
+	}
+
+	/** 본문이 잘려서 읽힌 문서의 id. */
+	public Set<UUID> truncatedDocumentIds() {
+		return Set.copyOf(truncatedDocuments);
 	}
 
 	public record SearchResult(List<DocumentSummary> documents) {
@@ -96,6 +102,8 @@ public class KnowledgeReadTools {
 			.orElseThrow(() -> new IllegalArgumentException("문서를 찾을 수 없다: " + id));
 		readDocuments.add(detail.id());
 		boolean truncated = detail.body().length() > limits.maxBodyChars();
+		if (truncated)
+			truncatedDocuments.add(detail.id());
 		String body = truncated ? detail.body().substring(0, limits.maxBodyChars()) : detail.body();
 		List<DocumentLinkView> links = detail.links().stream().limit(limits.maxLinks()).toList();
 		return new DocumentResult(detail.id(), detail.title(), detail.summary(), body, detail.bodyLength(), truncated,

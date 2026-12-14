@@ -83,6 +83,7 @@ class KnowledgeReadToolsTests {
 		assertThat(result.links()).hasSize(2);
 		assertThat(result.totalLinks()).isEqualTo(4);
 		assertThat(tools.readDocumentIds()).containsExactly(id);
+		assertThat(tools.truncatedDocumentIds()).containsExactly(id);
 	}
 
 	@Test
@@ -95,6 +96,7 @@ class KnowledgeReadToolsTests {
 
 		assertThat(result.body()).isEqualTo("짧음");
 		assertThat(result.truncated()).isFalse();
+		assertThat(tools.truncatedDocumentIds()).isEmpty();
 	}
 
 	@Test
