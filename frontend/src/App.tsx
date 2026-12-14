@@ -6,6 +6,7 @@ import { clearSession, loadSession, saveSession, type Session } from './auth/ses
 import { PageHeader } from './components/PageHeader.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
+import { ModelsPage } from './models/ModelsPage.tsx'
 
 function App() {
   const [session, setSession] = useState(loadSession)
@@ -39,7 +40,11 @@ function App() {
       <Routes>
         <Route element={<AppLayout onLogout={signOut} />}>
           {PAGES.map((page) => (
-            <Route key={page.path} path={page.path} element={<PageHeader title={page.title} />} />
+            <Route
+              key={page.path}
+              path={page.path}
+              element={page.path === '/models' ? <ModelsPage /> : <PageHeader title={page.title} />}
+            />
           ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
