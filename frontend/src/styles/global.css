@@ -724,6 +724,115 @@ legend {
   overflow: auto;
 }
 
+.inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.stats dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.inbox-toolbar,
+.inbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inbox-toolbar h2 {
+  font-size: 16px;
+}
+
+.inbox-toolbar .input {
+  width: 190px;
+}
+
+.pill {
+  border-radius: 9999px;
+}
+
+.inbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inbox-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+}
+
+.inbox-item h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.inbox-item p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.inbox-item .preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status {
+  letter-spacing: 0.4px;
+}
+
+.status-processing {
+  background: rgb(77 156 255 / 15%);
+  color: #4d9cff;
+}
+
+.status-completed {
+  background: rgb(39 166 68 / 15%);
+  color: #27a644;
+}
+
+.status-failed {
+  background: rgb(235 87 87 / 15%);
+  color: var(--danger);
+}
+
+.status-rejected {
+  background: rgb(242 153 74 / 15%);
+  color: #f2994a;
+}
+
 @media (max-width: 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);

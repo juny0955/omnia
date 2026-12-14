@@ -2,6 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useResource } from '../api/useResource.ts'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { Pager } from '../components/Pager.tsx'
 import type { Profile } from '../runtime/types.ts'
 import { formatDuration, formatTime, STATUS_LABELS } from './format.ts'
 import { RunBadge } from './RunBadge.tsx'
@@ -95,22 +96,7 @@ export function ExecutionsPage() {
         </div>
       )}
 
-      {runs.data && (page > 0 || runs.data.length === PAGE_SIZE) && (
-        <div className="actions pager">
-          <button type="button" className="button button-secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>
-            이전
-          </button>
-          <span>{page + 1}쪽</span>
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={runs.data.length < PAGE_SIZE}
-            onClick={() => setPage(page + 1)}
-          >
-            다음
-          </button>
-        </div>
-      )}
+      {runs.data && <Pager page={page} hasNext={runs.data.length === PAGE_SIZE} onChange={setPage} />}
 
       {selected && <RunDialog runId={selected} onClose={() => setSelected(null)} />}
     </>
