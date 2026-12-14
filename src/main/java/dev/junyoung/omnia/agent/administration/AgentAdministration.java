@@ -27,6 +27,13 @@ public interface AgentAdministration {
 	 */
 	IssuedToken issueToken(UUID agentId, Duration ttl);
 
+	/**
+	 * 만료·폐기된 것을 포함한 에이전트의 토큰을 최신순으로 돌려준다.
+	 *
+	 * @throws AgentNotFoundException 에이전트가 없을 때
+	 */
+	List<TokenSummary> listTokens(UUID agentId);
+
 	/** 이미 폐기된 토큰은 그대로 둔다. */
 	void revokeToken(UUID credentialId);
 }
