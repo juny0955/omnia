@@ -41,7 +41,7 @@ function App() {
           {PAGES.map((page) => (
             <Route key={page.path} path={page.path} element={<PageHeader title={page.title} />} />
           ))}
-          <Route path="*" element={<Navigate to={PAGES[0].path} replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>
