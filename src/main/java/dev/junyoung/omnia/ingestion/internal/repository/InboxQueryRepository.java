@@ -3,6 +3,7 @@ package dev.junyoung.omnia.ingestion.internal.repository;
 import static dev.junyoung.omnia.ingestion.internal.persistence.jooq.Tables.INBOX;
 
 import java.util.List;
+import java.util.Map;
 
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -11,7 +12,9 @@ import org.springframework.stereotype.Repository;
 
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.query.InboxListQuery;
+import dev.junyoung.omnia.ingestion.query.InboxStats;
 import dev.junyoung.omnia.ingestion.query.InboxSummary;
+
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -33,5 +36,16 @@ public class InboxQueryRepository {
 			.offset(query.offset())
 			.fetch(r -> new InboxSummary(r.value1(), r.value2(), r.value3(), InboxStatus.valueOf(r.value4()),
 				r.value5(), r.value6(), r.value7(), r.value8()));
+	}
+
+	public InboxStats stats() {
+		Map<String, Integer> counts = dsl.select(INBOX.STATUS, DSL.count())
+			.from(INBOX)
+			.groupBy(INBOX.STATUS)
+			.fetchMap(INBOX.STATUS, DSL.count());
+		return new InboxStats(
+			counts.getOrDefault(InboxStatus.PENDING.name(), 0),
+			counts.getOrDefault(InboxStatus.PROCESSING.name(), 0),
+			counts.getOrDefault(InboxStatus.FAILED.name(), 0));
 	}
 }

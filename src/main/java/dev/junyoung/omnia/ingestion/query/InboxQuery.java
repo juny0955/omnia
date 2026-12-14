@@ -7,4 +7,6 @@ public interface InboxQuery {
 
 	/** 최신 항목부터 돌려준다. */
 	List<InboxSummary> list(InboxListQuery query);
+
+	InboxStats stats();
 }

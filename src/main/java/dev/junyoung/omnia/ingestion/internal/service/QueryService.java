@@ -8,7 +8,9 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.ingestion.internal.repository.InboxQueryRepository;
 import dev.junyoung.omnia.ingestion.query.InboxListQuery;
 import dev.junyoung.omnia.ingestion.query.InboxQuery;
+import dev.junyoung.omnia.ingestion.query.InboxStats;
 import dev.junyoung.omnia.ingestion.query.InboxSummary;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -21,5 +23,10 @@ public class QueryService implements InboxQuery {
 	@Override
 	public List<InboxSummary> list(InboxListQuery query) {
 		return repository.list(query);
+	}
+
+	@Override
+	public InboxStats stats() {
+		return repository.stats();
 	}
 }

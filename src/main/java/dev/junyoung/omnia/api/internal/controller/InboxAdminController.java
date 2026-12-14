@@ -11,6 +11,8 @@ import dev.junyoung.omnia.api.internal.controller.dto.InboxResponse;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.query.InboxListQuery;
 import dev.junyoung.omnia.ingestion.query.InboxQuery;
+import dev.junyoung.omnia.ingestion.query.InboxStats;
+
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -36,5 +38,10 @@ class InboxAdminController {
 		} catch (IllegalArgumentException e) {
 			throw new IllegalArgumentException("unknown inbox status: " + value);
 		}
+	}
+
+	@GetMapping("/stats")
+	InboxStats stats() {
+		return inbox.stats();
 	}
 }
