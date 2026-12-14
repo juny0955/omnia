@@ -23,6 +23,13 @@ public interface AssetAdministration {
 	List<AssetVersionSummary> listVersions(UUID assetId);
 
 	/**
+	 * 지정한 버전의 본문을 돌려준다.
+	 *
+	 * @throws AssetNotFoundException 자산이나 버전이 없을 때
+	 */
+	AssetVersionContent getVersion(UUID assetId, int version);
+
+	/**
 	 * 새 버전을 추가한다. 최신 버전과 본문이 같으면 버전을 만들지 않는다.
 	 *
 	 * @throws AssetNotFoundException 자산이 없을 때

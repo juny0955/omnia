@@ -8,6 +8,10 @@ public class AssetNotFoundException extends RuntimeException {
 		super("unknown asset: " + type + "/" + name);
 	}
 
+	public AssetNotFoundException(UUID assetId, int version) {
+		super("unknown asset version: " + assetId + "/" + version);
+	}
+
 	public AssetNotFoundException(UUID assetId) {
 		super("unknown asset: " + assetId);
 	}

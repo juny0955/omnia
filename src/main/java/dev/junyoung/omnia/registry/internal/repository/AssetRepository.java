@@ -21,6 +21,7 @@ import dev.junyoung.omnia.registry.AssetAccessGrant;
 import dev.junyoung.omnia.registry.AssetContent;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
+import dev.junyoung.omnia.registry.AssetVersionContent;
 import dev.junyoung.omnia.registry.AssetVersionSummary;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetVersion;
 import lombok.RequiredArgsConstructor;
@@ -77,6 +78,14 @@ public class AssetRepository {
 			.where(ASSET_VERSION.ASSET_ID.eq(assetId))
 			.orderBy(ASSET_VERSION.VERSION.desc())
 			.fetch(r -> new AssetVersionSummary(r.value1(), r.value2()));
+	}
+
+	public Optional<AssetVersionContent> findVersion(UUID assetId, int version) {
+		return dsl.select(ASSET_VERSION.VERSION, ASSET_VERSION.BODY, ASSET_VERSION.CREATED_AT)
+			.from(ASSET_VERSION)
+			.where(ASSET_VERSION.ASSET_ID.eq(assetId))
+			.and(ASSET_VERSION.VERSION.eq(version))
+			.fetchOptional(r -> new AssetVersionContent(r.value1(), r.value2(), r.value3()));
 	}
 
 	/** 이미 있으면 그대로 둔다. */
