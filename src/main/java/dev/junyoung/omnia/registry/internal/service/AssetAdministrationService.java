@@ -13,6 +13,8 @@ import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.AssetPublishResult;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
+import dev.junyoung.omnia.registry.AssetVersionContent;
+import dev.junyoung.omnia.registry.AssetVersionSummary;
 import dev.junyoung.omnia.registry.DuplicateAssetException;
 import dev.junyoung.omnia.registry.PublishAssetCommand;
 import dev.junyoung.omnia.registry.RegisterAssetCommand;
@@ -46,6 +48,20 @@ public class AssetAdministrationService implements AssetAdministration {
 			throw new IllegalArgumentException("type must not be null");
 		}
 		return repository.listSummaries(type);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AssetVersionSummary> listVersions(UUID assetId) {
+		requireAsset(assetId);
+		return repository.listVersions(assetId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public AssetVersionContent getVersion(UUID assetId, int version) {
+		return repository.findVersion(assetId, version)
+			.orElseThrow(() -> new AssetNotFoundException(assetId, version));
 	}
 
 	@Override
