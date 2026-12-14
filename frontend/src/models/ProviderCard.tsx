@@ -5,6 +5,7 @@ import { useResource } from '../api/useResource.ts'
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { EnabledField, StatusBadge, TextField } from '../components/fields.tsx'
+import { DeleteModelDialog } from './DeleteModelDialog.tsx'
 import type { Model, Provider } from './types.ts'
 
 type Editing =
@@ -187,16 +188,7 @@ export function ProviderCard({ provider, onChange }: { provider: Provider; onCha
         </FormDialog>
       )}
       {editing?.type === 'deleteModel' && (
-        <ConfirmDialog
-          title="모델 삭제"
-          message={`${editing.model.modelIdentifier} 모델을 삭제합니다.`}
-          confirmLabel="삭제"
-          onClose={close}
-          onConfirm={async () => {
-            await api(`/api/admin/llm/models/${editing.model.id}`, { method: 'DELETE' })
-            models.reload()
-          }}
-        />
+        <DeleteModelDialog model={editing.model} onDeleted={models.reload} onClose={close} />
       )}
     </section>
   )
