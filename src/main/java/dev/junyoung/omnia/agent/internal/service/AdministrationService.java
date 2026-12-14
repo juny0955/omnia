@@ -13,6 +13,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
@@ -44,9 +45,7 @@ public class AdministrationService implements AgentAdministration {
 		if (type == null) {
 			throw new IllegalArgumentException("type must not be null");
 		}
-		if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
-			throw new IllegalArgumentException("name must be 1-" + NAME_MAX_LENGTH + " characters");
-		}
+		requireValidName(name);
 		UUID agentId;
 		try {
 			agentId = repository.insertAgent(type, name, description);
@@ -55,6 +54,25 @@ public class AdministrationService implements AgentAdministration {
 		}
 		repository.insertPermissions(agentId, permissions);
 		return agentId;
+	}
+
+	@Override
+	@Transactional
+	public void updateAgent(UUID agentId, String name, String description, Set<Permission> permissions,
+		AgentStatus status) {
+		requireValidName(name);
+		if (permissions == null || status == null) {
+			throw new IllegalArgumentException("permissions and status must not be null");
+		}
+		try {
+			if (!repository.updateAgent(agentId, name, description, status, OffsetDateTime.now(clock))) {
+				throw new AgentNotFoundException(agentId);
+			}
+		} catch (DuplicateKeyException e) {
+			throw new DuplicateAgentNameException(name);
+		}
+		repository.deletePermissions(agentId);
+		repository.insertPermissions(agentId, permissions);
 	}
 
 	@Override
@@ -93,6 +111,12 @@ public class AdministrationService implements AgentAdministration {
 	public void revokeToken(UUID credentialId) {
 		if (!repository.revokeCredential(credentialId, OffsetDateTime.now(clock))) {
 			throw new CredentialNotFoundException(credentialId);
+		}
+	}
+
+	private static void requireValidName(String name) {
+		if (name == null || name.isBlank() || name.length() > NAME_MAX_LENGTH) {
+			throw new IllegalArgumentException("name must be 1-" + NAME_MAX_LENGTH + " characters");
 		}
 	}
 
