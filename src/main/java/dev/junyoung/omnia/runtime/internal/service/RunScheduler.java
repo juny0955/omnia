@@ -5,9 +5,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.stereotype.Component;
@@ -15,7 +13,8 @@ import org.springframework.stereotype.Component;
 import dev.junyoung.omnia.runtime.internal.model.ScheduledTrigger;
 import dev.junyoung.omnia.runtime.internal.model.TriggerType;
 import dev.junyoung.omnia.runtime.internal.repository.ScheduleRepository;
-import jakarta.annotation.PreDestroy;
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -24,25 +23,18 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class RunScheduler {
 
 	private final ScheduleRepository schedules;
 	private final AgentRunner runner;
 	private final Clock clock;
-	private final ExecutorService executor;
-	private Instant lastChecked;
+	private final ExecutorService schedulerExecutor;
+	private volatile Instant lastChecked;
 
-	@Autowired
-	public RunScheduler(ScheduleRepository schedules, AgentRunner runner, Clock clock) {
-		this(schedules, runner, clock, Executors.newVirtualThreadPerTaskExecutor());
-	}
-
-	RunScheduler(ScheduleRepository schedules, AgentRunner runner, Clock clock, ExecutorService executor) {
-		this.schedules = schedules;
-		this.runner = runner;
-		this.clock = clock;
-		this.executor = executor;
-		this.lastChecked = clock.instant();
+	@PostConstruct
+	void initialize() {
+		lastChecked = clock.instant();
 	}
 
 	@Scheduled(fixedDelayString = "${omnia.runtime.scheduler.poll-interval:PT30S}",
@@ -62,7 +54,7 @@ public class RunScheduler {
 			try {
 				ZonedDateTime next = CronExpression.parse(trigger.cron()).next(from.atZone(ZoneId.of(trigger.zone())));
 				if (next != null && !next.toInstant().isAfter(now))
-					executor.execute(() -> runSafely(trigger));
+					schedulerExecutor.execute(() -> runSafely(trigger));
 			} catch (RuntimeException e) {
 				log.warn("스케줄 트리거를 처리할 수 없습니다: trigger={}", trigger.triggerId(), e);
 			}
@@ -75,10 +67,5 @@ public class RunScheduler {
 		} catch (RuntimeException e) {
 			log.warn("스케줄 실행에 실패했습니다: trigger={}", trigger.triggerId(), e);
 		}
-	}
-
-	@PreDestroy
-	void shutdown() {
-		executor.shutdown();
 	}
 }

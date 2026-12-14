@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -14,7 +13,6 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.metadata.Usage;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.curation.InboxCuration;
@@ -23,7 +21,7 @@ import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
 import dev.junyoung.omnia.runtime.internal.model.ItemOutcome;
 import dev.junyoung.omnia.runtime.internal.model.ItemRecord;
-import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -32,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class InboxItemProcessor {
 
 	static final String SUBJECT_TYPE = "INBOX_ITEM";
@@ -41,20 +40,7 @@ public class InboxItemProcessor {
 	private final KnowledgeReader knowledge;
 	private final ToolLimits toolLimits;
 	private final DecisionValidator validator;
-	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-
-	@Autowired
-	public InboxItemProcessor(InboxCuration curation, KnowledgeReader knowledge) {
-		this(curation, knowledge, ToolLimits.defaults(), DecisionValidator.withDefaults());
-	}
-
-	InboxItemProcessor(InboxCuration curation, KnowledgeReader knowledge, ToolLimits toolLimits,
-		DecisionValidator validator) {
-		this.curation = curation;
-		this.knowledge = knowledge;
-		this.toolLimits = toolLimits;
-		this.validator = validator;
-	}
+	private final ExecutorService itemExecutor;
 
 	/** 처리 대기 항목이 없으면 LLM을 호출하지 않고 비어 있는 값을 돌려준다. */
 	public Optional<ItemRecord> processNext(CuratorContext context) {
@@ -95,7 +81,7 @@ public class InboxItemProcessor {
 		KnowledgeReadTools tools) throws Exception {
 		ChatClient client = context.chatClient();
 		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
-		Future<ResponseEntity<ChatResponse, CurationDecision>> call = executor.submit(() -> client.prompt()
+		Future<ResponseEntity<ChatResponse, CurationDecision>> call = itemExecutor.submit(() -> client.prompt()
 			.system(s -> s.text("{systemPrompt}").param("systemPrompt", context.systemPrompt()))
 			.user(u -> u.text("{item}").param("item", ItemPrompt.render(item, UUID.randomUUID())))
 			.tools(tools)
@@ -138,10 +124,5 @@ public class InboxItemProcessor {
 
 	private static String truncate(String text) {
 		return text.length() <= ERROR_MESSAGE_MAX ? text : text.substring(0, ERROR_MESSAGE_MAX);
-	}
-
-	@PreDestroy
-	void shutdown() {
-		executor.shutdownNow();
 	}
 }

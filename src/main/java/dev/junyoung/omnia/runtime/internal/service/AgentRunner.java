@@ -1,11 +1,8 @@
 package dev.junyoung.omnia.runtime.internal.service;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -22,6 +19,7 @@ import dev.junyoung.omnia.runtime.internal.model.RunStart;
 import dev.junyoung.omnia.runtime.internal.model.RunStatus;
 import dev.junyoung.omnia.runtime.internal.model.TriggerType;
 import dev.junyoung.omnia.runtime.internal.repository.ProfileRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -30,23 +28,14 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class AgentRunner {
 
 	private final ProfileRepository profiles;
 	private final RunRecorder recorder;
 	private final AgentDirectory agents;
 	private final LlmModels llmModels;
-	private final Map<String, InternalAgent> implementations;
-
-	public AgentRunner(ProfileRepository profiles, RunRecorder recorder, AgentDirectory agents, LlmModels llmModels,
-		List<InternalAgent> implementations) {
-		this.profiles = profiles;
-		this.recorder = recorder;
-		this.agents = agents;
-		this.llmModels = llmModels;
-		this.implementations = implementations.stream()
-			.collect(Collectors.toMap(InternalAgent::kind, Function.identity()));
-	}
+	private final List<InternalAgent> implementations;
 
 	/**
 	 * 실행이 끝날 때까지 호출한 스레드에서 처리하고 결과를 돌려준다. 건너뛰거나 실패해도 예외 대신 이력으로 남긴다.
@@ -59,7 +48,8 @@ public class AgentRunner {
 		UUID runId = recorder.start(new RunStart(profile.agentId(), profile.id(), triggerId, profile.kind(),
 			triggerType, profile.llmModelId(), null, profile.promptAssetId(), null));
 
-		InternalAgent implementation = implementations.get(profile.kind());
+		InternalAgent implementation = implementations.stream()
+			.filter(candidate -> candidate.kind().equals(profile.kind())).findFirst().orElse(null);
 		Optional<String> unmet = unmetCondition(profile, implementation);
 		return unmet.map(s -> finish(runId, RunStatus.SKIPPED, s))
 			.orElseGet(() -> execute(runId, profile, implementation));

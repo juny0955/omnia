@@ -17,8 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,12 +73,18 @@ class InboxItemProcessorTests {
 	FakeChatModel model = new FakeChatModel();
 	UUID agentId = UUID.randomUUID();
 	ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "원문 내용", Map.of(), 1);
+	ExecutorService itemExecutor = Executors.newVirtualThreadPerTaskExecutor();
 	InboxItemProcessor processor;
 
 	@BeforeEach
 	void setUp() {
-		processor = new InboxItemProcessor(curation, knowledge, ToolLimits.defaults(), DecisionValidator.withDefaults());
+		processor = new InboxItemProcessor(curation, knowledge, ToolLimits.defaults(), DecisionValidator.withDefaults(), itemExecutor);
 		when(curation.claim()).thenReturn(Optional.of(item));
+	}
+
+	@AfterEach
+	void tearDown() {
+		itemExecutor.shutdownNow();
 	}
 
 	private CuratorContext context(Duration timeout) {

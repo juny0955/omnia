@@ -8,8 +8,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 /** 연속 실패가 한도에 닿으면 클라이언트별로 잠근다. 전역으로 잠그면 공격자가 관리자를 계속 막을 수 있다. */
 @Component
+@RequiredArgsConstructor
 public class LoginAttemptLimiter {
 
 	static final int MAX_FAILURES = 5;
@@ -20,10 +23,6 @@ public class LoginAttemptLimiter {
 
 	private final Map<String, State> states = new ConcurrentHashMap<>();
 	private final Clock clock;
-
-	LoginAttemptLimiter(Clock clock) {
-		this.clock = clock;
-	}
 
 	public Duration remainingLock(String client) {
 		State state = states.get(client);
