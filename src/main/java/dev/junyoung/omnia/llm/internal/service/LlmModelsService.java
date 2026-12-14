@@ -41,4 +41,9 @@ class LlmModelsService implements LlmModels {
 			new AdapterConfig(source.baseUrl(), apiKey, source.modelIdentifier()));
 		return cache.putIfAbsent(modelId, source.providerId(), ChatClient.builder(chatModel).build());
 	}
+
+	@Override
+	public String modelIdentifier(UUID modelId) {
+		return models.findModelIdentifier(modelId).orElseThrow(() -> new ModelNotFoundException(modelId));
+	}
 }

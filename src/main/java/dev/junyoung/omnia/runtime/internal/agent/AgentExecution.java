@@ -10,6 +10,10 @@ import dev.junyoung.omnia.runtime.internal.service.RunRecorder;
 
 public record AgentExecution(UUID runId, ProfileConfig profile, ChatClient chatClient, RunRecorder recorder) {
 
+	public void recordPromptVersion(int version) {
+		recorder.recordPromptVersion(runId, version);
+	}
+
 	public void recordItem(ItemRecord item) {
 		recorder.recordItem(runId, item);
 	}

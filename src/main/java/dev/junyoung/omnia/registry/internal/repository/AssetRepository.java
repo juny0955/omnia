@@ -113,6 +113,16 @@ public class AssetRepository {
 			.fetchOptional(r -> new AssetContent(AssetType.valueOf(r.value1()), r.value2(), r.value3(), r.value4()));
 	}
 
+	public Optional<AssetContent> findAccessibleContentById(UUID agentId, UUID assetId) {
+		return dsl.select(ASSET.TYPE, ASSET.NAME, ASSET_VERSION.VERSION, ASSET_VERSION.BODY)
+			.from(ASSET)
+			.join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
+			.where(ASSET.ID.eq(assetId))
+			.and(accessibleBy(agentId))
+			.and(isLatest())
+			.fetchOptional(r -> new AssetContent(AssetType.valueOf(r.value1()), r.value2(), r.value3(), r.value4()));
+	}
+
 	private List<AssetSummary> summaries(Condition condition) {
 		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.DESCRIPTION, ASSET_VERSION.VERSION)
 			.from(ASSET)

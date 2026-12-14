@@ -172,4 +172,23 @@ class LlmModelsTests {
 		assertThatThrownBy(() -> models.chatClient(modelId)).isInstanceOf(ModelNotFoundException.class);
 		assertThatThrownBy(() -> models.chatClient(UUID.randomUUID())).isInstanceOf(ModelNotFoundException.class);
 	}
+
+	@Test
+	@DisplayName("모델 식별자를 돌려주고 비활성 모델도 조회할 수 있다")
+	void returnsModelIdentifier() {
+		UUID providerId = provider("sk-key");
+		UUID modelId = administration.registerModel(new RegisterModelCommand(providerId, "model-id-a"));
+
+		assertThat(models.modelIdentifier(modelId)).isEqualTo("model-id-a");
+
+		administration.updateModel(new UpdateModelCommand(modelId, "model-id-a", false));
+
+		assertThat(models.modelIdentifier(modelId)).isEqualTo("model-id-a");
+	}
+
+	@Test
+	@DisplayName("없는 모델의 식별자 조회는 거부한다")
+	void identifierOfUnknownModel() {
+		assertThatThrownBy(() -> models.modelIdentifier(UUID.randomUUID())).isInstanceOf(ModelNotFoundException.class);
+	}
 }

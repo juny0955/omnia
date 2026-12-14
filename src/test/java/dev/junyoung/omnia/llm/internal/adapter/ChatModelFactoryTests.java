@@ -57,7 +57,7 @@ class ChatModelFactoryTests {
 	}
 
 	private ChatModelFactory factory() {
-		return new ChatModelFactory(List.of(new OpenAiCompatibleAdapter()));
+		return new ChatModelFactory(List.of(new OpenAiCompatibleAdapter(LlmClientProperties.defaults())));
 	}
 
 	private String baseUrl() {
@@ -100,7 +100,8 @@ class ChatModelFactoryTests {
 	@Test
 	@DisplayName("같은 API 방식의 어댑터가 둘이면 생성 시 거부한다")
 	void duplicateAdapters() {
-		var adapters = List.<ChatModelAdapter>of(new OpenAiCompatibleAdapter(), new OpenAiCompatibleAdapter());
+		var adapters = List.<ChatModelAdapter>of(new OpenAiCompatibleAdapter(LlmClientProperties.defaults()),
+			new OpenAiCompatibleAdapter(LlmClientProperties.defaults()));
 
 		assertThatThrownBy(() -> new ChatModelFactory(adapters)).isInstanceOf(IllegalStateException.class);
 	}
@@ -109,5 +110,32 @@ class ChatModelFactoryTests {
 	@DisplayName("연결 정보의 문자열 표현에는 API 키가 들어 있지 않다")
 	void configToStringHidesKey() {
 		assertThat(new AdapterConfig("http://x", "sk-very-secret", "m").toString()).doesNotContain("sk-very-secret");
+	}
+
+	@Test
+	@DisplayName("설정한 제한 시간을 넘기면 재시도 없이 호출이 끊긴다")
+	void appliesConfiguredTimeout() throws IOException {
+		HttpServer slow = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		slow.createContext("/", exchange -> {
+			try {
+				Thread.sleep(3_000);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+			exchange.close();
+		});
+		slow.start();
+		try {
+			var adapter = new OpenAiCompatibleAdapter(new LlmClientProperties(java.time.Duration.ofMillis(300), 0));
+			ChatModel model = new ChatModelFactory(List.of(adapter)).create(ApiType.OPENAI_COMPATIBLE,
+				new AdapterConfig("http://127.0.0.1:" + slow.getAddress().getPort(), "k", "m"));
+			long started = System.nanoTime();
+
+			assertThatThrownBy(() -> model.call(new Prompt("안녕"))).isInstanceOf(RuntimeException.class);
+
+			assertThat(java.time.Duration.ofNanos(System.nanoTime() - started)).isLessThan(java.time.Duration.ofSeconds(2));
+		} finally {
+			slow.stop(0);
+		}
 	}
 }

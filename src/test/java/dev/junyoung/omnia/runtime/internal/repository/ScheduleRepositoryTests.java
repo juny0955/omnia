@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.runtime.internal.model.ScheduledTrigger;
 
-@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("스케줄 트리거 조회")

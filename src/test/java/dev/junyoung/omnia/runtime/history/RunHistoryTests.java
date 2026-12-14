@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
 
-@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("실행 이력 조회")

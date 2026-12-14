@@ -14,19 +14,16 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 
 /** 토큰이 유효하면 인증 정보를 채우고, 아니면 비워 둔 채 넘겨 이후 인가 단계가 401로 거부하게 한다. */
+@RequiredArgsConstructor
 class BearerTokenFilter extends OncePerRequestFilter {
 
 	private static final String PREFIX = "Bearer ";
 
 	private final AgentAuthentication agentAuthentication;
 	private final AdminTokenStore adminTokens;
-
-	BearerTokenFilter(AgentAuthentication agentAuthentication, AdminTokenStore adminTokens) {
-		this.agentAuthentication = agentAuthentication;
-		this.adminTokens = adminTokens;
-	}
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

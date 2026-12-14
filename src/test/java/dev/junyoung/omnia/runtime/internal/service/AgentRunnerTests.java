@@ -49,7 +49,7 @@ import dev.junyoung.omnia.runtime.internal.model.RunStatus;
 import dev.junyoung.omnia.runtime.internal.model.TriggerType;
 
 // 겹침 검사는 여러 스레드가 필요하므로 트랜잭션 없이 실행하고 만든 행은 직접 지운다.
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import({TestcontainersConfiguration.class, AgentRunnerTests.FakeAgentConfig.class})
 @DisplayName("내부 에이전트 실행 진입점")
 class AgentRunnerTests {
@@ -131,6 +131,7 @@ class AgentRunnerTests {
 		UUID agentId = UUID.randomUUID();
 		allow(agentId, AgentType.INTERNAL, AgentStatus.ACTIVE, Set.of(Permission.CURATION_PROCESS));
 		when(llmModels.chatClient(modelId)).thenReturn(mock(ChatClient.class));
+		when(llmModels.modelIdentifier(modelId)).thenReturn("deepseek-test");
 		return profile(agentId, "FAKE", true);
 	}
 
@@ -171,6 +172,7 @@ class AgentRunnerTests {
 		assertThat(row.get("trigger_type")).isEqualTo("SCHEDULE");
 		assertThat(row.get("kind")).isEqualTo("FAKE");
 		assertThat(row.get("llm_model_id")).isEqualTo(modelId);
+		assertThat(row.get("model")).isEqualTo("deepseek-test");
 		assertThat(jdbc.sql("SELECT count(*) FROM runtime.run_item WHERE run_id = ? AND subject_id = ?")
 			.params(result.runId(), subject).query(Long.class).single()).isEqualTo(1L);
 	}

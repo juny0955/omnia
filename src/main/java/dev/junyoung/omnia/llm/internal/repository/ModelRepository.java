@@ -53,6 +53,10 @@ public class ModelRepository {
 		return dsl.deleteFrom(MODEL).where(MODEL.ID.eq(id)).execute() > 0;
 	}
 
+	public Optional<String> findModelIdentifier(UUID modelId) {
+		return dsl.select(MODEL.MODEL_IDENTIFIER).from(MODEL).where(MODEL.ID.eq(modelId)).fetchOptional(r -> r.value1());
+	}
+
 	public Optional<ClientSource> findClientSource(UUID modelId) {
 		return dsl.select(MODEL.ID, MODEL.PROVIDER_ID, MODEL.MODEL_IDENTIFIER, MODEL.ENABLED, PROVIDER.ENABLED,
 				PROVIDER.API_TYPE, PROVIDER.BASE_URL, PROVIDER.API_KEY)

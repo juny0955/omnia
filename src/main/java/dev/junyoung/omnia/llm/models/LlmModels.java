@@ -18,4 +18,11 @@ public interface LlmModels {
 	 * @throws MasterKeyNotConfiguredException 마스터 키가 설정되지 않았을 때
 	 */
 	ChatClient chatClient(UUID modelId);
+
+	/**
+	 * 모델의 식별자 문자열(예: deepseek-chat)을 돌려준다. 활성 여부는 보지 않는다.
+	 *
+	 * @throws ModelNotFoundException 모델이 없을 때
+	 */
+	String modelIdentifier(UUID modelId);
 }

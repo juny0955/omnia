@@ -31,7 +31,7 @@ import dev.junyoung.omnia.runtime.administration.exception.DuplicateProfileExcep
 import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
 import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
 
-@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("런타임 프로필·트리거 관리")
@@ -200,5 +200,18 @@ class RuntimeAdministrationTests {
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "CURATOR", null, id, 1, 1, true))
 			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("지원하지 않는 kind의 프로필은 등록·수정할 수 없다")
+	void rejectsUnsupportedKind() {
+		UUID agentId = internalAgent();
+		UUID id = administration.registerProfile(register(agentId, "kind 검증"));
+
+		assertThatThrownBy(() -> administration.registerProfile(new RegisterProfileCommand(agentId, "다른 이름", "UNKNOWN",
+			UUID.randomUUID(), UUID.randomUUID(), 1, 1, true))).isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("UNKNOWN").hasMessageContaining("CURATOR");
+		assertThatThrownBy(() -> administration.updateProfile(new UpdateProfileCommand(id, "kind 검증", "curator",
+			UUID.randomUUID(), UUID.randomUUID(), 1, 1, true))).isInstanceOf(IllegalArgumentException.class);
 	}
 }

@@ -37,6 +37,18 @@ public class AssetReaderService implements AssetReader {
 			.orElseThrow(() -> new AssetNotFoundException(type, name));
 	}
 
+	@Override
+	public AssetContent getById(UUID agentId, UUID assetId) {
+		if (agentId == null) {
+			throw new IllegalArgumentException("agentId must not be null");
+		}
+		if (assetId == null) {
+			throw new IllegalArgumentException("assetId must not be null");
+		}
+		return repository.findAccessibleContentById(agentId, assetId)
+			.orElseThrow(() -> new AssetNotFoundException(assetId));
+	}
+
 	private static void requireArguments(UUID agentId, AssetType type) {
 		if (agentId == null) {
 			throw new IllegalArgumentException("agentId must not be null");

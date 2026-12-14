@@ -42,6 +42,7 @@ class RunSchedulerTests {
 			return null;
 		}).when(executor).execute(any());
 		scheduler = new RunScheduler(schedules, runner, Clock.fixed(START, ZoneOffset.UTC), executor);
+		scheduler.initialize();
 	}
 
 	private ScheduledTrigger trigger(String cron, String zone) {

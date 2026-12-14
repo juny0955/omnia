@@ -1,19 +1,18 @@
 package dev.junyoung.omnia.llm.internal.adapter;
 
-import java.time.Duration;
-
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.llm.ApiType;
+import lombok.RequiredArgsConstructor;
 
 @Component
+@RequiredArgsConstructor
 class OpenAiCompatibleAdapter implements ChatModelAdapter {
 
-	private static final Duration TIMEOUT = Duration.ofSeconds(120);
-	private static final int MAX_RETRIES = 1;
+	private final LlmClientProperties properties;
 
 	@Override
 	public ApiType apiType() {
@@ -25,8 +24,8 @@ class OpenAiCompatibleAdapter implements ChatModelAdapter {
 		OpenAiChatOptions.Builder options = OpenAiChatOptions.builder()
 			.apiKey(config.apiKey())
 			.model(config.modelIdentifier())
-			.timeout(TIMEOUT)
-			.maxRetries(MAX_RETRIES);
+			.timeout(properties.timeout())
+			.maxRetries(properties.maxRetries());
 		if (config.baseUrl() != null) {
 			options.baseUrl(config.baseUrl());
 		}
