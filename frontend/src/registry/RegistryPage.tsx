@@ -1,4 +1,4 @@
-import { Plus, Upload, Users } from 'lucide-react'
+import { History, Plus, Upload, Users } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -6,12 +6,13 @@ import { TextAreaField, TextField } from '../components/fields.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { AccessDialog } from './AccessDialog.tsx'
-import type { Prompt } from './types.ts'
+import { PublishDialog } from './PublishDialog.tsx'
+import { BODY_MAX, formBody, type Prompt } from './types.ts'
+import { VersionsDialog } from './VersionsDialog.tsx'
 
 const PATH = '/api/admin/prompts'
-const BODY_MAX = 50_000
 
-type Editing = { type: 'register' } | { type: 'publish' | 'access'; prompt: Prompt }
+type Editing = { type: 'register' } | { type: 'publish' | 'versions' | 'access'; prompt: Prompt }
 
 export function RegistryPage() {
   const prompts = useResource<Prompt[]>(PATH)
@@ -56,6 +57,14 @@ export function RegistryPage() {
                       <button
                         type="button"
                         className="button button-secondary"
+                        onClick={() => setEditing({ type: 'versions', prompt })}
+                      >
+                        <History size={14} aria-hidden />
+                        보기
+                      </button>
+                      <button
+                        type="button"
+                        className="button button-secondary"
                         onClick={() => setEditing({ type: 'publish', prompt })}
                       >
                         <Upload size={14} aria-hidden />새 버전
@@ -86,7 +95,7 @@ export function RegistryPage() {
           onSubmit={async (form) => {
             await api(PATH, {
               method: 'POST',
-              body: { name: form.get('name'), description: form.get('description'), body: form.get('body') },
+              body: { name: form.get('name'), description: form.get('description'), body: formBody(form) },
             })
             prompts.reload()
           }}
@@ -103,24 +112,9 @@ export function RegistryPage() {
         </FormDialog>
       )}
       {editing?.type === 'publish' && (
-        <FormDialog
-          title={`${editing.prompt.name} 새 버전`}
-          submitLabel="발행"
-          wide
-          onClose={close}
-          onSubmit={async (form) => {
-            const result = await api<{ version: number; created: boolean }>(`${PATH}/${editing.prompt.id}/versions`, {
-              method: 'POST',
-              body: { body: form.get('body') },
-            })
-            if (!result.created) throw new Error(`최신 버전(v${result.version})과 본문이 같아 발행하지 않았습니다.`)
-            prompts.reload()
-          }}
-        >
-          <p>이전 본문은 불러올 수 없습니다. 전체 본문을 입력하세요.</p>
-          <TextAreaField label="본문" name="body" maxLength={BODY_MAX} required />
-        </FormDialog>
+        <PublishDialog prompt={editing.prompt} onPublished={prompts.reload} onClose={close} />
       )}
+      {editing?.type === 'versions' && <VersionsDialog prompt={editing.prompt} onClose={close} />}
       {editing?.type === 'access' && <AccessDialog prompt={editing.prompt} onClose={close} />}
     </>
   )
