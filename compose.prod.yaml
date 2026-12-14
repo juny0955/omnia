@@ -1,0 +1,10 @@
+name: omnia
+
+services:
+  app:
+    image: ${IMAGE}:${TAG}
+    network_mode: host
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: Asia/Seoul
