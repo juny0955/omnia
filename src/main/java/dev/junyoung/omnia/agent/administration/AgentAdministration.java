@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 
@@ -19,6 +20,14 @@ public interface AgentAdministration {
 
 	/** 모든 에이전트를 이름 순으로 돌려준다. */
 	List<AgentSummary> listAgents();
+
+	/**
+	 * 이름·설명·권한·상태를 덮어쓴다.
+	 *
+	 * @throws AgentNotFoundException 에이전트가 없을 때
+	 * @throws DuplicateAgentNameException 다른 에이전트가 같은 이름을 쓸 때
+	 */
+	void updateAgent(UUID agentId, String name, String description, Set<Permission> permissions, AgentStatus status);
 
 	/**
 	 * ttl이 null이면 만료 없는 토큰을 발급한다.
