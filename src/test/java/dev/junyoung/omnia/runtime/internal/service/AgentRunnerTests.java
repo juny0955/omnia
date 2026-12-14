@@ -131,6 +131,7 @@ class AgentRunnerTests {
 		UUID agentId = UUID.randomUUID();
 		allow(agentId, AgentType.INTERNAL, AgentStatus.ACTIVE, Set.of(Permission.CURATION_PROCESS));
 		when(llmModels.chatClient(modelId)).thenReturn(mock(ChatClient.class));
+		when(llmModels.modelIdentifier(modelId)).thenReturn("deepseek-test");
 		return profile(agentId, "FAKE", true);
 	}
 
@@ -171,6 +172,7 @@ class AgentRunnerTests {
 		assertThat(row.get("trigger_type")).isEqualTo("SCHEDULE");
 		assertThat(row.get("kind")).isEqualTo("FAKE");
 		assertThat(row.get("llm_model_id")).isEqualTo(modelId);
+		assertThat(row.get("model")).isEqualTo("deepseek-test");
 		assertThat(jdbc.sql("SELECT count(*) FROM runtime.run_item WHERE run_id = ? AND subject_id = ?")
 			.params(result.runId(), subject).query(Long.class).single()).isEqualTo(1L);
 	}

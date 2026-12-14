@@ -81,6 +81,7 @@ class CuratorAgentTests {
 		assertThat(context.getValue().chatClient()).isSameAs(chatClient);
 		assertThat(context.getValue().systemPrompt()).isEqualTo("프롬프트 본문");
 		assertThat(context.getValue().itemTimeout()).isEqualTo(Duration.ofSeconds(90));
+		verify(recorder).recordPromptVersion(runId, 4);
 		verify(recorder).recordItem(runId, first);
 		verify(recorder).recordItem(runId, second);
 	}

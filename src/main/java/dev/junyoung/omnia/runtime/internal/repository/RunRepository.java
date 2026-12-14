@@ -48,6 +48,20 @@ public class RunRepository {
 			.execute() > 0;
 	}
 
+	/** 실행 중인 행만 바꾸며, 바뀐 행이 없으면 false. */
+	public boolean updateModel(UUID runId, String model) {
+		return dsl.update(RUN).set(RUN.MODEL, model)
+			.where(RUN.ID.eq(runId).and(RUN.STATUS.eq(RunStatus.RUNNING.name())))
+			.execute() > 0;
+	}
+
+	/** 실행 중인 행만 바꾸며, 바뀐 행이 없으면 false. */
+	public boolean updatePromptVersion(UUID runId, int version) {
+		return dsl.update(RUN).set(RUN.PROMPT_VERSION, version)
+			.where(RUN.ID.eq(runId).and(RUN.STATUS.eq(RunStatus.RUNNING.name())))
+			.execute() > 0;
+	}
+
 	public int abortRunning(String errorMessage) {
 		return dsl.update(RUN)
 			.set(RUN.STATUS, RunStatus.ABORTED.name())

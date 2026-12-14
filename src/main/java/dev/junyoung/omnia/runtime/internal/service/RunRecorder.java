@@ -38,6 +38,16 @@ public class RunRecorder {
 		return runs.finish(runId, status, errorMessage);
 	}
 
+	/** 실행에 쓴 모델의 식별자를 남긴다. 이미 끝난 실행이면 false. */
+	public boolean recordModel(UUID runId, String model) {
+		return runs.updateModel(runId, model);
+	}
+
+	/** 실행에 쓴 프롬프트의 버전을 남긴다. 이미 끝난 실행이면 false. */
+	public boolean recordPromptVersion(UUID runId, int version) {
+		return runs.updatePromptVersion(runId, version);
+	}
+
 	/** 서버가 한 대라는 전제로, 기동 시 남아 있는 RUNNING은 모두 중단된 실행으로 본다. */
 	@EventListener(ApplicationReadyEvent.class)
 	public int abortInterrupted() {

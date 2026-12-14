@@ -44,6 +44,7 @@ class CuratorAgent implements InternalAgent {
 	public void execute(AgentExecution execution) {
 		ProfileConfig profile = execution.profile();
 		AssetContent prompt = assets.getById(profile.agentId(), profile.promptAssetId());
+		execution.recordPromptVersion(prompt.version());
 		CuratorContext context = new CuratorContext(profile.agentId(), execution.chatClient(), prompt.body(),
 			Duration.ofSeconds(profile.itemTimeoutSeconds()));
 

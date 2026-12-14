@@ -156,4 +156,30 @@ class RunRecorderTests {
 		assertThat(row.get("error_message")).isEqualTo(RunRecorder.ABORT_MESSAGE);
 		assertThat(run(done).get("status")).isEqualTo("SUCCEEDED");
 	}
+
+	@Test
+	@DisplayName("실행 중인 실행에 모델 식별자와 프롬프트 버전을 남긴다")
+	void recordsModelAndPromptVersion() {
+		UUID id = recorder.start(new RunStart(UUID.randomUUID(), UUID.randomUUID(), null, "CURATOR",
+			TriggerType.MANUAL, null, null, null, null));
+
+		assertThat(recorder.recordModel(id, "deepseek-chat")).isTrue();
+		assertThat(recorder.recordPromptVersion(id, 7)).isTrue();
+
+		assertThat(run(id).get("model")).isEqualTo("deepseek-chat");
+		assertThat(run(id).get("prompt_version")).isEqualTo(7);
+	}
+
+	@Test
+	@DisplayName("이미 끝난 실행은 모델과 프롬프트 버전을 바꾸지 않는다")
+	void doesNotRecordAfterFinish() {
+		UUID id = recorder.start(start());
+		recorder.finish(id, RunStatus.SUCCEEDED, null);
+
+		assertThat(recorder.recordModel(id, "other")).isFalse();
+		assertThat(recorder.recordPromptVersion(id, 9)).isFalse();
+
+		assertThat(run(id).get("model")).isEqualTo("deepseek-v4.1-flash");
+		assertThat(run(id).get("prompt_version")).isEqualTo(3);
+	}
 }

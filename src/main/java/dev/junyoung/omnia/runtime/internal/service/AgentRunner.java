@@ -58,6 +58,7 @@ public class AgentRunner {
 	private RunResult execute(UUID runId, ProfileConfig profile, InternalAgent implementation) {
 		try {
 			var chatClient = llmModels.chatClient(profile.llmModelId());
+			recorder.recordModel(runId, llmModels.modelIdentifier(profile.llmModelId()));
 			implementation.execute(new AgentExecution(runId, profile, chatClient, recorder));
 			return finish(runId, RunStatus.SUCCEEDED, null);
 		} catch (Exception e) {
