@@ -51,6 +51,23 @@ public class AgentRepository {
 			.toList()).execute();
 	}
 
+	/** 대상이 없으면 false. */
+	public boolean updateAgent(UUID agentId, String name, String description, AgentStatus status, OffsetDateTime now) {
+		return dsl.update(AGENT_)
+			.set(AGENT_.NAME, name)
+			.set(AGENT_.DESCRIPTION, description)
+			.set(AGENT_.STATUS, status.name())
+			.set(AGENT_.UPDATED_AT, now)
+			.where(AGENT_.ID.eq(agentId))
+			.execute() > 0;
+	}
+
+	public void deletePermissions(UUID agentId) {
+		dsl.deleteFrom(PERMISSION)
+			.where(PERMISSION.AGENT_ID.eq(agentId))
+			.execute();
+	}
+
 	public List<AgentSummary> listAgents() {
 		Map<UUID, Set<Permission>> permissions = dsl.select(PERMISSION.AGENT_ID, PERMISSION.PERMISSION_)
 			.from(PERMISSION)
