@@ -1,6 +1,8 @@
 package dev.junyoung.omnia.knowledge.read;
 
 import java.time.OffsetDateTime;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,7 +23,7 @@ public record DocumentDetail(
 
 	public DocumentDetail {
 		tags = List.copyOf(tags);
-		metadata = Map.copyOf(metadata);
+		metadata = Collections.unmodifiableMap(new LinkedHashMap<>(metadata));
 		links = List.copyOf(links);
 	}
 
