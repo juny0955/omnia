@@ -16,6 +16,13 @@ public interface AssetAdministration {
 	List<AssetSummary> list(AssetType type);
 
 	/**
+	 * 자산의 버전을 최신순으로 돌려준다.
+	 *
+	 * @throws AssetNotFoundException 자산이 없을 때
+	 */
+	List<AssetVersionSummary> listVersions(UUID assetId);
+
+	/**
 	 * 새 버전을 추가한다. 최신 버전과 본문이 같으면 버전을 만들지 않는다.
 	 *
 	 * @throws AssetNotFoundException 자산이 없을 때
