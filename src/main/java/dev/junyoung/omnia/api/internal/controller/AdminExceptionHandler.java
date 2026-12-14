@@ -10,6 +10,7 @@ import dev.junyoung.omnia.agent.administration.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.administration.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
 import dev.junyoung.omnia.ingestion.processing.InboxNotFoundException;
+import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
 import dev.junyoung.omnia.llm.administration.exception.DuplicateModelException;
 import dev.junyoung.omnia.llm.administration.exception.DuplicateProviderException;
@@ -33,7 +34,8 @@ class AdminExceptionHandler {
 
 	@ExceptionHandler({AgentNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
 		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
-		TriggerNotFoundException.class, RunNotFoundException.class, InboxNotFoundException.class})
+		TriggerNotFoundException.class, RunNotFoundException.class, InboxNotFoundException.class,
+		DocumentNotFoundException.class})
 	ProblemDetail notFound(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
 	}
