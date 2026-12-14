@@ -718,6 +718,12 @@ legend {
   border: 1px solid var(--hairline-strong);
 }
 
+.dialog-table {
+  max-height: 50vh;
+  flex-shrink: 0;
+  overflow: auto;
+}
+
 @media (max-width: 720px) {
   .app {
     grid-template-columns: minmax(0, 1fr);
