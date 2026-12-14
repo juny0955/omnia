@@ -28,6 +28,7 @@ import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.TokenResponse;
 import dev.junyoung.omnia.registry.AssetReader;
 import dev.junyoung.omnia.registry.AssetType;
 import lombok.RequiredArgsConstructor;
@@ -70,6 +71,11 @@ class AgentAdminController {
 		IssuedToken issued = administration.issueToken(agentId, ttl);
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(new IssueTokenResponse(issued.credentialId(), issued.token(), issued.expiresAt()));
+	}
+
+	@GetMapping("/agents/{agentId}/tokens")
+	List<TokenResponse> listTokens(@PathVariable UUID agentId) {
+		return administration.listTokens(agentId).stream().map(TokenResponse::from).toList();
 	}
 
 	@DeleteMapping("/tokens/{credentialId}")

@@ -22,6 +22,7 @@ import dev.junyoung.omnia.agent.administration.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.administration.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
 import dev.junyoung.omnia.agent.administration.IssuedToken;
+import dev.junyoung.omnia.agent.administration.TokenSummary;
 import dev.junyoung.omnia.agent.internal.repository.AgentRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -76,6 +77,15 @@ public class AdministrationService implements AgentAdministration {
 		OffsetDateTime expiresAt = ttl == null ? null : OffsetDateTime.now(clock).plus(ttl);
 		UUID credentialId = repository.insertCredential(agentId, TokenHasher.sha256(token), expiresAt);
 		return new IssuedToken(credentialId, token, expiresAt);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<TokenSummary> listTokens(UUID agentId) {
+		if (repository.findType(agentId).isEmpty()) {
+			throw new AgentNotFoundException(agentId);
+		}
+		return repository.listCredentials(agentId);
 	}
 
 	@Override
