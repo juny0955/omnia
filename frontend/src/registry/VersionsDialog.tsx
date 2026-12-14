@@ -3,7 +3,7 @@ import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import { SelectField } from '../components/fields.tsx'
 import { Tabs } from '../components/Tabs.tsx'
-import { Markdown } from './Markdown.tsx'
+import { Markdown } from '../components/Markdown.tsx'
 import { versionsPath, type Prompt, type PromptVersion } from './types.ts'
 
 export function VersionsDialog({ prompt, onClose }: { prompt: Prompt; onClose: () => void }) {

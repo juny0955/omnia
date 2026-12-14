@@ -7,6 +7,8 @@ import { clearSession, loadSession, saveSession, type Session } from './auth/ses
 import { PageHeader } from './components/PageHeader.tsx'
 import { ExecutionsPage } from './executions/ExecutionsPage.tsx'
 import { InboxPage } from './inbox/InboxPage.tsx'
+import { DocumentPage } from './knowledge/DocumentPage.tsx'
+import { KnowledgePage } from './knowledge/KnowledgePage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
@@ -16,6 +18,7 @@ import { RuntimePage } from './runtime/RuntimePage.tsx'
 const ELEMENTS: Record<string, ReactNode> = {
   '/agents': <AgentsPage />,
   '/inbox': <InboxPage />,
+  '/knowledge': <KnowledgePage />,
   '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
@@ -60,6 +63,7 @@ function App() {
               element={ELEMENTS[page.path] ?? <PageHeader title={page.title} />}
             />
           ))}
+          <Route path="/knowledge/:documentId" element={<DocumentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

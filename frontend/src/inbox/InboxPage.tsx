@@ -26,7 +26,7 @@ export function InboxPage() {
   const agentName = (id: string) => agents.data?.find((agent) => agent.id === id)?.name ?? '-'
 
   return (
-    <div className="inbox">
+    <div className="panel-page">
       <h1>Inbox</h1>
 
       <dl className="stats">
@@ -65,7 +65,7 @@ export function InboxPage() {
         </p>
       )}
       {items.data?.length === 0 && <p className="note">항목이 없습니다.</p>}
-      <ul className="inbox-list">
+      <ul className="card-list">
         {items.data?.map((item) => (
           <li key={item.id} className="inbox-item">
             <div className="inbox-row">

@@ -22,8 +22,10 @@ export function Dialog({ title, wide, onClose, children }: Props) {
         event.preventDefault()
         onClose()
       }}
+      // 누른 버튼이 사라져 포커스가 창 밖으로 가면 keydown 대신 cancel만 온다.
       onCancel={(event) => {
         event.preventDefault()
+        onClose()
       }}
     >
       <h2>{title}</h2>

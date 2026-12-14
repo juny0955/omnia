@@ -724,7 +724,7 @@ legend {
   overflow: auto;
 }
 
-.inbox {
+.panel-page {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -772,7 +772,7 @@ legend {
   border-radius: 9999px;
 }
 
-.inbox-list {
+.card-list {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -831,6 +831,220 @@ legend {
 .status-rejected {
   background: rgb(242 153 74 / 15%);
   color: #f2994a;
+}
+
+.stat-cards {
+  gap: 8px;
+  padding: 0;
+}
+
+.stat-cards > div {
+  padding: 12px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+
+.panel-page > .input {
+  flex-shrink: 0;
+}
+
+.doc-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doc-card:hover {
+  border-color: var(--hairline-strong);
+  background: var(--surface-1);
+}
+
+.doc-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.doc-title strong {
+  min-width: 0;
+  flex: 1;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.doc-title svg {
+  flex-shrink: 0;
+}
+
+.doc-summary {
+  color: var(--ink-muted);
+}
+
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-field svg {
+  position: absolute;
+  left: 14px;
+  color: var(--ink-subtle);
+  pointer-events: none;
+}
+
+.search-field .input {
+  padding-left: 38px;
+}
+
+.document {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+}
+
+.document h1 {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+
+.document p {
+  margin: 0;
+}
+
+.crumbs {
+  color: var(--ink-muted);
+}
+
+.crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--ink);
+}
+
+.document-info {
+  color: var(--ink-muted);
+}
+
+.document-tabs {
+  padding: 8px 0;
+  border-block: 1px solid var(--hairline);
+}
+
+.document-tabs .tabs {
+  gap: 24px;
+}
+
+.document-tabs .tab {
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  font-size: 15px;
+}
+
+.document-tabs .tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  background: transparent;
+}
+
+.document-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--hairline);
+}
+
+.document-section h2 {
+  font-size: 15px;
+}
+
+.document-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: flex-start;
+  text-align: left;
+}
+
+.link-plain {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.document-link:hover {
+  color: var(--primary-hover);
+}
+
+.document-body.markdown {
+  min-height: 0;
+}
+
+.document-body.markdown p {
+  margin: 0 0 16px;
+}
+
+.document-body.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.document-body.markdown th,
+.document-body.markdown td {
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+  text-align: left;
+  white-space: normal;
+}
+
+.document-body.markdown th:first-child,
+.document-body.markdown td:first-child {
+  padding-left: 0;
+}
+
+.document-body.markdown tr:last-child td {
+  border-bottom: 0;
 }
 
 @media (max-width: 720px) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { TextAreaField } from '../components/fields.tsx'
 import { Tabs } from '../components/Tabs.tsx'
-import { Markdown } from './Markdown.tsx'
+import { Markdown } from '../components/Markdown.tsx'
 import { BODY_MAX } from './types.ts'
 
 export function BodyEditor({ defaultValue = '' }: { defaultValue?: string }) {
