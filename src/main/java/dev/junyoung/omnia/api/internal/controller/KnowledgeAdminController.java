@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentDetailResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeTagResponse;
+import dev.junyoung.omnia.ingestion.query.InboxQuery;
+import dev.junyoung.omnia.ingestion.query.TargetHistory;
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
@@ -24,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 class KnowledgeAdminController {
 
 	private final KnowledgeReader knowledge;
+	private final InboxQuery inbox;
 
 	@GetMapping("/documents")
 	List<KnowledgeDocumentResponse> list(@RequestParam(required = false) String q,
@@ -37,6 +40,14 @@ class KnowledgeAdminController {
 	KnowledgeDocumentDetailResponse get(@PathVariable UUID documentId) {
 		return knowledge.get(documentId).map(KnowledgeDocumentDetailResponse::from)
 			.orElseThrow(() -> new DocumentNotFoundException(documentId));
+	}
+
+	@GetMapping("/documents/{documentId}/history")
+	List<TargetHistory> history(@PathVariable UUID documentId) {
+		if (knowledge.get(documentId).isEmpty()) {
+			throw new DocumentNotFoundException(documentId);
+		}
+		return inbox.historyOf("knowledge", "document", documentId);
 	}
 
 	@GetMapping("/stats")
