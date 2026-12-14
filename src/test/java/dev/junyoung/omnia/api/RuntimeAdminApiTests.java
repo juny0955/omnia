@@ -119,6 +119,9 @@ class RuntimeAdminApiTests {
 			{"agentId":"%s","name":"p","kind":"CURATOR","llmModelId":"%s","promptAssetId":"%s"}
 			""".formatted(internal, UUID.randomUUID(), UUID.randomUUID())).andExpect(status().isBadRequest());
 
+		json(post("/api/admin/runtime/profiles"), profileBody(internal, "x").replace("CURATOR", "UNKNOWN"))
+			.andExpect(status().isBadRequest());
+
 		registerProfile(internal, "중복");
 		json(post("/api/admin/runtime/profiles"), profileBody(internal, "중복")).andExpect(status().isConflict());
 	}

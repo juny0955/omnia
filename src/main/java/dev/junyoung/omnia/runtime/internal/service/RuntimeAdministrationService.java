@@ -20,6 +20,7 @@ import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundExcept
 import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
 import dev.junyoung.omnia.runtime.administration.summary.ProfileSummary;
 import dev.junyoung.omnia.runtime.administration.summary.TriggerSummary;
+import dev.junyoung.omnia.runtime.internal.agent.InternalAgents;
 import dev.junyoung.omnia.runtime.internal.repository.ProfileRepository;
 import dev.junyoung.omnia.runtime.internal.repository.TriggerRepository;
 import lombok.RequiredArgsConstructor;
@@ -31,10 +32,12 @@ class RuntimeAdministrationService implements RuntimeAdministration {
 	private final ProfileRepository profiles;
 	private final TriggerRepository triggers;
 	private final AgentDirectory agents;
+	private final InternalAgents internalAgents;
 
 	@Override
 	@Transactional
 	public UUID registerProfile(RegisterProfileCommand command) {
+		requireSupportedKind(command.kind());
 		var agent = agents.find(command.agentId()).orElseThrow(() -> new AgentNotFoundException(command.agentId()));
 		if (agent.type() != AgentType.INTERNAL)
 			throw new IllegalArgumentException("내부 에이전트에만 프로필을 만들 수 있습니다");
@@ -54,6 +57,7 @@ class RuntimeAdministrationService implements RuntimeAdministration {
 	@Override
 	@Transactional
 	public void updateProfile(UpdateProfileCommand command) {
+		requireSupportedKind(command.kind());
 		boolean updated;
 		try {
 			updated = profiles.update(command);
@@ -99,5 +103,10 @@ class RuntimeAdministrationService implements RuntimeAdministration {
 	public void deleteTrigger(UUID triggerId) {
 		if (!triggers.delete(triggerId))
 			throw new TriggerNotFoundException(triggerId);
+	}
+
+	private void requireSupportedKind(String kind) {
+		if (!internalAgents.supports(kind))
+			throw new IllegalArgumentException("지원하지 않는 kind다: " + kind + " (지원: " + internalAgents.kinds() + ")");
 	}
 }

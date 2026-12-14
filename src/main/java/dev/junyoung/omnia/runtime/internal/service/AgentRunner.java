@@ -1,6 +1,5 @@
 package dev.junyoung.omnia.runtime.internal.service;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +11,7 @@ import dev.junyoung.omnia.agent.directory.AgentProfile;
 import dev.junyoung.omnia.llm.models.LlmModels;
 import dev.junyoung.omnia.runtime.internal.agent.AgentExecution;
 import dev.junyoung.omnia.runtime.internal.agent.InternalAgent;
+import dev.junyoung.omnia.runtime.internal.agent.InternalAgents;
 import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
 import dev.junyoung.omnia.runtime.internal.model.ProfileConfig;
 import dev.junyoung.omnia.runtime.internal.model.RunResult;
@@ -35,7 +35,7 @@ public class AgentRunner {
 	private final RunRecorder recorder;
 	private final AgentDirectory agents;
 	private final LlmModels llmModels;
-	private final List<InternalAgent> implementations;
+	private final InternalAgents implementations;
 
 	/**
 	 * 실행이 끝날 때까지 호출한 스레드에서 처리하고 결과를 돌려준다. 건너뛰거나 실패해도 예외 대신 이력으로 남긴다.
@@ -47,8 +47,7 @@ public class AgentRunner {
 		ProfileConfig profile = profiles.find(profileId).orElseThrow(() -> new ProfileNotFoundException(profileId));
 		UUID runId = recorder.start(RunStart.of(profile, triggerId, triggerType));
 
-		InternalAgent implementation = implementations.stream()
-			.filter(candidate -> candidate.kind().equals(profile.kind())).findFirst().orElse(null);
+		InternalAgent implementation = implementations.find(profile.kind()).orElse(null);
 		Optional<String> unmet = unmetCondition(profile, implementation);
 		return unmet.map(s -> finish(runId, RunStatus.SKIPPED, s))
 			.orElseGet(() -> execute(runId, profile, implementation));
