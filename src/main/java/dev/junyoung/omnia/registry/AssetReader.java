@@ -15,4 +15,11 @@ public interface AssetReader {
 	 * @throws AssetNotFoundException 자산이 없거나 접근 권한이 없을 때(존재 여부를 드러내지 않는다)
 	 */
 	AssetContent get(UUID agentId, AssetType type, String name);
+
+	/**
+	 * 자산 id로 최신 버전을 돌려준다.
+	 *
+	 * @throws AssetNotFoundException 자산이 없거나 접근 권한이 없을 때(존재 여부를 드러내지 않는다)
+	 */
+	AssetContent getById(UUID agentId, UUID assetId);
 }

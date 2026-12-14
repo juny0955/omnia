@@ -124,4 +124,35 @@ class AssetReaderTests {
 		assertThat(reader.get(first, AssetType.PROMPT, "read-shared").body()).isEqualTo("본문");
 		assertThat(reader.get(second, AssetType.PROMPT, "read-shared").body()).isEqualTo("본문");
 	}
+
+	@Test
+	@DisplayName("자산 id로 접근 권한이 있는 최신 버전을 읽는다")
+	void readsByIdWithAccess() {
+		UUID agentId = UUID.randomUUID();
+		UUID assetId = register("read-by-id", "v1");
+		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.grantAccess(agentId, assetId);
+
+		AssetContent content = reader.getById(agentId, assetId);
+
+		assertThat(content).isEqualTo(new AssetContent(AssetType.PROMPT, "read-by-id", 2, "v2"));
+	}
+
+	@Test
+	@DisplayName("자산 id 조회도 접근 권한이 없거나 없는 id면 같은 예외가 난다")
+	void getByIdDeniesWithoutAccess() {
+		UUID assetId = register("read-by-id-denied", "본문");
+		administration.grantAccess(UUID.randomUUID(), assetId);
+
+		assertThatThrownBy(() -> reader.getById(UUID.randomUUID(), assetId)).isInstanceOf(AssetNotFoundException.class);
+		assertThatThrownBy(() -> reader.getById(UUID.randomUUID(), UUID.randomUUID()))
+			.isInstanceOf(AssetNotFoundException.class);
+	}
+
+	@Test
+	@DisplayName("자산 id 조회에 null을 주면 거부한다")
+	void getByIdRejectsNull() {
+		assertThatThrownBy(() -> reader.getById(null, UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> reader.getById(UUID.randomUUID(), null)).isInstanceOf(IllegalArgumentException.class);
+	}
 }
