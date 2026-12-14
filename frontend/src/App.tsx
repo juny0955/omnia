@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
+import { PageHeader } from './components/PageHeader.tsx'
+import { AppLayout } from './layout/AppLayout.tsx'
+import { PAGES } from './layout/pages.ts'
 
 function App() {
   const [session, setSession] = useState(loadSession)
@@ -21,20 +26,25 @@ function App() {
     return () => clearTimeout(timer)
   }, [session])
 
+  useEffect(() => {
+    const expire = () => setSession(null)
+    window.addEventListener(UNAUTHORIZED, expire)
+    return () => window.removeEventListener(UNAUTHORIZED, expire)
+  }, [])
+
   if (!session) return <LoginPage onLogin={signIn} />
 
   return (
-    <main className="centered">
-      <div className="panel">
-        <header>
-          <h1>Omnia</h1>
-          <p>로그인했습니다.</p>
-        </header>
-        <button className="button button-secondary" onClick={signOut}>
-          로그아웃
-        </button>
-      </div>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppLayout onLogout={signOut} />}>
+          {PAGES.map((page) => (
+            <Route key={page.path} path={page.path} element={<PageHeader title={page.title} />} />
+          ))}
+          <Route path="*" element={<Navigate to={PAGES[0].path} replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
 
