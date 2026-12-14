@@ -38,7 +38,7 @@ class CuratorAgentTests {
 	AssetReader assets = mock(AssetReader.class);
 	RunRecorder recorder = mock(RunRecorder.class);
 	ChatClient chatClient = mock(ChatClient.class);
-	CuratorAgent agent = new CuratorAgent(processor, assets);
+	CuratorAgent agent = new CuratorAgent(processor, assets, CuratorProperties.defaults());
 	UUID agentId = UUID.randomUUID();
 	UUID promptId = UUID.randomUUID();
 	UUID runId = UUID.randomUUID();
@@ -127,5 +127,17 @@ class CuratorAgentTests {
 		assertThatThrownBy(() -> agent.execute(execution(10))).isInstanceOf(AssetNotFoundException.class);
 
 		verify(processor, never()).processNext(any());
+	}
+
+	@Test
+	@DisplayName("연속 실패 한도는 설정으로 바꿀 수 있다")
+	void consecutiveFailureLimitIsConfigurable() {
+		CuratorAgent strict = new CuratorAgent(processor, assets, new CuratorProperties(2, null, null));
+		when(processor.processNext(any())).thenReturn(Optional.of(record(ItemOutcome.FAILED)));
+
+		assertThatThrownBy(() -> strict.execute(execution(10))).isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("연속 2건");
+
+		verify(processor, times(2)).processNext(any());
 	}
 }

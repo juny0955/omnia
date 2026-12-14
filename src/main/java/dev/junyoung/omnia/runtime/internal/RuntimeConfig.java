@@ -3,28 +3,31 @@ package dev.junyoung.omnia.runtime.internal;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import dev.junyoung.omnia.runtime.internal.curator.CuratorProperties;
 import dev.junyoung.omnia.runtime.internal.curator.DecisionValidator;
 import dev.junyoung.omnia.runtime.internal.curator.ToolLimits;
 
 /** runtime 모듈의 스케줄링 활성화와 큐레이터·스케줄러가 쓰는 설정 빈. */
 @Configuration
 @EnableScheduling
+@EnableConfigurationProperties(CuratorProperties.class)
 class RuntimeConfig {
 
-	/** 읽기 도구의 호출·결과 크기 상한. */
+	/** 읽기 도구의 호출·결과 크기 상한. omnia.runtime.curator.tools.* 값에서 만든다. */
 	@Bean
-	ToolLimits toolLimits() {
-		return ToolLimits.defaults();
+	ToolLimits toolLimits(CuratorProperties properties) {
+		return properties.toolLimits();
 	}
 
-	/** 큐레이션 결정 검증기. */
+	/** 큐레이션 결정 검증기. omnia.runtime.curator.max-changes 값에서 만든다. */
 	@Bean
-	DecisionValidator decisionValidator() {
-		return DecisionValidator.withDefaults();
+	DecisionValidator decisionValidator(CuratorProperties properties) {
+		return properties.decisionValidator();
 	}
 
 	/** 스케줄이 도래한 실행을 각자 가상 스레드에서 돌린다. */

@@ -17,16 +17,10 @@ import dev.junyoung.omnia.curation.UpdateChange;
  */
 public class DecisionValidator {
 
-	public static final int DEFAULT_MAX_CHANGES = 20;
-
 	private final int maxChanges;
 
 	public DecisionValidator(int maxChanges) {
 		this.maxChanges = maxChanges;
-	}
-
-	public static DecisionValidator withDefaults() {
-		return new DecisionValidator(DEFAULT_MAX_CHANGES);
 	}
 
 	public ValidDecision validate(CurationDecision decision, Set<UUID> readDocuments, Set<UUID> truncatedDocuments) {

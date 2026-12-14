@@ -25,10 +25,10 @@ import lombok.RequiredArgsConstructor;
 class CuratorAgent implements InternalAgent {
 
 	static final String KIND = "CURATOR";
-	static final int MAX_CONSECUTIVE_FAILURES = 3;
 
 	private final InboxItemProcessor processor;
 	private final AssetReader assets;
+	private final CuratorProperties properties;
 
 	@Override
 	public String kind() {
@@ -54,8 +54,8 @@ class CuratorAgent implements InternalAgent {
 				return;
 			execution.recordItem(record.get());
 			consecutiveFailures = record.get().outcome() == ItemOutcome.FAILED ? consecutiveFailures + 1 : 0;
-			if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES)
-				throw new IllegalStateException("항목 처리가 연속 " + MAX_CONSECUTIVE_FAILURES + "건 실패해 중단했다");
+			if (consecutiveFailures >= properties.maxConsecutiveFailures())
+				throw new IllegalStateException("항목 처리가 연속 " + consecutiveFailures + "건 실패해 중단했다");
 		}
 	}
 }

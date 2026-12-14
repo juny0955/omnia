@@ -73,12 +73,13 @@ class InboxItemProcessorTests {
 	FakeChatModel model = new FakeChatModel();
 	UUID agentId = UUID.randomUUID();
 	ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "원문 내용", Map.of(), 1);
+	CuratorProperties props = CuratorProperties.defaults();
 	ExecutorService itemExecutor = Executors.newVirtualThreadPerTaskExecutor();
 	InboxItemProcessor processor;
 
 	@BeforeEach
 	void setUp() {
-		processor = new InboxItemProcessor(curation, knowledge, ToolLimits.defaults(), DecisionValidator.withDefaults(), itemExecutor);
+		processor = new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor);
 		when(curation.claim()).thenReturn(Optional.of(item));
 	}
 
