@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 
 export function TextField({ label, ...input }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
@@ -14,6 +14,15 @@ export function TextAreaField({ label, ...textarea }: TextareaHTMLAttributes<HTM
     <label className="field">
       {label}
       <textarea className="input mono" rows={12} {...textarea} />
+    </label>
+  )
+}
+
+export function SelectField({ label, ...select }: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <label className="field">
+      {label}
+      <select className="input" {...select} />
     </label>
   )
 }
