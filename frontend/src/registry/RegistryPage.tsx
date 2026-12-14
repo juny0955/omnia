@@ -2,12 +2,13 @@ import { History, Plus, Upload, Users } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
-import { TextAreaField, TextField } from '../components/fields.tsx'
+import { TextField } from '../components/fields.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { AccessDialog } from './AccessDialog.tsx'
+import { BodyEditor } from './BodyEditor.tsx'
 import { PublishDialog } from './PublishDialog.tsx'
-import { BODY_MAX, formBody, type Prompt } from './types.ts'
+import { formBody, type Prompt } from './types.ts'
 import { VersionsDialog } from './VersionsDialog.tsx'
 
 const PATH = '/api/admin/prompts'
@@ -108,7 +109,7 @@ export function RegistryPage() {
             required
           />
           <TextField label="설명" name="description" maxLength={500} />
-          <TextAreaField label="본문" name="body" maxLength={BODY_MAX} required />
+          <BodyEditor />
         </FormDialog>
       )}
       {editing?.type === 'publish' && (
