@@ -274,4 +274,29 @@ class JevAdapterTests {
 		assertThatThrownBy(() -> new JevProperties("k", null, null, Duration.ZERO))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
+
+	@Test
+	@DisplayName("Boolean 질문의 참과 거짓 기준을 criteria로 보낸다")
+	void sendsBooleanCriteria() {
+		responseBody = answer("{\"type\":\"noul\",\"noul\":0.9}");
+
+		adapter().evaluate(new BooleanQuestion("가치가 있는가?", "다시 쓸 정보", "잡담"), "본문");
+
+		JsonNode criteria = sent().get("questions").get("q").get("criteria");
+		assertThat(criteria.get("true").asString()).isEqualTo("다시 쓸 정보");
+		assertThat(criteria.get("false").asString()).isEqualTo("잡담");
+	}
+
+	@Test
+	@DisplayName("기준이 하나뿐이면 있는 것만 보내고 없으면 criteria를 보내지 않는다")
+	void omitsMissingCriteria() {
+		responseBody = answer("{\"type\":\"noul\",\"noul\":0.9}");
+
+		adapter().evaluate(new BooleanQuestion("질문", "참 기준", null), "본문");
+		JsonNode criteria = sent().get("questions").get("q").get("criteria");
+		assertThat(criteria.propertyNames()).containsExactly("true");
+
+		adapter().evaluate(new BooleanQuestion("질문"), "본문");
+		assertThat(sent().get("questions").get("q").has("criteria")).isFalse();
+	}
 }

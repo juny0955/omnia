@@ -60,4 +60,20 @@ class DecisionTypesTests {
 		assertThat(question.choices().keySet()).containsExactly("z", "a", "m");
 		assertThatThrownBy(() -> question.choices().put("q", "추가")).isInstanceOf(UnsupportedOperationException.class);
 	}
+
+	@Test
+	@DisplayName("Boolean 질문의 참과 거짓 기준은 생략할 수 있지만 주면 비어 있으면 안 된다")
+	void booleanCriteria() {
+		BooleanQuestion plain = new BooleanQuestion("질문");
+		assertThat(plain.trueCriteria()).isNull();
+		assertThat(plain.falseCriteria()).isNull();
+
+		BooleanQuestion full = new BooleanQuestion("질문", "참 기준", "거짓 기준");
+		assertThat(full.trueCriteria()).isEqualTo("참 기준");
+		assertThat(full.falseCriteria()).isEqualTo("거짓 기준");
+		assertThat(new BooleanQuestion("질문", "참 기준", null).falseCriteria()).isNull();
+
+		assertThatThrownBy(() -> new BooleanQuestion("질문", " ", null)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> new BooleanQuestion("질문", null, "")).isInstanceOf(IllegalArgumentException.class);
+	}
 }

@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
+import dev.junyoung.omnia.runtime.internal.curator.CuratorDecisionProperties;
 import dev.junyoung.omnia.runtime.internal.curator.CuratorProperties;
 import dev.junyoung.omnia.runtime.internal.curator.DecisionValidator;
 import dev.junyoung.omnia.runtime.internal.curator.ToolLimits;
@@ -15,7 +16,7 @@ import dev.junyoung.omnia.runtime.internal.curator.ToolLimits;
 /** runtime 모듈의 스케줄링 활성화와 큐레이터·스케줄러가 쓰는 설정 빈. */
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties(CuratorProperties.class)
+@EnableConfigurationProperties({CuratorProperties.class, CuratorDecisionProperties.class})
 class RuntimeConfig {
 
 	/** 읽기 도구의 호출·결과 크기 상한. omnia.runtime.curator.tools.* 값에서 만든다. */
