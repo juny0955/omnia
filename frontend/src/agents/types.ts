@@ -9,7 +9,14 @@ export type Agent = {
 
 export type IssuedToken = { credentialId: string; token: string; expiresAt: string | null }
 
-export const PERMISSIONS = ['ingestion:submit', 'knowledge:read', 'curation:process', 'decision:evaluate']
+export const PERMISSIONS = [
+  'ingestion:submit',
+  'knowledge:read',
+  'curation:process',
+  'decision:evaluate',
+  'project:read',
+  'project:task:write',
+]
 
 export type TokenSummary = {
   credentialId: string
