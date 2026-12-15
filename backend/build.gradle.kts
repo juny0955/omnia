@@ -63,7 +63,7 @@ tasks.withType<Test> {
 
 // 대시보드는 npm run build를 먼저 해야 jar에 담긴다.
 tasks.processResources {
-    from("frontend/dist") {
+    from("../frontend/dist") {
         into("static")
     }
 }

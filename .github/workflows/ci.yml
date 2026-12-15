@@ -34,4 +34,5 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Build and Test
+        working-directory: backend
         run: ./gradlew build

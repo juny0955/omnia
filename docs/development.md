@@ -12,14 +12,16 @@
 ## 빌드와 테스트
 
 ```bash
+cd backend
 ./gradlew build
 ```
 
 테스트는 Testcontainers로 PostgreSQL을 실행하므로 Docker가 켜져 있어야 합니다.
 
-jOOQ 생성 코드는 `src/main/generated`에 커밋합니다. 스키마 변경 후에만 다음 명령을 실행합니다.
+jOOQ 생성 코드는 `backend/src/main/generated`에 커밋합니다. 스키마 변경 후에만 다음 명령을 실행합니다.
 
 ```bash
+cd backend
 ./gradlew jooqCodegen
 ```
 
