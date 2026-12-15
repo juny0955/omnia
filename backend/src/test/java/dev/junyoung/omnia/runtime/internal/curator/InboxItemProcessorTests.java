@@ -43,6 +43,7 @@ import dev.junyoung.omnia.curation.CurationChange;
 import dev.junyoung.omnia.curation.InboxCuration;
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.Decisions;
+import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
@@ -88,7 +89,7 @@ class InboxItemProcessorTests {
 		processor = new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor,
 			decisions, CuratorDecisionProperties.defaults());
 		when(curation.claim()).thenReturn(Optional.of(item));
-		doReturn(new BooleanDecision(0.9)).when(decisions).decide(any(), anyString(), any());
+		doReturn(new BooleanDecision(0.9)).when(decisions).decide(any(), anyString(), any(), any());
 	}
 
 	@AfterEach
@@ -267,7 +268,7 @@ class InboxItemProcessorTests {
 	}
 
 	private void score(double probability) {
-		doReturn(new BooleanDecision(probability)).when(decisions).decide(any(), anyString(), any());
+		doReturn(new BooleanDecision(probability)).when(decisions).decide(any(), anyString(), any(), any());
 	}
 
 	@Test
@@ -318,7 +319,7 @@ class InboxItemProcessorTests {
 	@DisplayName("판단을 얻지 못하면 LLM이 처리한다")
 	void decisionUnavailableFallsBackToLlm() {
 		doThrow(new DecisionUnavailableException("Jev 호출에 실패했다", null)).when(decisions)
-			.decide(any(), anyString(), any());
+			.decide(any(), anyString(), any(), any());
 		model.answer = prompt -> COMPLETE_JSON;
 
 		ItemRecord record = run();
@@ -339,7 +340,7 @@ class InboxItemProcessorTests {
 		ItemRecord record = run();
 
 		assertThat(record.result()).isEqualTo("COMPLETED");
-		verify(decisions, never()).decide(any(), anyString(), any());
+		verify(decisions, never()).decide(any(), anyString(), any(), any());
 	}
 
 	@Test
@@ -355,14 +356,15 @@ class InboxItemProcessorTests {
 	}
 
 	@Test
-	@DisplayName("판단에는 보존 가치 정책으로 제목과 본문과 에이전트를 넘긴다")
+	@DisplayName("판단에는 보존 가치 정책으로 제목과 본문과 에이전트와 inbox 항목을 넘긴다")
 	void passesPolicyAndInput() {
 		model.answer = prompt -> COMPLETE_JSON;
 
 		run();
 
 		var state = org.mockito.ArgumentCaptor.forClass(String.class);
-		verify(decisions).decide(eq(InboxPolicies.RETENTION_VALUE), state.capture(), eq(agentId));
+		verify(decisions).decide(eq(InboxPolicies.RETENTION_VALUE), state.capture(), eq(agentId),
+			eq(new Subject("inbox", item.id())));
 		assertThat(state.getValue()).isEqualTo("제목\n\n원문 내용");
 	}
 
@@ -376,7 +378,7 @@ class InboxItemProcessorTests {
 		run();
 
 		var state = org.mockito.ArgumentCaptor.forClass(String.class);
-		verify(decisions).decide(any(), state.capture(), any());
+		verify(decisions).decide(any(), state.capture(), any(), any());
 		assertThat(state.getValue()).hasSize(10_000);
 	}
 

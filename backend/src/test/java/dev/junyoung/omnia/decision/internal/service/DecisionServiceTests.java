@@ -24,6 +24,7 @@ import dev.junyoung.omnia.decision.ChoiceDecision;
 import dev.junyoung.omnia.decision.ChoiceQuestion;
 import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import dev.junyoung.omnia.decision.Policy;
+import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.decision.ScoreDecision;
 import dev.junyoung.omnia.decision.ScoreQuestion;
 import dev.junyoung.omnia.decision.internal.jev.JevAdapter;
@@ -44,6 +45,34 @@ class DecisionServiceTests {
 		ArgumentCaptor<HistoryEntry> captor = ArgumentCaptor.forClass(HistoryEntry.class);
 		verify(recorder).record(captor.capture());
 		return captor.getValue();
+	}
+
+	@Test
+	@DisplayName("판단 대상을 넘기면 성공과 실패 이력에 함께 남긴다")
+	void recordsSubject() {
+		BooleanQuestion question = new BooleanQuestion("가치가 있는가?");
+		Subject subject = new Subject("inbox", UUID.randomUUID());
+		when(jev.evaluate(question, "본문")).thenReturn(new JevResult<>(new BooleanDecision(0.5), "m", 1, 1));
+		when(jev.evaluate(question, "실패")).thenThrow(new DecisionUnavailableException("실패", null));
+
+		service.decide(new Policy<>("p", question), "본문", agentId, subject);
+		assertThatThrownBy(() -> service.decide(new Policy<>("p", question), "실패", agentId, subject))
+			.isInstanceOf(DecisionUnavailableException.class);
+
+		ArgumentCaptor<HistoryEntry> captor = ArgumentCaptor.forClass(HistoryEntry.class);
+		verify(recorder, org.mockito.Mockito.times(2)).record(captor.capture());
+		assertThat(captor.getAllValues()).extracting(HistoryEntry::subject).containsOnly(subject);
+	}
+
+	@Test
+	@DisplayName("판단 대상 없이 부르면 이력에도 대상이 없다")
+	void recordsNoSubject() {
+		BooleanQuestion question = new BooleanQuestion("가치가 있는가?");
+		when(jev.evaluate(question, "본문")).thenReturn(new JevResult<>(new BooleanDecision(0.5), "m", 1, 1));
+
+		service.decide(new Policy<>("p", question), "본문", agentId);
+
+		assertThat(recorded().subject()).isNull();
 	}
 
 	@Test

@@ -176,6 +176,34 @@ public class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
         return (OffsetDateTime) get(10);
     }
 
+    /**
+     * Setter for <code>decision.history.subject_type</code>.
+     */
+    public void setSubjectType(String value) {
+        set(11, value);
+    }
+
+    /**
+     * Getter for <code>decision.history.subject_type</code>.
+     */
+    public String getSubjectType() {
+        return (String) get(11);
+    }
+
+    /**
+     * Setter for <code>decision.history.subject_id</code>.
+     */
+    public void setSubjectId(UUID value) {
+        set(12, value);
+    }
+
+    /**
+     * Getter for <code>decision.history.subject_id</code>.
+     */
+    public UUID getSubjectId() {
+        return (UUID) get(12);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -199,7 +227,7 @@ public class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
     /**
      * Create a detached, initialised HistoryRecord
      */
-    public HistoryRecord(UUID id, String purpose, UUID agentId, String model, String status, JSONB answer, String errorMessage, Integer inputTokens, Integer outputTokens, Integer durationMs, OffsetDateTime createdAt) {
+    public HistoryRecord(UUID id, String purpose, UUID agentId, String model, String status, JSONB answer, String errorMessage, Integer inputTokens, Integer outputTokens, Integer durationMs, OffsetDateTime createdAt, String subjectType, UUID subjectId) {
         super(History.HISTORY);
 
         setId(id);
@@ -213,6 +241,8 @@ public class HistoryRecord extends UpdatableRecordImpl<HistoryRecord> {
         setOutputTokens(outputTokens);
         setDurationMs(durationMs);
         setCreatedAt(createdAt);
+        setSubjectType(subjectType);
+        setSubjectId(subjectId);
         resetTouchedOnNotNull();
     }
 }

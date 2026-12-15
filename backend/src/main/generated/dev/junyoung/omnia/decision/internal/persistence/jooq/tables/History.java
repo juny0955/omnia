@@ -113,6 +113,16 @@ public class History extends TableImpl<HistoryRecord> {
      */
     public final TableField<HistoryRecord, OffsetDateTime> CREATED_AT = createField(DSL.name("created_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>decision.history.subject_type</code>.
+     */
+    public final TableField<HistoryRecord, String> SUBJECT_TYPE = createField(DSL.name("subject_type"), SQLDataType.VARCHAR(50), this, "");
+
+    /**
+     * The column <code>decision.history.subject_id</code>.
+     */
+    public final TableField<HistoryRecord, UUID> SUBJECT_ID = createField(DSL.name("subject_id"), SQLDataType.UUID, this, "");
+
     private History(Name alias, Table<HistoryRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -149,7 +159,7 @@ public class History extends TableImpl<HistoryRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.IDX_HISTORY_AGENT_CREATED, Indexes.IDX_HISTORY_CREATED, Indexes.IDX_HISTORY_PURPOSE_CREATED);
+        return Arrays.asList(Indexes.IDX_HISTORY_AGENT_CREATED, Indexes.IDX_HISTORY_CREATED, Indexes.IDX_HISTORY_PURPOSE_CREATED, Indexes.IDX_HISTORY_SUBJECT);
     }
 
     @Override
@@ -162,11 +172,13 @@ public class History extends TableImpl<HistoryRecord> {
         return Arrays.asList(
             Internal.createCheck(this, DSL.name("history_check"), "((((status)::text = 'SUCCEEDED'::text) = (answer IS NOT NULL)))", true),
             Internal.createCheck(this, DSL.name("history_check1"), "((((status)::text = 'FAILED'::text) = (error_message IS NOT NULL)))", true),
+            Internal.createCheck(this, DSL.name("history_check2"), "(((subject_type IS NULL) = (subject_id IS NULL)))", true),
             Internal.createCheck(this, DSL.name("history_duration_ms_check"), "((duration_ms >= 0))", true),
             Internal.createCheck(this, DSL.name("history_input_tokens_check"), "(((input_tokens IS NULL) OR (input_tokens >= 0)))", true),
             Internal.createCheck(this, DSL.name("history_output_tokens_check"), "(((output_tokens IS NULL) OR (output_tokens >= 0)))", true),
             Internal.createCheck(this, DSL.name("history_purpose_check"), "((btrim((purpose)::text) <> ''::text))", true),
-            Internal.createCheck(this, DSL.name("history_status_check"), "(((status)::text = ANY ((ARRAY['SUCCEEDED'::character varying, 'FAILED'::character varying])::text[])))", true)
+            Internal.createCheck(this, DSL.name("history_status_check"), "(((status)::text = ANY ((ARRAY['SUCCEEDED'::character varying, 'FAILED'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("history_subject_type_check"), "(((subject_type IS NULL) OR (btrim((subject_type)::text) <> ''::text)))", true)
         );
     }
 

@@ -13,6 +13,7 @@ import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import dev.junyoung.omnia.decision.Decisions;
 import dev.junyoung.omnia.decision.Policy;
 import dev.junyoung.omnia.decision.ScoreDecision;
+import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.decision.internal.jev.JevAdapter;
 import dev.junyoung.omnia.decision.internal.jev.JevResult;
 import dev.junyoung.omnia.decision.internal.model.DecisionStatus;
@@ -29,7 +30,7 @@ public class DecisionService implements Decisions {
 	private final HistoryRecorder history;
 
 	@Override
-	public <D extends Decision> D decide(Policy<D> policy, String state, UUID agentId) {
+	public <D extends Decision> D decide(Policy<D> policy, String state, UUID agentId, Subject subject) {
 		if (policy == null) {
 			throw new IllegalArgumentException("policy must not be null");
 		}
@@ -42,11 +43,12 @@ public class DecisionService implements Decisions {
 			result = jev.evaluate(policy.question(), state);
 		} catch (RuntimeException e) {
 			history.record(new HistoryEntry(policy.id(), agentId, null, DecisionStatus.FAILED, null, describe(e),
-				null, null, millisSince(started)));
+				null, null, millisSince(started), subject));
 			throw e;
 		}
 		history.record(new HistoryEntry(policy.id(), agentId, result.model(), DecisionStatus.SUCCEEDED,
-			answer(result.decision()), null, result.inputTokens(), result.outputTokens(), millisSince(started)));
+			answer(result.decision()), null, result.inputTokens(), result.outputTokens(), millisSince(started),
+			subject));
 		return result.decision();
 	}
 

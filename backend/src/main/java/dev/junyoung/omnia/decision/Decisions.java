@@ -11,5 +11,10 @@ public interface Decisions {
 	 * @param agentId 에이전트 없이 호출하면 null
 	 * @throws DecisionUnavailableException 판단을 얻지 못했을 때
 	 */
-	<D extends Decision> D decide(Policy<D> policy, String state, UUID agentId);
+	default <D extends Decision> D decide(Policy<D> policy, String state, UUID agentId) {
+		return decide(policy, state, agentId, null);
+	}
+
+	/** @param subject 이력을 연결할 대상. 없으면 null */
+	<D extends Decision> D decide(Policy<D> policy, String state, UUID agentId, Subject subject);
 }

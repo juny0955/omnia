@@ -17,6 +17,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.decision.internal.model.DecisionStatus;
 import dev.junyoung.omnia.decision.internal.model.HistoryEntry;
 
@@ -54,7 +55,7 @@ class DecisionHistoryRepositoryTests {
 
 	private HistoryEntry success() {
 		return new HistoryEntry(purpose, UUID.randomUUID(), "jev-1.14.0", DecisionStatus.SUCCEEDED,
-			Map.of("type", "boolean", "probability", 0.63), null, 120, 12, 250);
+			Map.of("type", "boolean", "probability", 0.63), null, 120, 12, 250, null);
 	}
 
 	@Test
@@ -80,7 +81,7 @@ class DecisionHistoryRepositoryTests {
 	@DisplayName("실패한 판단은 에이전트와 모델 없이도 저장한다")
 	void storesFailure() {
 		repository.insert(new HistoryEntry(purpose, null, null, DecisionStatus.FAILED, null, "Jev 호출에 실패했다",
-			null, null, 30));
+			null, null, 30, null));
 
 		Map<String, Object> row = single();
 		assertThat(row.get("agent_id")).isNull();
@@ -91,14 +92,30 @@ class DecisionHistoryRepositoryTests {
 	}
 
 	@Test
+	@DisplayName("판단 대상이 있으면 종류와 id를 저장하고 없으면 비운다")
+	void storesSubject() {
+		UUID id = UUID.randomUUID();
+		repository.insert(new HistoryEntry(purpose, null, "m", DecisionStatus.SUCCEEDED, Map.of("type", "boolean"),
+			null, 1, 1, 10, new Subject("inbox", id)));
+		repository.insert(success());
+
+		var rows = jdbc.sql("SELECT subject_type, subject_id FROM decision.history WHERE purpose = ? "
+			+ "ORDER BY subject_type NULLS LAST").param(purpose).query().listOfRows();
+		assertThat(rows.get(0).get("subject_type")).isEqualTo("inbox");
+		assertThat(rows.get(0).get("subject_id")).isEqualTo(id);
+		assertThat(rows.get(1).get("subject_type")).isNull();
+		assertThat(rows.get(1).get("subject_id")).isNull();
+	}
+
+	@Test
 	@DisplayName("성공인데 답이 없거나 실패인데 사유가 없으면 DB가 거부한다")
 	void rejectsInconsistentRows() {
 		assertThatThrownBy(() -> repository.insert(new HistoryEntry(purpose, null, "m", DecisionStatus.SUCCEEDED, null,
-			null, 1, 1, 10))).isInstanceOf(DataAccessException.class);
+			null, 1, 1, 10, null))).isInstanceOf(DataAccessException.class);
 		assertThatThrownBy(() -> repository.insert(new HistoryEntry(purpose, null, null, DecisionStatus.FAILED, null,
-			null, null, null, 10))).isInstanceOf(DataAccessException.class);
+			null, null, null, 10, null))).isInstanceOf(DataAccessException.class);
 		assertThatThrownBy(() -> repository.insert(new HistoryEntry(" ", null, "m", DecisionStatus.SUCCEEDED,
-			Map.of("type", "boolean"), null, 1, 1, 10))).isInstanceOf(DataAccessException.class);
+			Map.of("type", "boolean"), null, 1, 1, 10, null))).isInstanceOf(DataAccessException.class);
 
 		assertThat(count()).isZero();
 	}

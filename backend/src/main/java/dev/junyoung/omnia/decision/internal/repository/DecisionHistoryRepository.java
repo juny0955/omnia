@@ -33,6 +33,8 @@ public class DecisionHistoryRepository {
 			.set(HISTORY.INPUT_TOKENS, entry.inputTokens())
 			.set(HISTORY.OUTPUT_TOKENS, entry.outputTokens())
 			.set(HISTORY.DURATION_MS, entry.durationMs())
+			.set(HISTORY.SUBJECT_TYPE, entry.subject() == null ? null : entry.subject().type())
+			.set(HISTORY.SUBJECT_ID, entry.subject() == null ? null : entry.subject().id())
 			.execute();
 	}
 }

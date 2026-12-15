@@ -25,4 +25,5 @@ public class Indexes {
     public static final Index IDX_HISTORY_AGENT_CREATED = Internal.createIndex(DSL.name("idx_history_agent_created"), History.HISTORY, new OrderField[] { History.HISTORY.AGENT_ID, History.HISTORY.CREATED_AT.desc() }, false);
     public static final Index IDX_HISTORY_CREATED = Internal.createIndex(DSL.name("idx_history_created"), History.HISTORY, new OrderField[] { History.HISTORY.CREATED_AT.desc() }, false);
     public static final Index IDX_HISTORY_PURPOSE_CREATED = Internal.createIndex(DSL.name("idx_history_purpose_created"), History.HISTORY, new OrderField[] { History.HISTORY.PURPOSE, History.HISTORY.CREATED_AT.desc() }, false);
+    public static final Index IDX_HISTORY_SUBJECT = Internal.createIndex(DSL.name("idx_history_subject"), History.HISTORY, new OrderField[] { History.HISTORY.SUBJECT_TYPE, History.HISTORY.SUBJECT_ID }, false);
 }
