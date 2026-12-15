@@ -22,3 +22,6 @@ omnia:
     password-hash: ${OMNIA_ADMIN_PASSWORD_HASH}
   llm:
     master-key: ${OMNIA_LLM_MASTER_KEY:}
+  decision:
+    jev:
+      api-key: ${OMNIA_JEV_API_KEY:}

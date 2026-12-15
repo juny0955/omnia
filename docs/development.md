@@ -6,6 +6,7 @@
 |---|---|---|
 | `OMNIA_ADMIN_PASSWORD_HASH` | 관리자 비밀번호의 bcrypt 해시 | 필수 |
 | `OMNIA_LLM_MASTER_KEY` | LLM API 키 암호화 키 (`openssl rand -base64 32`) | LLM 프로바이더 사용 시 필수 |
+| `OMNIA_JEV_API_KEY` | 판단(Jev) API 키 | 판단 기능 사용 시 필수 |
 | `DB_URL` | JDBC URL | `jdbc:postgresql://127.0.0.1:5433/omnia` |
 | `DB_USER` / `DB_PASSWORD` | DB 계정 | `omnia` / `omnia` |
 
