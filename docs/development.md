@@ -1,0 +1,36 @@
+# 개발
+
+## 환경 변수
+
+| 이름 | 설명 | 기본값 |
+|---|---|---|
+| `OMNIA_ADMIN_PASSWORD_HASH` | 관리자 비밀번호의 bcrypt 해시 | 필수 |
+| `OMNIA_LLM_MASTER_KEY` | LLM API 키 암호화 키 (`openssl rand -base64 32`) | LLM 프로바이더 사용 시 필수 |
+| `DB_URL` | JDBC URL | `jdbc:postgresql://127.0.0.1:5433/omnia` |
+| `DB_USER` / `DB_PASSWORD` | DB 계정 | `omnia` / `omnia` |
+
+## 빌드와 테스트
+
+```bash
+./gradlew build
+```
+
+테스트는 Testcontainers로 PostgreSQL을 실행하므로 Docker가 켜져 있어야 합니다.
+
+jOOQ 생성 코드는 `src/main/generated`에 커밋합니다. 스키마 변경 후에만 다음 명령을 실행합니다.
+
+```bash
+./gradlew jooqCodegen
+```
+
+이 명령은 `DB_URL`에 지정된 데이터베이스에 마이그레이션을 적용합니다.
+
+## 대시보드 개발
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+`http://localhost:5173`에서 열리며 `/api` 요청은 8080 포트의 앱으로 전달됩니다. 새 화면 경로를 추가하면 `SecurityConfig`의 `DASHBOARD_PATHS`에도 추가합니다.
