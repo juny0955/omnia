@@ -70,6 +70,7 @@ htpasswd -nBC 10 "" | tr -d ':\n'; echo
 export OMNIA_ADMIN_PASSWORD_HASH='<해시>'
 export OMNIA_LLM_MASTER_KEY="$(openssl rand -base64 32)"
 
+cd backend
 ./gradlew bootRun
 ```
 
