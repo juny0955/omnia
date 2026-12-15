@@ -74,8 +74,9 @@ class AgentRunnerTests {
 		}
 
 		@Override
-		public void execute(AgentExecution execution) throws Exception {
+		public boolean execute(AgentExecution execution) throws Exception {
 			behavior.run(execution);
+			return true;
 		}
 	}
 

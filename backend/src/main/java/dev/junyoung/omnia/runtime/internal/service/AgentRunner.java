@@ -57,8 +57,10 @@ public class AgentRunner {
 		try {
 			var chatClient = llmModels.chatClient(profile.llmModelId());
 			recorder.recordModel(runId, llmModels.modelIdentifier(profile.llmModelId()));
-			implementation.execute(new AgentExecution(runId, profile, chatClient, recorder));
-			return finish(runId, RunStatus.SUCCEEDED, null);
+			boolean processed = implementation.execute(new AgentExecution(runId, profile, chatClient, recorder));
+			return processed
+				? finish(runId, RunStatus.SUCCEEDED, null)
+				: finish(runId, RunStatus.SKIPPED, "처리할 항목이 없습니다");
 		} catch (Exception e) {
 			log.warn("에이전트 실행 실패: profile={}, run={}", profile.id(), runId, e);
 			return finish(runId, RunStatus.FAILED, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
