@@ -9,7 +9,8 @@ import lombok.Getter;
 public enum Permission {
 	INGESTION_SUBMIT("ingestion:submit"),
 	CURATION_PROCESS("curation:process"),
-	KNOWLEDGE_READ("knowledge:read");
+	KNOWLEDGE_READ("knowledge:read"),
+	DECISION_EVALUATE("decision:evaluate");
 
 	private final String value;
 

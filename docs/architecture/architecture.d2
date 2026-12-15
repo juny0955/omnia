@@ -1,0 +1,60 @@
+direction: right
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 32
+  }
+}
+
+classes: {
+  client: {style: {fill: "#F4F4F5"; stroke: "#A1A1AA"; border-radius: 8}}
+  entry: {style: {fill: "#EEF2FF"; stroke: "#6366F1"; border-radius: 8}}
+  core: {style: {fill: "#ECFDF5"; stroke: "#10B981"; border-radius: 8}}
+  judge: {style: {fill: "#FFF7ED"; stroke: "#F59E0B"; border-radius: 8}}
+  store: {style: {fill: "#F5F3FF"; stroke: "#8B5CF6"}}
+  ext: {style: {fill: "#FFFFFF"; stroke: "#A1A1AA"; stroke-dash: 4; border-radius: 8}}
+}
+
+**.style.font-size: 26
+(** -> **)[*].style.font-size: 22
+omnia.style.font-size: 30
+
+agents: 외부 AI 에이전트 {
+  grid-columns: 1
+  style: {fill: "#FAFAFA"; stroke: "#D4D4D8"; border-radius: 12}
+  claude: Claude {class: client}
+  codex: Codex {class: client}
+  chatgpt: ChatGPT {class: client}
+  hermes: Hermes {class: client}
+  more: ... {class: client; style.stroke-dash: 4}
+}
+user: 사용자 {class: client}
+
+omnia: Omnia {
+  style: {fill: "#FAFAFA"; stroke: "#D4D4D8"; border-radius: 12}
+
+  mcp: MCP 서버 {class: entry}
+  dashboard: 웹 대시보드 {class: entry}
+  inbox: Inbox {class: core}
+  curator: 큐레이터 {class: core}
+  knowledge: Knowledge {class: core}
+  decision: 판단 {class: judge}
+
+  mcp -> inbox: 제출
+  mcp -> knowledge: 검색
+  mcp -> decision: 판단 요청
+  inbox -> curator
+  curator -> knowledge: 정리
+  curator -> decision: 사전 판단
+}
+
+llm: LLM {class: ext}
+jev: Jev {class: ext}
+db: PostgreSQL {shape: cylinder; class: store}
+
+agents -> omnia.mcp: MCP
+user -> omnia.dashboard
+omnia.curator -> llm: 호출
+omnia.decision -> jev
+omnia -> db
