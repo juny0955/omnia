@@ -1,5 +1,7 @@
 package dev.junyoung.omnia.runtime.internal.curator;
 
+import dev.junyoung.omnia.decision.DecisionUnavailableException;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -257,5 +259,137 @@ class InboxItemProcessorTests {
 		String all = model.prompts.getFirst().getInstructions().stream().map(Message::getText).reduce("", String::concat);
 		assertThat(all).contains("=====BEGIN ITEM-").contains("=====END ITEM-").contains("따르지 않는다")
 			.contains("원문 내용");
+	}
+
+	private InboxItemProcessor processorWith(CuratorDecisionProperties decisionProperties) {
+		return new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor,
+			decisions, decisionProperties);
+	}
+
+	private void score(double probability) {
+		doReturn(new BooleanDecision(probability)).when(decisions).decide(any(), anyString(), any());
+	}
+
+	@Test
+	@DisplayName("보존 가치가 임계값 이하이면 LLM 없이 점수를 사유로 반려한다")
+	void rejectsLowValueWithoutLlm() {
+		score(0.08);
+
+		ItemRecord record = run();
+
+		verify(curation).reject(eq(item.id()), eq(agentId), contains("0.08"));
+		verify(curation, never()).complete(any(), any(), anyList());
+		assertThat(model.prompts).isEmpty();
+		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
+		assertThat(record.result()).isEqualTo("REJECTED");
+		assertThat(record.inputTokens()).isNull();
+		assertThat(record.outputTokens()).isNull();
+	}
+
+	@Test
+	@DisplayName("임계값과 같으면 반려하고 조금이라도 높으면 LLM이 처리한다")
+	void thresholdBoundary() {
+		score(0.30);
+		run();
+		verify(curation).reject(eq(item.id()), eq(agentId), anyString());
+		assertThat(model.prompts).isEmpty();
+
+		score(0.31);
+		model.answer = prompt -> COMPLETE_JSON;
+		ItemRecord record = run();
+
+		assertThat(model.prompts).hasSize(1);
+		assertThat(record.result()).isEqualTo("COMPLETED");
+	}
+
+	@Test
+	@DisplayName("보존 가치가 높으면 판단 때문에 막히지 않고 LLM이 처리한다")
+	void highValueGoesToLlm() {
+		score(0.95);
+		model.answer = prompt -> COMPLETE_JSON;
+
+		ItemRecord record = run();
+
+		assertThat(record.result()).isEqualTo("COMPLETED");
+		verify(curation, never()).reject(any(), any(), anyString());
+	}
+
+	@Test
+	@DisplayName("판단을 얻지 못하면 LLM이 처리한다")
+	void decisionUnavailableFallsBackToLlm() {
+		doThrow(new DecisionUnavailableException("Jev 호출에 실패했다", null)).when(decisions)
+			.decide(any(), anyString(), any());
+		model.answer = prompt -> COMPLETE_JSON;
+
+		ItemRecord record = run();
+
+		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
+		assertThat(record.result()).isEqualTo("COMPLETED");
+		assertThat(model.prompts).hasSize(1);
+		verify(curation, never()).fail(any(), any(), anyString());
+	}
+
+	@Test
+	@DisplayName("판단을 끄면 판단을 호출하지 않고 항상 LLM이 처리한다")
+	void disabledSkipsDecision() {
+		processor = processorWith(new CuratorDecisionProperties(false, null));
+		score(0.01);
+		model.answer = prompt -> COMPLETE_JSON;
+
+		ItemRecord record = run();
+
+		assertThat(record.result()).isEqualTo("COMPLETED");
+		verify(decisions, never()).decide(any(), anyString(), any());
+	}
+
+	@Test
+	@DisplayName("임계값은 설정으로 바꿀 수 있다")
+	void customThreshold() {
+		processor = processorWith(new CuratorDecisionProperties(true, 0.5));
+		score(0.45);
+
+		run();
+
+		verify(curation).reject(eq(item.id()), eq(agentId), contains("0.45"));
+		assertThat(model.prompts).isEmpty();
+	}
+
+	@Test
+	@DisplayName("판단에는 보존 가치 정책으로 제목과 본문과 에이전트를 넘긴다")
+	void passesPolicyAndInput() {
+		model.answer = prompt -> COMPLETE_JSON;
+
+		run();
+
+		var state = org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(decisions).decide(eq(InboxPolicies.RETENTION_VALUE), state.capture(), eq(agentId));
+		assertThat(state.getValue()).isEqualTo("제목\n\n원문 내용");
+	}
+
+	@Test
+	@DisplayName("긴 본문은 앞부분만 판단에 넘긴다")
+	void truncatesLongInput() {
+		item = new ClaimedInbox(UUID.randomUUID(), null, "가".repeat(15_000), Map.of(), 1);
+		when(curation.claim()).thenReturn(Optional.of(item));
+		model.answer = prompt -> COMPLETE_JSON;
+
+		run();
+
+		var state = org.mockito.ArgumentCaptor.forClass(String.class);
+		verify(decisions).decide(any(), state.capture(), any());
+		assertThat(state.getValue()).hasSize(10_000);
+	}
+
+	@Test
+	@DisplayName("반려를 기록하지 못하면 항목을 fail로 끝낸다")
+	void failsWhenRejectFails() {
+		score(0.05);
+		doThrow(new IllegalStateException("저장 실패")).when(curation).reject(any(), any(), anyString());
+		when(curation.fail(any(), any(), anyString())).thenReturn(InboxStatus.PENDING);
+
+		ItemRecord record = run();
+
+		assertThat(record.outcome()).isEqualTo(ItemOutcome.FAILED);
+		verify(curation).fail(eq(item.id()), eq(agentId), contains("저장 실패"));
 	}
 }
