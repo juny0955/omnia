@@ -16,6 +16,7 @@ import dev.junyoung.omnia.decision.BooleanQuestion;
 import dev.junyoung.omnia.decision.ChoiceDecision;
 import dev.junyoung.omnia.decision.ChoiceQuestion;
 import dev.junyoung.omnia.decision.Decision;
+import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import dev.junyoung.omnia.decision.Decisions;
 import dev.junyoung.omnia.decision.Policy;
 import dev.junyoung.omnia.decision.Question;
@@ -65,7 +66,7 @@ public class JudgeTools {
 		@McpToolParam(description = "예/아니오로 답할 수 있는 질문") String instructions,
 		@McpToolParam(description = "참으로 볼 기준", required = false) String trueCriteria,
 		@McpToolParam(description = "거짓으로 볼 기준", required = false) String falseCriteria) {
-		checkLength("state", state, properties.maxStateChars());
+		checkState(state);
 		checkLength("instructions", instructions, properties.maxTextChars());
 		checkLength("trueCriteria", trueCriteria, properties.maxTextChars());
 		checkLength("falseCriteria", falseCriteria, properties.maxTextChars());
@@ -98,7 +99,7 @@ public class JudgeTools {
 		@McpToolParam(description = "판단할 텍스트") String state,
 		@McpToolParam(description = "무엇을 고르는지 묻는 질문") String instructions,
 		@McpToolParam(description = "선택지 이름과 그 설명. 2개 이상") Map<String, String> choices) {
-		checkLength("state", state, properties.maxStateChars());
+		checkState(state);
 		checkLength("instructions", instructions, properties.maxTextChars());
 		if (choices != null) {
 			checkCount("choices", choices.size());
@@ -136,7 +137,7 @@ public class JudgeTools {
 		@McpToolParam(description = "판단할 텍스트") String state,
 		@McpToolParam(description = "무엇을 평가하는지 묻는 질문") String instructions,
 		@McpToolParam(description = "낮은 단계부터 순서대로 적은 단계 설명. 2개 이상") List<String> levels) {
-		checkLength("state", state, properties.maxStateChars());
+		checkState(state);
 		checkLength("instructions", instructions, properties.maxTextChars());
 		if (levels != null) {
 			checkCount("levels", levels.size());
@@ -146,13 +147,26 @@ public class JudgeTools {
 		return new ScoreJudgeResult(decision.score());
 	}
 
-	/** 입력 검사를 모두 통과한 요청만 호출량으로 센다. */
+	/**
+	 * 입력 검사를 모두 통과한 요청만 호출량으로 센다. 프레임워크가 도구 오류에 원인 예외의 메시지까지 붙이므로,
+	 * 응답 내용이 섞일 수 있는 원인은 떼고 우리가 만든 메시지만 에이전트에게 보낸다.
+	 */
 	private <D extends Decision> D decide(Question<D> question, String state) {
 		UUID agentId = CurrentAgent.get().agentId();
 		Duration wait = rateLimiter.acquire(agentId);
 		if (!wait.isZero())
 			throw new RateLimitExceededException(wait);
-		return decisions.decide(new Policy<>(POLICY_ID, question), state, agentId);
+		try {
+			return decisions.decide(new Policy<>(POLICY_ID, question), state, agentId);
+		} catch (DecisionUnavailableException e) {
+			throw new DecisionUnavailableException(e.getMessage(), null);
+		}
+	}
+
+	private void checkState(String state) {
+		if (state == null || state.isBlank())
+			throw new IllegalArgumentException("state가 비어 있다");
+		checkLength("state", state, properties.maxStateChars());
 	}
 
 	private static void checkLength(String name, String value, int max) {
