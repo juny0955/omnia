@@ -281,8 +281,7 @@ class InboxProcessingTests {
 	}
 
 	private void age(UUID id, int minutes) {
-		jdbc.sql("update ingestion.inbox set created_at = now() - make_interval(mins => :m), "
-				+ "expires_at = now() + interval '30 days' where id = :id")
+		jdbc.sql("update ingestion.inbox set created_at = now() - make_interval(mins => :m) where id = :id")
 			.param("m", minutes).param("id", id).update();
 	}
 

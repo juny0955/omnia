@@ -23,7 +23,6 @@ public class Indexes {
     // INDEX definitions
     // -------------------------------------------------------------------------
 
-    public static final Index IDX_INBOX_EXPIRES = Internal.createIndex(DSL.name("idx_inbox_expires"), Inbox.INBOX, new OrderField[] { Inbox.INBOX.EXPIRES_AT }, false);
     public static final Index IDX_INBOX_PENDING = Internal.createIndex(DSL.name("idx_inbox_pending"), Inbox.INBOX, new OrderField[] { Inbox.INBOX.CREATED_AT }, false);
     public static final Index IDX_RESULTS_HISTORY = Internal.createIndex(DSL.name("idx_results_history"), Results.RESULTS, new OrderField[] { Results.RESULTS.HISTORY_ID }, false);
 }

@@ -162,20 +162,6 @@ public class InboxRecord extends UpdatableRecordImpl<InboxRecord> {
         return (OffsetDateTime) get(9);
     }
 
-    /**
-     * Setter for <code>ingestion.inbox.expires_at</code>.
-     */
-    public void setExpiresAt(OffsetDateTime value) {
-        set(10, value);
-    }
-
-    /**
-     * Getter for <code>ingestion.inbox.expires_at</code>.
-     */
-    public OffsetDateTime getExpiresAt() {
-        return (OffsetDateTime) get(10);
-    }
-
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -199,7 +185,7 @@ public class InboxRecord extends UpdatableRecordImpl<InboxRecord> {
     /**
      * Create a detached, initialised InboxRecord
      */
-    public InboxRecord(UUID id, String title, String content, JSONB metadata, UUID submittedBy, String status, Integer attemptCount, OffsetDateTime createdAt, OffsetDateTime startedAt, OffsetDateTime processedAt, OffsetDateTime expiresAt) {
+    public InboxRecord(UUID id, String title, String content, JSONB metadata, UUID submittedBy, String status, Integer attemptCount, OffsetDateTime createdAt, OffsetDateTime startedAt, OffsetDateTime processedAt) {
         super(Inbox.INBOX);
 
         setId(id);
@@ -212,7 +198,6 @@ public class InboxRecord extends UpdatableRecordImpl<InboxRecord> {
         setCreatedAt(createdAt);
         setStartedAt(startedAt);
         setProcessedAt(processedAt);
-        setExpiresAt(expiresAt);
         resetTouchedOnNotNull();
     }
 }

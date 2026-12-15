@@ -108,11 +108,6 @@ public class Inbox extends TableImpl<InboxRecord> {
      */
     public final TableField<InboxRecord, OffsetDateTime> PROCESSED_AT = createField(DSL.name("processed_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6), this, "");
 
-    /**
-     * The column <code>ingestion.inbox.expires_at</code>.
-     */
-    public final TableField<InboxRecord, OffsetDateTime> EXPIRES_AT = createField(DSL.name("expires_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("(now() + '30 days'::interval)"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
-
     private Inbox(Name alias, Table<InboxRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -149,7 +144,7 @@ public class Inbox extends TableImpl<InboxRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.IDX_INBOX_EXPIRES, Indexes.IDX_INBOX_PENDING);
+        return Arrays.asList(Indexes.IDX_INBOX_PENDING);
     }
 
     @Override
@@ -161,7 +156,6 @@ public class Inbox extends TableImpl<InboxRecord> {
     public List<Check<InboxRecord>> getChecks() {
         return Arrays.asList(
             Internal.createCheck(this, DSL.name("inbox_attempt_count_check"), "((attempt_count >= 0))", true),
-            Internal.createCheck(this, DSL.name("inbox_check"), "((expires_at > created_at))", true),
             Internal.createCheck(this, DSL.name("inbox_check1"), "((started_at >= created_at))", true),
             Internal.createCheck(this, DSL.name("inbox_check2"), "((processed_at >= created_at))", true),
             Internal.createCheck(this, DSL.name("inbox_check3"), "((((status)::text = 'PROCESSING'::text) = (started_at IS NOT NULL)))", true),
