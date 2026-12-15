@@ -101,7 +101,7 @@ jobs:
         run: |
           [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "invalid tag"; exit 1; }
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          scp compose.prod.yaml deploy/deploy.sh "$HOST:/opt/omnia/"
+          scp compose.prod.yaml deploy/deploy.sh deploy/backup.sh "$HOST:/opt/omnia/"
           trap 'ssh "$HOST" docker logout ghcr.io' EXIT
           echo "$GH_TOKEN" | ssh "$HOST" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
           ssh "$HOST" "/opt/omnia/deploy.sh '$image' '$TAG'"
