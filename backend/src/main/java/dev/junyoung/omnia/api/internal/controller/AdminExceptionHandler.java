@@ -17,6 +17,11 @@ import dev.junyoung.omnia.llm.administration.exception.DuplicateProviderExceptio
 import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
 import dev.junyoung.omnia.llm.administration.exception.ProviderInUseException;
 import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException;
+import dev.junyoung.omnia.project.ProjectDocumentNotFoundException;
+import dev.junyoung.omnia.project.ProjectNotFoundException;
+import dev.junyoung.omnia.project.TaskNotFoundException;
+import dev.junyoung.omnia.project.task.InvalidTaskException;
+import dev.junyoung.omnia.project.task.TaskVersionConflictException;
 import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.DuplicateAssetException;
 import dev.junyoung.omnia.runtime.administration.exception.DuplicateProfileException;
@@ -27,22 +32,23 @@ import dev.junyoung.omnia.runtime.history.RunNotFoundException;
 @RestControllerAdvice(basePackageClasses = AdminExceptionHandler.class)
 class AdminExceptionHandler {
 
-	@ExceptionHandler(IllegalArgumentException.class)
-	ProblemDetail badRequest(IllegalArgumentException e) {
+	@ExceptionHandler({IllegalArgumentException.class, InvalidTaskException.class})
+	ProblemDetail badRequest(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
 
 	@ExceptionHandler({AgentNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
 		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
 		TriggerNotFoundException.class, RunNotFoundException.class, InboxNotFoundException.class,
-		DocumentNotFoundException.class})
+		DocumentNotFoundException.class, ProjectNotFoundException.class, ProjectDocumentNotFoundException.class,
+		TaskNotFoundException.class})
 	ProblemDetail notFound(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
 	}
 
 	@ExceptionHandler({DuplicateAgentNameException.class, DuplicateAssetException.class, InternalAgentTokenException.class,
 		DuplicateProviderException.class, DuplicateModelException.class, ProviderInUseException.class,
-		DuplicateProfileException.class})
+		DuplicateProfileException.class, TaskVersionConflictException.class})
 	ProblemDetail conflict(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}
