@@ -76,7 +76,19 @@ public class JevAdapter {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("instructions", question.instructions());
 		switch (question) {
-			case BooleanQuestion q -> body.put("type", "noul");
+			case BooleanQuestion q -> {
+				body.put("type", "noul");
+				Map<String, String> criteria = new LinkedHashMap<>();
+				if (q.trueCriteria() != null) {
+					criteria.put("true", q.trueCriteria());
+				}
+				if (q.falseCriteria() != null) {
+					criteria.put("false", q.falseCriteria());
+				}
+				if (!criteria.isEmpty()) {
+					body.put("criteria", criteria);
+				}
+			}
 			case ChoiceQuestion q -> {
 				body.put("type", "choice");
 				body.put("criteria", q.choices());
