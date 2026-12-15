@@ -10,7 +10,9 @@ public enum Permission {
 	INGESTION_SUBMIT("ingestion:submit"),
 	CURATION_PROCESS("curation:process"),
 	KNOWLEDGE_READ("knowledge:read"),
-	DECISION_EVALUATE("decision:evaluate");
+	DECISION_EVALUATE("decision:evaluate"),
+	PROJECT_READ("project:read"),
+	PROJECT_TASK_WRITE("project:task:write");
 
 	private final String value;
 
