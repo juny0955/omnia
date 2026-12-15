@@ -30,7 +30,7 @@ import dev.junyoung.omnia.decision.internal.jev.JevAdapter;
 import dev.junyoung.omnia.decision.internal.jev.JevResult;
 import dev.junyoung.omnia.decision.internal.model.DecisionStatus;
 import dev.junyoung.omnia.decision.internal.model.HistoryEntry;
-import dev.junyoung.omnia.decision.internal.repository.HistoryRepository;
+import dev.junyoung.omnia.decision.internal.repository.DecisionHistoryRepository;
 
 @DisplayName("판단 서비스")
 class DecisionServiceTests {
@@ -144,7 +144,7 @@ class DecisionServiceTests {
 	@Test
 	@DisplayName("이력 저장이 실패해도 판단 결과는 돌려준다")
 	void historyFailureDoesNotAffectResult() {
-		HistoryRepository repository = mock(HistoryRepository.class);
+		DecisionHistoryRepository repository = mock(DecisionHistoryRepository.class);
 		doThrow(new IllegalStateException("DB 오류")).when(repository).insert(any());
 		DecisionService withRealRecorder = new DecisionService(jev, new HistoryRecorder(repository));
 		BooleanQuestion question = new BooleanQuestion("질문");

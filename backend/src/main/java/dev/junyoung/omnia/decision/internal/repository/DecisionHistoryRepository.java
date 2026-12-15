@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 @RequiredArgsConstructor
-public class HistoryRepository {
+public class DecisionHistoryRepository {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 

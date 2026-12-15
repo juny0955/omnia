@@ -3,7 +3,7 @@ package dev.junyoung.omnia.decision.internal.service;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.decision.internal.model.HistoryEntry;
-import dev.junyoung.omnia.decision.internal.repository.HistoryRepository;
+import dev.junyoung.omnia.decision.internal.repository.DecisionHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -13,7 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 class HistoryRecorder {
 
-	private final HistoryRepository history;
+	private final DecisionHistoryRepository history;
 
 	void record(HistoryEntry entry) {
 		try {

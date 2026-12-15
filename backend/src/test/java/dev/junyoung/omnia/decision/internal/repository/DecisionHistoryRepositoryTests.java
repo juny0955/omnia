@@ -24,10 +24,10 @@ import dev.junyoung.omnia.decision.internal.model.HistoryEntry;
 @ApplicationModuleTest
 @Import(TestcontainersConfiguration.class)
 @DisplayName("판단 이력 저장소")
-class HistoryRepositoryTests {
+class DecisionHistoryRepositoryTests {
 
 	@Autowired
-	HistoryRepository repository;
+	DecisionHistoryRepository repository;
 
 	@Autowired
 	JdbcClient jdbc;
