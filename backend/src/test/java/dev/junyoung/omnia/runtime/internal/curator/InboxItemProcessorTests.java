@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -38,6 +39,8 @@ import org.springframework.ai.chat.prompt.Prompt;
 import dev.junyoung.omnia.curation.CreateChange;
 import dev.junyoung.omnia.curation.CurationChange;
 import dev.junyoung.omnia.curation.InboxCuration;
+import dev.junyoung.omnia.decision.BooleanDecision;
+import dev.junyoung.omnia.decision.Decisions;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
@@ -70,6 +73,7 @@ class InboxItemProcessorTests {
 
 	InboxCuration curation = mock(InboxCuration.class);
 	KnowledgeReader knowledge = mock(KnowledgeReader.class);
+	Decisions decisions = mock(Decisions.class);
 	FakeChatModel model = new FakeChatModel();
 	UUID agentId = UUID.randomUUID();
 	ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "원문 내용", Map.of(), 1);
@@ -79,8 +83,10 @@ class InboxItemProcessorTests {
 
 	@BeforeEach
 	void setUp() {
-		processor = new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor);
+		processor = new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor,
+			decisions, CuratorDecisionProperties.defaults());
 		when(curation.claim()).thenReturn(Optional.of(item));
+		doReturn(new BooleanDecision(0.9)).when(decisions).decide(any(), anyString(), any());
 	}
 
 	@AfterEach
