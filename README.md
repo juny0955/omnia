@@ -27,6 +27,7 @@ Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 
 - **지식 수집** — MCP로 제출한 정보를 Inbox에 모읍니다.
 - **자동 큐레이션** — 내부 에이전트가 Inbox를 지식 문서와 태그로 정리합니다.
 - **지식 검색** — 에이전트가 MCP로 문서를 검색하고 읽습니다.
+- **빠른 판단** — 판단 전용 모델로 분류와 필터링을 처리합니다. 큐레이터는 보존 가치가 낮은 항목을 LLM 호출 전에 걸러 내고, 에이전트도 MCP 도구로 쓸 수 있습니다.
 - **에이전트 관리** — 에이전트별 토큰과 권한을 부여합니다.
 - **중앙 설정** — 프롬프트, LLM 프로바이더와 모델, 실행 스케줄을 관리합니다.
 - **웹 대시보드** — 지식과 설정, 실행 이력을 한 화면에서 봅니다.
@@ -35,16 +36,11 @@ Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 
 
 Spring Modulith 기반의 모듈러 모놀리스이며, 대시보드까지 하나의 애플리케이션으로 배포합니다.
 
-```mermaid
-flowchart LR
-    agent[외부 AI 에이전트] -->|MCP| app
-    user[사용자] -->|웹 대시보드| app
-    subgraph app[Omnia]
-        inbox[Inbox] --> curator[큐레이터 에이전트] --> knowledge[Knowledge]
-    end
-    curator -->|API| llm[LLM 프로바이더]
-    app --> db[(PostgreSQL)]
-```
+<img src="docs/images/architecture.png" alt="Omnia 시스템 아키텍처" width="100%">
+
+1. 에이전트가 MCP로 정보를 제출하면 Inbox에 쌓입니다.
+2. 큐레이터가 판단 모듈로 보존 가치를 먼저 확인해 확실히 낮은 항목은 반려합니다.
+3. 나머지는 LLM이 문서와 태그로 정리해 Knowledge에 저장하고, 에이전트는 MCP로 검색해 씁니다.
 
 ## 기술 스택
 
@@ -92,6 +88,9 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 | `inbox_submit`, `inbox_status` | 정보 제출과 처리 상태 확인 | `ingestion:submit` |
 | `knowledge_search`, `knowledge_get`, `knowledge_tags` | 지식 검색과 조회 | `knowledge:read` |
 | `prompt_list`, `prompt_get` | 접근이 허용된 프롬프트 조회 | — |
+| `judge_boolean`, `judge_choice`, `judge_score` | 텍스트를 판단 전용 모델로 빠르게 판단(예/아니오 확률, 선택지 분류, 단계 점수) | `decision:evaluate` |
+
+판단 도구는 입력을 외부 서비스(TypeSafe Jev)로 전송하며, `OMNIA_JEV_API_KEY`를 설정해야 동작합니다. 호출량은 에이전트당 분당 30회로 제한되고 입력 길이에도 상한이 있습니다. 결과는 확률이나 점수일 뿐이므로 임계값과 후속 행동은 호출하는 쪽이 정합니다.
 
 ## 로드맵
 
