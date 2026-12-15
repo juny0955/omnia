@@ -19,6 +19,7 @@ import dev.junyoung.omnia.curation.InboxCuration;
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import dev.junyoung.omnia.decision.Decisions;
+import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
@@ -93,7 +94,7 @@ public class InboxItemProcessor {
 			return Optional.empty();
 		try {
 			BooleanDecision decision = decisions.decide(InboxPolicies.RETENTION_VALUE, decisionInput(item),
-				context.agentId());
+				context.agentId(), new Subject("inbox", item.id()));
 			if (decision.probability() > decisionProperties.rejectBelow())
 				return Optional.empty();
 			return Optional.of(String.format("판단 모듈: 보존 가치 낮음 (%.2f)", decision.probability()));
