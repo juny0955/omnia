@@ -32,7 +32,8 @@ class InternalAgentsTests {
 		}
 
 		@Override
-		public void execute(AgentExecution execution) {
+		public boolean execute(AgentExecution execution) {
+			return true;
 		}
 	}
 

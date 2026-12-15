@@ -41,7 +41,7 @@ class CuratorAgent implements InternalAgent {
 	}
 
 	@Override
-	public void execute(AgentExecution execution) {
+	public boolean execute(AgentExecution execution) {
 		ProfileConfig profile = execution.profile();
 		AssetContent prompt = assets.getById(profile.agentId(), profile.promptAssetId());
 		execution.recordPromptVersion(prompt.version());
@@ -52,11 +52,12 @@ class CuratorAgent implements InternalAgent {
 		for (int processed = 0; processed < profile.maxItemsPerRun(); processed++) {
 			Optional<ItemRecord> record = processor.processNext(context);
 			if (record.isEmpty())
-				return;
+				return processed > 0;
 			execution.recordItem(record.get());
 			consecutiveFailures = record.get().outcome() == ItemOutcome.FAILED ? consecutiveFailures + 1 : 0;
 			if (consecutiveFailures >= properties.maxConsecutiveFailures())
 				throw new IllegalStateException("항목 처리가 연속 " + consecutiveFailures + "건 실패해 중단했다");
 		}
+		return true;
 	}
 }
