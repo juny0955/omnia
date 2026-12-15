@@ -1,5 +1,6 @@
 package dev.junyoung.omnia.mcp.internal.decision;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -34,6 +35,8 @@ public class JudgeTools {
 	static final String POLICY_ID = "mcp.adhoc";
 
 	private final Decisions decisions;
+	private final DecisionRateLimiter rateLimiter;
+	private final DecisionToolProperties properties;
 
 	@McpTool(
 		name = "judge_boolean",
@@ -62,6 +65,10 @@ public class JudgeTools {
 		@McpToolParam(description = "예/아니오로 답할 수 있는 질문") String instructions,
 		@McpToolParam(description = "참으로 볼 기준", required = false) String trueCriteria,
 		@McpToolParam(description = "거짓으로 볼 기준", required = false) String falseCriteria) {
+		checkLength("state", state, properties.maxStateChars());
+		checkLength("instructions", instructions, properties.maxTextChars());
+		checkLength("trueCriteria", trueCriteria, properties.maxTextChars());
+		checkLength("falseCriteria", falseCriteria, properties.maxTextChars());
 		BooleanDecision decision = decide(new BooleanQuestion(instructions, trueCriteria, falseCriteria), state);
 		return new BooleanJudgeResult(decision.probability());
 	}
@@ -91,6 +98,15 @@ public class JudgeTools {
 		@McpToolParam(description = "판단할 텍스트") String state,
 		@McpToolParam(description = "무엇을 고르는지 묻는 질문") String instructions,
 		@McpToolParam(description = "선택지 이름과 그 설명. 2개 이상") Map<String, String> choices) {
+		checkLength("state", state, properties.maxStateChars());
+		checkLength("instructions", instructions, properties.maxTextChars());
+		if (choices != null) {
+			checkCount("choices", choices.size());
+			choices.forEach((name, description) -> {
+				checkLength("choices의 이름", name, properties.maxTextChars());
+				checkLength("choices의 설명", description, properties.maxTextChars());
+			});
+		}
 		ChoiceDecision decision = decide(new ChoiceQuestion(instructions, choices), state);
 		return new ChoiceJudgeResult(decision.choice(), decision.probabilities());
 	}
@@ -120,12 +136,32 @@ public class JudgeTools {
 		@McpToolParam(description = "판단할 텍스트") String state,
 		@McpToolParam(description = "무엇을 평가하는지 묻는 질문") String instructions,
 		@McpToolParam(description = "낮은 단계부터 순서대로 적은 단계 설명. 2개 이상") List<String> levels) {
+		checkLength("state", state, properties.maxStateChars());
+		checkLength("instructions", instructions, properties.maxTextChars());
+		if (levels != null) {
+			checkCount("levels", levels.size());
+			levels.forEach(level -> checkLength("levels의 설명", level, properties.maxTextChars()));
+		}
 		ScoreDecision decision = decide(new ScoreQuestion(instructions, levels), state);
 		return new ScoreJudgeResult(decision.score());
 	}
 
+	/** 입력 검사를 모두 통과한 요청만 호출량으로 센다. */
 	private <D extends Decision> D decide(Question<D> question, String state) {
 		UUID agentId = CurrentAgent.get().agentId();
+		Duration wait = rateLimiter.acquire(agentId);
+		if (!wait.isZero())
+			throw new RateLimitExceededException(wait);
 		return decisions.decide(new Policy<>(POLICY_ID, question), state, agentId);
+	}
+
+	private static void checkLength(String name, String value, int max) {
+		if (value != null && value.length() > max)
+			throw new IllegalArgumentException(name + "이(가) 너무 길다: 최대 " + max + "자");
+	}
+
+	private void checkCount(String name, int count) {
+		if (count > properties.maxOptions())
+			throw new IllegalArgumentException(name + "이(가) 너무 많다: 최대 " + properties.maxOptions() + "개");
 	}
 }
