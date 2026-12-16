@@ -37,13 +37,18 @@ import dev.junyoung.omnia.project.task.TaskView;
 import dev.junyoung.omnia.project.task.TaskWriteResult;
 import dev.junyoung.omnia.project.task.TaskWriter;
 import dev.junyoung.omnia.project.task.UpdateTaskCommand;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ProjectTools {
+
+	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final ProjectReader projects;
 	private final ProjectContextReader contexts;
@@ -69,7 +74,8 @@ public class ProjectTools {
 	public ProjectListResult projectList(
 		@McpToolParam(description = "프로젝트 상태. ACTIVE, COMPLETED, ARCHIVED 중 하나. 생략하면 ACTIVE.", required = false) String status) {
 		return projectCall(() -> new ProjectListResult(projects.list(
-			status == null ? ProjectStatus.ACTIVE : enumValue(ProjectStatus.class, "status", status))));
+			status == null ? ProjectStatus.ACTIVE : enumValue(ProjectStatus.class, "status", status))
+			.stream().map(ProjectResult::from).toList()));
 	}
 
 	@McpTool(
@@ -84,9 +90,9 @@ public class ProjectTools {
 			idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize("hasAuthority('project:read')")
-	public ProjectView projectGet(
+	public ProjectResult projectGet(
 		@McpToolParam(description = "프로젝트 id") String id) {
-		return projectCall(() -> requireProject(uuid("id", id)));
+		return projectCall(() -> ProjectResult.from(requireProject(uuid("id", id))));
 	}
 
 	@McpTool(
@@ -99,16 +105,24 @@ public class ProjectTools {
 			진행 중에는 PROGRESS·BLOCKER, 중단하거나 넘길 때는 한 일·남은 일·주의할 점을 HANDOFF로 남긴다.
 			완료하면 RESULT를 남기고 DONE으로 바꾼다. 대화 전문이나 비밀값은 기록하지 않는다.
 			""",
-		generateOutputSchema = true,
 		annotations = @McpAnnotations(
 			readOnlyHint = true,
 			destructiveHint = false,
 			idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize("hasAuthority('project:read')")
-	public ProjectContext projectContext(
+	public CallToolResult projectContext(
 		@McpToolParam(description = "project_list가 돌려준 프로젝트 id") String projectId) {
-		return projectCall(() -> contexts.get(uuid("projectId", projectId)));
+		return projectCall(() -> {
+			ProjectContext context = contexts.get(uuid("projectId", projectId));
+			// 자동 출력 스키마는 공개 결과의 null 필드를 허용하지 않는다.
+			JsonNode payload = JSON.valueToTree(context);
+			return CallToolResult.builder()
+				.addTextContent(JSON.writeValueAsString(payload))
+				.structuredContent(payload)
+				.isError(false)
+				.build();
+		});
 	}
 
 	@McpTool(
@@ -173,7 +187,7 @@ public class ProjectTools {
 		return projectCall(() -> {
 			UUID id = requireProject(uuid("projectId", projectId)).id();
 			return new ProjectTaskListResult(tasks.list(new TaskListQuery(id,
-				enumValue(TaskStatus.class, "status", status), null)));
+				enumValue(TaskStatus.class, "status", status), null)).stream().map(TaskResult::from).toList());
 		});
 	}
 
@@ -195,7 +209,9 @@ public class ProjectTools {
 		return projectCall(() -> {
 			UUID taskId = uuid("id", id);
 			TaskView task = tasks.get(taskId).orElseThrow(() -> new TaskNotFoundException(taskId));
-			return new ProjectTaskResult(task, tasks.children(taskId), notes.list(taskId));
+			return new ProjectTaskResult(TaskResult.from(task),
+				tasks.children(taskId).stream().map(TaskResult::from).toList(),
+				notes.list(taskId).stream().map(TaskNoteResult::from).toList());
 		});
 	}
 
