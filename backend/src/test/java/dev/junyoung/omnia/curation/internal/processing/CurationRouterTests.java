@@ -1,0 +1,53 @@
+package dev.junyoung.omnia.curation.internal.processing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import dev.junyoung.omnia.curation.internal.DecisionProperties;
+import dev.junyoung.omnia.decision.BooleanDecision;
+import dev.junyoung.omnia.decision.Decisions;
+import dev.junyoung.omnia.decision.Policy;
+import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
+import dev.junyoung.omnia.project.core.ProjectReader;
+
+@DisplayName("큐레이션 도메인 라우터")
+class CurationRouterTests {
+	private final Decisions decisions = mock(Decisions.class);
+	private final ProjectReader projects = mock(ProjectReader.class);
+	private final ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "내용", Map.of(), 1);
+
+	@Test
+	@DisplayName("판단을 끄면 Knowledge만 선택한다")
+	void disabled() {
+		var router = new CurationRouter(decisions, new DecisionProperties(false, null), projects);
+		assertThat(router.route(item, null).targets()).containsExactly(CurationRouter.Target.knowledge());
+		verifyNoInteractions(decisions, projects);
+	}
+
+	@Test
+	@DisplayName("가치 판단 경계 이하는 반려한다")
+	void valueBoundary() {
+		when(decisions.decide(any(Policy.class), anyString(), isNull(), any())).thenReturn(new BooleanDecision(0.3));
+		var result = new CurationRouter(decisions, DecisionProperties.defaults(), projects).route(item, null);
+		assertThat(result.targets()).isEmpty();
+		assertThat(result.rejectionReason()).contains("가치");
+	}
+
+	@Test
+	@DisplayName("도메인 경계는 선택하지 않는다")
+	void domainBoundary() {
+		when(decisions.decide(any(Policy.class), anyString(), isNull(), any()))
+			.thenReturn(new BooleanDecision(0.9), new BooleanDecision(0.5), new BooleanDecision(0.5));
+		var result = new CurationRouter(decisions, DecisionProperties.defaults(), projects).route(item, null);
+		assertThat(result.targets()).isEmpty();
+		assertThat(result.rejectionReason()).contains("도메인");
+	}
+}
