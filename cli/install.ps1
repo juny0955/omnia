@@ -13,17 +13,18 @@ try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Invoke-WebRequest "$base/$asset" -OutFile (Join-Path $tmp $asset) -UseBasicParsing
     Invoke-WebRequest "$base/SHA256SUMS" -OutFile (Join-Path $tmp 'SHA256SUMS') -UseBasicParsing
-    $matches = @(Get-Content (Join-Path $tmp 'SHA256SUMS') | Where-Object { $_ -match ('^[a-fA-F0-9]{64}  ' + [regex]::Escape($asset) + '$') })
-    if ($matches.Count -ne 1) { throw 'Missing or invalid checksum' }
-    $expected = $matches[0].Substring(0, 64)
+    $checksumLines = @(Get-Content (Join-Path $tmp 'SHA256SUMS') | Where-Object { $_ -match ('^[a-fA-F0-9]{64}  ' + [regex]::Escape($asset) + '$') })
+    if ($checksumLines.Count -ne 1) { throw 'Missing or invalid checksum' }
+    $expected = $checksumLines[0].Substring(0, 64)
     if ((Get-FileHash (Join-Path $tmp $asset) -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
     Expand-Archive (Join-Path $tmp $asset) -DestinationPath (Join-Path $tmp 'extract')
     $dir = if ($env:OMNIA_INSTALL_DIR) { $env:OMNIA_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA 'Omnia\bin' }
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $dir = (Resolve-Path -LiteralPath $dir).ProviderPath
     $staged = Join-Path $dir ('.omnia-' + [guid]::NewGuid().ToString() + '.tmp')
     Copy-Item (Join-Path $tmp 'extract\omnia.exe') $staged
     $destination = Join-Path $dir 'omnia.exe'
-    if (Test-Path $destination) { [IO.File]::Replace($staged, $destination, $null) } else { [IO.File]::Move($staged, $destination) }
+    if (Test-Path $destination) { [IO.File]::Replace($staged, $destination, [NullString]::Value) } else { [IO.File]::Move($staged, $destination) }
     Write-Host "Installed $destination"
     if (($env:PATH -split ';') -notcontains $dir) { Write-Host "Add $dir to your PATH." }
 } finally {
