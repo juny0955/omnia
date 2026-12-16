@@ -6,10 +6,12 @@ package dev.junyoung.omnia.project.internal.persistence.jooq;
 
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Activity;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Document;
+import dev.junyoung.omnia.project.internal.persistence.jooq.tables.DocumentHistory;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Task;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.TaskNote;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.ActivityRecord;
+import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.DocumentHistoryRecord;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.DocumentRecord;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.ProjectRecord;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.TaskNoteRecord;
@@ -36,6 +38,7 @@ public class Keys {
 
     public static final UniqueKey<ActivityRecord> ACTIVITY_PKEY = Internal.createUniqueKey(Activity.ACTIVITY, DSL.name("activity_pkey"), new TableField[] { Activity.ACTIVITY.ID }, true);
     public static final UniqueKey<DocumentRecord> DOCUMENT_PKEY = Internal.createUniqueKey(Document.DOCUMENT, DSL.name("document_pkey"), new TableField[] { Document.DOCUMENT.ID }, true);
+    public static final UniqueKey<DocumentHistoryRecord> DOCUMENT_HISTORY_PKEY = Internal.createUniqueKey(DocumentHistory.DOCUMENT_HISTORY, DSL.name("document_history_pkey"), new TableField[] { DocumentHistory.DOCUMENT_HISTORY.DOCUMENT_ID, DocumentHistory.DOCUMENT_HISTORY.VERSION }, true);
     public static final UniqueKey<ProjectRecord> PROJECT_PKEY = Internal.createUniqueKey(Project.PROJECT_, DSL.name("project_pkey"), new TableField[] { Project.PROJECT_.ID }, true);
     public static final UniqueKey<TaskRecord> TASK_PKEY = Internal.createUniqueKey(Task.TASK, DSL.name("task_pkey"), new TableField[] { Task.TASK.ID }, true);
     public static final UniqueKey<TaskNoteRecord> TASK_NOTE_PKEY = Internal.createUniqueKey(TaskNote.TASK_NOTE, DSL.name("task_note_pkey"), new TableField[] { TaskNote.TASK_NOTE.ID }, true);
@@ -46,6 +49,7 @@ public class Keys {
 
     public static final ForeignKey<ActivityRecord, ProjectRecord> ACTIVITY__ACTIVITY_PROJECT_ID_FKEY = Internal.createForeignKey(Activity.ACTIVITY, DSL.name("activity_project_id_fkey"), new TableField[] { Activity.ACTIVITY.PROJECT_ID }, Keys.PROJECT_PKEY, new TableField[] { Project.PROJECT_.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<DocumentRecord, ProjectRecord> DOCUMENT__DOCUMENT_PROJECT_ID_FKEY = Internal.createForeignKey(Document.DOCUMENT, DSL.name("document_project_id_fkey"), new TableField[] { Document.DOCUMENT.PROJECT_ID }, Keys.PROJECT_PKEY, new TableField[] { Project.PROJECT_.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<DocumentHistoryRecord, DocumentRecord> DOCUMENT_HISTORY__DOCUMENT_HISTORY_DOCUMENT_ID_FKEY = Internal.createForeignKey(DocumentHistory.DOCUMENT_HISTORY, DSL.name("document_history_document_id_fkey"), new TableField[] { DocumentHistory.DOCUMENT_HISTORY.DOCUMENT_ID }, Keys.DOCUMENT_PKEY, new TableField[] { Document.DOCUMENT.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<TaskRecord, TaskRecord> TASK__TASK_PARENT_ID_FKEY = Internal.createForeignKey(Task.TASK, DSL.name("task_parent_id_fkey"), new TableField[] { Task.TASK.PARENT_ID }, Keys.TASK_PKEY, new TableField[] { Task.TASK.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<TaskRecord, ProjectRecord> TASK__TASK_PROJECT_ID_FKEY = Internal.createForeignKey(Task.TASK, DSL.name("task_project_id_fkey"), new TableField[] { Task.TASK.PROJECT_ID }, Keys.PROJECT_PKEY, new TableField[] { Project.PROJECT_.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<TaskNoteRecord, TaskRecord> TASK_NOTE__TASK_NOTE_TASK_ID_FKEY = Internal.createForeignKey(TaskNote.TASK_NOTE, DSL.name("task_note_task_id_fkey"), new TableField[] { TaskNote.TASK_NOTE.TASK_ID }, Keys.TASK_PKEY, new TableField[] { Task.TASK.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);

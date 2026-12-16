@@ -7,6 +7,7 @@ package dev.junyoung.omnia.project.internal.persistence.jooq.tables;
 import dev.junyoung.omnia.project.internal.persistence.jooq.Indexes;
 import dev.junyoung.omnia.project.internal.persistence.jooq.Keys;
 import dev.junyoung.omnia.project.internal.persistence.jooq.Project;
+import dev.junyoung.omnia.project.internal.persistence.jooq.tables.DocumentHistory.DocumentHistoryPath;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project.ProjectPath;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.DocumentRecord;
 
@@ -194,6 +195,19 @@ public class Document extends TableImpl<DocumentRecord> {
             _project = new ProjectPath(this, Keys.DOCUMENT__DOCUMENT_PROJECT_ID_FKEY, null);
 
         return _project;
+    }
+
+    private transient DocumentHistoryPath _documentHistory;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>project.document_history</code> table
+     */
+    public DocumentHistoryPath documentHistory() {
+        if (_documentHistory == null)
+            _documentHistory = new DocumentHistoryPath(this, null, Keys.DOCUMENT_HISTORY__DOCUMENT_HISTORY_DOCUMENT_ID_FKEY.getInverseKey());
+
+        return _documentHistory;
     }
 
     @Override
