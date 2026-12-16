@@ -75,6 +75,41 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             login(&home()?, server)
         }
+        Some("import") => {
+            let mut paths = Vec::new();
+            let mut target = "COMMON";
+            while let Some(arg) = args.next() {
+                if arg == "--target" {
+                    target = match args.next().as_deref() {
+                        Some("common") => "COMMON",
+                        Some("claude-code") => "CLAUDE_CODE",
+                        Some("codex") => "CODEX",
+                        Some("hermes") => "HERMES",
+                        _ => return Err("invalid import target".into()),
+                    };
+                } else if arg.starts_with('-') {
+                    return Err("invalid import option".into());
+                } else {
+                    paths.push(PathBuf::from(arg));
+                }
+            }
+            if paths.is_empty() {
+                return Err("usage: omnia import <skill-folder>... [--target common|claude-code|codex|hermes]".into());
+            }
+            import_command(
+                &home()?,
+                &paths,
+                target,
+                io::stdin().is_terminal() && io::stdout().is_terminal(),
+                || rpassword::prompt_password("Admin password: "),
+                || {
+                    eprintln!("Import and allow these skills on this machine? [y/N] ");
+                    let mut answer = String::new();
+                    io::stdin().read_line(&mut answer).is_ok()
+                        && answer.trim().eq_ignore_ascii_case("y")
+                },
+            )
+        }
         Some("sync") => {
             let mut force = false;
             for arg in args {
@@ -214,4 +249,352 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         &mut TerminalReporter,
     )?;
     Ok(())
+}
+
+#[derive(Deserialize)]
+struct Id {
+    id: String,
+}
+#[derive(Deserialize)]
+struct AdminToken {
+    token: String,
+}
+#[derive(Deserialize)]
+struct Version {
+    files: Vec<RemoteFile>,
+}
+#[derive(Deserialize)]
+struct RemoteFile {
+    path: String,
+    content: String,
+}
+
+enum ImportAction {
+    New,
+    Same(String),
+    Version(String),
+}
+fn valid_id(id: &str) -> bool {
+    id.len() == 36
+        && id.chars().enumerate().all(|(i, c)| {
+            if [8, 13, 18, 23].contains(&i) {
+                c == '-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        })
+}
+fn import_command(
+    root: &Path,
+    paths: &[PathBuf],
+    target: &str,
+    interactive: bool,
+    password_prompt: impl FnOnce() -> io::Result<String>,
+    confirm: impl FnOnce() -> bool,
+) -> Result<(), Box<dyn Error>> {
+    use omnia::import::{discover, inspect};
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut failed = false;
+    let mut skills = Vec::new();
+    let mut names = BTreeSet::new();
+    for candidate in discover(paths) {
+        match candidate
+            .and_then(|path| inspect(&path).map_err(|e| format!("{}: {e}", path.display())))
+        {
+            Ok(skill) if names.insert(skill.name.clone()) => skills.push(skill),
+            Ok(skill) => {
+                eprintln!("Skipped {}: duplicate skill name", safe_text(&skill.name));
+                failed = true;
+            }
+            Err(e) => {
+                eprintln!("Skipped: {}", safe_text(&e));
+                failed = true;
+            }
+        }
+    }
+    if skills.is_empty() {
+        return Err(if failed {
+            "no valid skills"
+        } else {
+            "no skills found"
+        }
+        .into());
+    }
+    if !interactive {
+        return Err("import requires an interactive terminal".into());
+    }
+    let credentials: Credentials =
+        serde_json::from_slice(&fs::read(root.join(".omnia/credentials.json"))?)?;
+    let client = client()?;
+    let machine: Id = client
+        .get(format!("{}/api/machine/me", credentials.server))
+        .bearer_auth(&credentials.token)
+        .send()?
+        .error_for_status()?
+        .json()?;
+    if !valid_id(&machine.id) {
+        return Err("invalid machine ID".into());
+    }
+    let password = password_prompt()?;
+    let admin: AdminToken = client
+        .post(format!("{}/api/admin/login", credentials.server))
+        .json(&serde_json::json!({"password":password}))
+        .send()?
+        .error_for_status()?
+        .json()?;
+    let list: Vec<Summary> = client
+        .get(format!("{}/api/admin/assets", credentials.server))
+        .bearer_auth(&admin.token)
+        .send()?
+        .error_for_status()?
+        .json()?;
+    let mut planned = Vec::new();
+    for skill in skills {
+        let matches: Vec<_> = list
+            .iter()
+            .filter(|item| item.kind == "SKILL" && item.name == skill.name && item.target == target)
+            .collect();
+        if matches.len() > 1 {
+            eprintln!("Failed {}: duplicate server assets", safe_text(&skill.name));
+            failed = true;
+            continue;
+        }
+        let action = if let Some(existing) = matches.first() {
+            if !valid_id(&existing.id) {
+                eprintln!("Failed {}: invalid asset ID", safe_text(&skill.name));
+                failed = true;
+                continue;
+            }
+            let result = client
+                .get(format!(
+                    "{}/api/admin/assets/{}/versions/{}",
+                    credentials.server, existing.id, existing.version
+                ))
+                .bearer_auth(&admin.token)
+                .send()
+                .and_then(|r| r.error_for_status())
+                .and_then(|r| r.json::<Version>());
+            match result {
+                Ok(version) => {
+                    let remote: BTreeMap<_, _> = version
+                        .files
+                        .iter()
+                        .map(|f| (&f.path, &f.content))
+                        .collect();
+                    let local: BTreeMap<_, _> =
+                        skill.files.iter().map(|f| (&f.path, &f.content)).collect();
+                    if remote.len() == version.files.len() && remote == local {
+                        ImportAction::Same(existing.id.clone())
+                    } else {
+                        ImportAction::Version(existing.id.clone())
+                    }
+                }
+                Err(_) => {
+                    eprintln!(
+                        "Failed {}: could not retrieve version",
+                        safe_text(&skill.name)
+                    );
+                    failed = true;
+                    continue;
+                }
+            }
+        } else {
+            ImportAction::New
+        };
+        let label = match action {
+            ImportAction::New => "new",
+            ImportAction::Same(_) => "identical",
+            ImportAction::Version(_) => "new version",
+        };
+        println!("{} [{}] ({})", safe_text(&skill.name), target, label);
+        for file in &skill.files {
+            println!("  {}", safe_text(&file.path));
+        }
+        if matches!(action, ImportAction::Version(_)) {
+            println!("  New versions also affect other machines already allowed this asset.");
+        }
+        planned.push((skill, action));
+    }
+    if planned.is_empty() {
+        return Err("no skills ready to import".into());
+    }
+    println!("A matching local folder may be managed by sync and deleted when access is revoked.");
+    if !confirm() {
+        return Err("import cancelled".into());
+    }
+    for (skill, action) in planned {
+        let outcome: Result<(), Box<dyn Error>> = (|| {
+            let id = match action {
+                ImportAction::New => {
+                    let response: Id = client.post(format!("{}/api/admin/assets", credentials.server)).bearer_auth(&admin.token).json(&serde_json::json!({"type":"SKILL","name":skill.name,"target":target,"description":skill.description,"files":skill.files})).send()?.error_for_status()?.json()?;
+                    if !valid_id(&response.id) {
+                        return Err("invalid asset ID".into());
+                    }
+                    response.id
+                }
+                ImportAction::Version(id) => {
+                    client
+                        .post(format!(
+                            "{}/api/admin/assets/{id}/versions",
+                            credentials.server
+                        ))
+                        .bearer_auth(&admin.token)
+                        .json(&serde_json::json!({"files":skill.files}))
+                        .send()?
+                        .error_for_status()?;
+                    id
+                }
+                ImportAction::Same(id) => id,
+            };
+            client
+                .put(format!(
+                    "{}/api/admin/assets/{id}/access/{}",
+                    credentials.server, machine.id
+                ))
+                .bearer_auth(&admin.token)
+                .send()?
+                .error_for_status()?;
+            Ok(())
+        })();
+        match outcome {
+            Ok(()) => println!("Imported: {}", safe_text(&skill.name)),
+            Err(_) => {
+                eprintln!("Failed: {}", safe_text(&skill.name));
+                failed = true;
+            }
+        }
+    }
+    if failed {
+        Err("some skills failed".into())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod import_tests {
+    use super::*;
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+        thread,
+    };
+    #[test]
+    fn imports_new_identical_and_updated_skills_with_machine_only_access() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let paths: Vec<_> = ["new", "same", "changed"]
+            .iter()
+            .map(|name| {
+                let dir = root.join(name);
+                fs::create_dir(&dir).unwrap();
+                fs::write(dir.join("SKILL.md"), "content").unwrap();
+                dir
+            })
+            .collect();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        fs::create_dir(root.join(".omnia")).unwrap();
+        fs::write(
+            root.join(".omnia/credentials.json"),
+            format!(r#"{{"server":"http://{addr}","token":"omnm_test"}}"#),
+        )
+        .unwrap();
+        let server = thread::spawn(move || {
+            let id = "12345678-1234-1234-1234-123456789abc";
+            let mut requests = Vec::new();
+            for _ in 0..10 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut bytes = Vec::new();
+                let mut buf = [0; 4096];
+                loop {
+                    let n = stream.read(&mut buf).unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    bytes.extend_from_slice(&buf[..n]);
+                    if let Some(pos) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let head = String::from_utf8_lossy(&bytes[..pos]);
+                        let length = head
+                            .lines()
+                            .find_map(|l| {
+                                l.to_ascii_lowercase()
+                                    .strip_prefix("content-length: ")
+                                    .and_then(|v| v.parse::<usize>().ok())
+                            })
+                            .unwrap_or(0);
+                        if bytes.len() >= pos + 4 + length {
+                            break;
+                        }
+                    }
+                }
+                let request = String::from_utf8(bytes).unwrap();
+                let line = request.lines().next().unwrap().to_string();
+                let body = if line.starts_with("GET /api/machine/me") {
+                    format!(r#"{{"id":"{id}"}}"#)
+                } else if line.starts_with("POST /api/admin/login") {
+                    assert!(request.contains("password"));
+                    r#"{"token":"admin-secret"}"#.into()
+                } else if line.starts_with("GET /api/admin/assets HTTP") {
+                    format!(
+                        r#"[{{"id":"{id}","type":"SKILL","name":"same","target":"COMMON","version":1}},{{"id":"{id}","type":"SKILL","name":"changed","target":"COMMON","version":2}}]"#
+                    )
+                } else if line.contains("/versions/1") {
+                    r#"{"files":[{"path":"SKILL.md","content":"content"}]}"#.into()
+                } else if line.contains("/versions/2") {
+                    r#"{"files":[{"path":"SKILL.md","content":"old"}]}"#.into()
+                } else if line == "POST /api/admin/assets HTTP/1.1" {
+                    format!(r#"{{"id":"{id}"}}"#)
+                } else {
+                    "{}".into()
+                };
+                if line.contains("/api/admin/assets") {
+                    assert!(
+                        request
+                            .to_ascii_lowercase()
+                            .contains("authorization: bearer admin-secret")
+                    );
+                }
+                requests.push(line);
+                write!(stream, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
+            }
+            requests
+        });
+        import_command(
+            root,
+            &paths,
+            "COMMON",
+            true,
+            || Ok("password".into()),
+            || true,
+        )
+        .unwrap();
+        let requests = server.join().unwrap();
+        assert_eq!(requests.iter().filter(|r| r.starts_with("PUT ")).count(), 3);
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|r| r.starts_with("POST ") && r.contains("/versions "))
+                .count(),
+            1
+        );
+    }
+    #[test]
+    fn noninteractive_does_not_contact_server_or_prompt() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("skill");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("SKILL.md"), "x").unwrap();
+        assert!(
+            import_command(
+                tmp.path(),
+                &[dir],
+                "COMMON",
+                false,
+                || panic!("password prompt"),
+                || panic!("confirmation")
+            )
+            .is_err()
+        );
+    }
 }
