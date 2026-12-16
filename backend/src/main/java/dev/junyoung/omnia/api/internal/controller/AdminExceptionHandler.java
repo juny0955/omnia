@@ -9,6 +9,7 @@ import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
 import dev.junyoung.omnia.agent.administration.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.administration.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
+import dev.junyoung.omnia.curation.history.CurationRunNotFoundException;
 import dev.junyoung.omnia.ingestion.processing.InboxNotFoundException;
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
 import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
@@ -39,7 +40,7 @@ class AdminExceptionHandler {
 
 	@ExceptionHandler({AgentNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
 		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
-		TriggerNotFoundException.class, RunNotFoundException.class, InboxNotFoundException.class,
+		TriggerNotFoundException.class, RunNotFoundException.class, CurationRunNotFoundException.class, InboxNotFoundException.class,
 		DocumentNotFoundException.class, ProjectNotFoundException.class, ProjectDocumentNotFoundException.class,
 		TaskNotFoundException.class})
 	ProblemDetail notFound(RuntimeException e) {
