@@ -47,7 +47,7 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
       <button type="button" className="button button-secondary" onClick={() => setFiles(files.filter((_, n) => n !== i))}>파일 삭제</button>
     </div>)}
     <div className="actions"><button type="button" className="button button-secondary" onClick={() => setFiles([...files, { path: '', content: '' }])}>파일 추가</button>
-      <label className="button button-secondary">텍스트 파일 업로드<input type="file" multiple hidden onChange={async e => { const selected = Array.from(e.target.files ?? []); const added = await Promise.all(selected.map(async f => ({ path: f.name, content: await f.text() }))); setFiles(current => [...current, ...added]); e.target.value = '' }} /></label></div>
+      <label className="button button-secondary">텍스트 파일 업로드<input type="file" multiple hidden onChange={async e => { const selected = Array.from(e.target.files ?? []); const added = await Promise.all(selected.map(async f => ({ path: f.name, content: await f.text() }))); if (added.length) setFiles(current => [...current.filter(file => file.path !== '' || file.content !== ''), ...added]); e.target.value = '' }} /></label></div>
   </FormDialog>
 }
 
