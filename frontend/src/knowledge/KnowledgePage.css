@@ -4,7 +4,7 @@
 .knowledge-page .knowledge-toolbar .search-field { flex: 1 1 240px; }
 .knowledge-page .knowledge-toolbar > .input { width: auto; }
 .knowledge-page .knowledge-list { gap: 0; }
-.knowledge-page .doc-card { gap: 4px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
+.knowledge-page .doc-card { align-items: stretch; gap: 4px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
 .knowledge-page .doc-meta { gap: 8px; }
 @media (max-width: 767px) {
   .knowledge-page .knowledge-toolbar > .input { width: 100%; }
