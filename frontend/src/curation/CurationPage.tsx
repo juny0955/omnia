@@ -1,6 +1,12 @@
+import { useState } from 'react'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { Tabs } from '../components/Tabs.tsx'
+import { Instructions } from './Instructions.tsx'
 import { Settings } from './Settings.tsx'
 
+const TABS = ['설정', '지침'] as const
 export function CurationPage() {
-  return <><PageHeader title="큐레이션" /><Settings /></>
+  const [tab, setTab] = useState<(typeof TABS)[number]>('설정')
+  const [dirty, setDirty] = useState(false)
+  return <><PageHeader title="큐레이션" /><Tabs options={TABS} value={tab} onChange={(next) => { if (!dirty || window.confirm('저장하지 않은 수정이 있습니다. 이동하시겠습니까?')) { setDirty(false); setTab(next) } }} />{tab === '설정' ? <Settings /> : <Instructions onDirty={setDirty} />}</>
 }
