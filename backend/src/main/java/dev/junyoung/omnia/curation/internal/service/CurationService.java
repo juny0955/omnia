@@ -13,12 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.curation.AppliedChange;
 import dev.junyoung.omnia.curation.AppliedDocument;
 import dev.junyoung.omnia.curation.AppliedLink;
+import dev.junyoung.omnia.curation.AppliedProjectDocument;
 import dev.junyoung.omnia.curation.CreateChange;
 import dev.junyoung.omnia.curation.CurationChange;
 import dev.junyoung.omnia.curation.CurationResult;
 import dev.junyoung.omnia.curation.DocumentTarget;
 import dev.junyoung.omnia.curation.InboxCuration;
 import dev.junyoung.omnia.curation.LinkChange;
+import dev.junyoung.omnia.curation.ProjectCreateChange;
+import dev.junyoung.omnia.curation.ProjectUpdateChange;
 import dev.junyoung.omnia.curation.UpdateChange;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
@@ -32,6 +35,10 @@ import dev.junyoung.omnia.knowledge.write.LinkCommand;
 import dev.junyoung.omnia.knowledge.write.LinkWriteResult;
 import dev.junyoung.omnia.knowledge.write.UpdateDocumentCommand;
 import dev.junyoung.omnia.knowledge.write.WriteOperation;
+import dev.junyoung.omnia.project.document.CreateProjectDocumentCommand;
+import dev.junyoung.omnia.project.document.ProjectDocumentWriteResult;
+import dev.junyoung.omnia.project.document.ProjectDocumentWriter;
+import dev.junyoung.omnia.project.document.UpdateProjectDocumentCommand;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -44,6 +51,7 @@ public class CurationService implements InboxCuration {
 
 	private final InboxProcessing processing;
 	private final KnowledgeWriter writer;
+	private final ProjectDocumentWriter projectWriter;
 
 	@Override
 	public Optional<ClaimedInbox> claim() {
@@ -60,7 +68,7 @@ public class CurationService implements InboxCuration {
 	public CurationResult complete(UUID inboxId, UUID agentId, List<CurationChange> changes) {
 		Application application = new Application();
 		for (CurationChange change : (changes == null) ? List.<CurationChange>of() : changes) {
-			application.apply(change);
+			application.apply(change, agentId);
 		}
 		processing.complete(inboxId, agentId, application.results);
 		return new CurationResult(application.applied);
@@ -83,12 +91,31 @@ public class CurationService implements InboxCuration {
 		private final List<AppliedChange> applied = new ArrayList<>();
 		private final List<ProcessingResult> results = new ArrayList<>();
 
-		void apply(CurationChange change) {
+		void apply(CurationChange change, UUID agentId) {
 			switch (change) {
 				case CreateChange c -> create(c);
 				case UpdateChange u -> update(u);
 				case LinkChange l -> link(l);
+				case ProjectCreateChange c -> createProject(c.command(), agentId);
+				case ProjectUpdateChange u -> updateProject(u.command(), agentId);
 			}
+		}
+
+		private void createProject(CreateProjectDocumentCommand command, UUID agentId) {
+			ProjectDocumentWriteResult result = projectWriter.create(new CreateProjectDocumentCommand(
+				command.projectId(), command.title(), command.body(), command.type(), agentId));
+			recordProject(result.id(), WriteOperation.CREATE);
+		}
+
+		private void updateProject(UpdateProjectDocumentCommand command, UUID agentId) {
+			ProjectDocumentWriteResult result = projectWriter.update(new UpdateProjectDocumentCommand(
+				command.id(), command.expectedVersion(), command.title(), command.body(), command.type(), agentId));
+			recordProject(result.id(), result.changed() ? WriteOperation.UPDATE : WriteOperation.UNCHANGED);
+		}
+
+		private void recordProject(UUID id, WriteOperation operation) {
+			applied.add(new AppliedProjectDocument(id, operation));
+			results.add(new ProcessingResult("project", DOCUMENT, id, toProcessing(operation)));
 		}
 
 		private void create(CreateChange change) {

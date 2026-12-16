@@ -16,7 +16,7 @@ public interface InboxCuration {
 	void release(UUID inboxId);
 
 	/**
-	 * 변경을 순서대로 knowledge에 반영하고 항목을 COMPLETED로 확정한다. 모두 한 트랜잭션이라
+	 * 변경을 순서대로 각 도메인에 반영하고 항목을 COMPLETED로 확정한다. 모두 한 트랜잭션이라
 	 * 하나라도 실패하면 아무것도 반영되지 않고 항목은 PROCESSING으로 남는다. 변경이 비어 있어도 된다.
 	 * 앞서 만든 문서는 ref로 뒤의 변경에서 가리킬 수 있다.
 	 *
