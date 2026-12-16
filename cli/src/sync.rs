@@ -213,7 +213,7 @@ fn safe_existing(path: &Path) -> Result<()> {
         Err(e) => Err(e.into()),
     }
 }
-fn ignored(path: &str) -> bool {
+pub fn ignored(path: &str) -> bool {
     path.split('/').any(|part| {
         part.eq_ignore_ascii_case(".DS_Store")
             || part.eq_ignore_ascii_case("Thumbs.db")
@@ -326,28 +326,46 @@ pub fn apply(
             reporter.message(&format!("Conflict: {key}: {e}"));
             continue;
         }
-        let old = state.installs.get(&key).cloned();
-        if item.dir.exists() && old.is_none() {
-            reporter.message(&format!("Conflict: {key} is not managed"));
-            continue;
-        }
-        let actual = match scan(&item.dir, old.as_ref()) {
-            Ok(v) => v,
-            Err(e) => {
-                reporter.message(&format!("Conflict: {key}: {e}"));
-                continue;
-            }
-        };
-        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
-            reporter.message(&format!("Conflict: local changes in {key}"));
-            continue;
-        }
         let installed: BTreeMap<String, String> = item
             .asset
             .files
             .iter()
             .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
             .collect();
+        let old = state.installs.get(&key).cloned();
+        let mut tracked = old.clone().unwrap_or_default();
+        tracked.extend(installed.clone());
+        let actual = match scan(&item.dir, Some(&tracked)) {
+            Ok(v) => v,
+            Err(e) => {
+                reporter.message(&format!("Conflict: {key}: {e}"));
+                continue;
+            }
+        };
+        if item.dir.exists() && actual == installed && old.as_ref() != Some(&installed) {
+            let mut next = state.clone();
+            next.installs.insert(key.clone(), installed);
+            save_state(state_path, &next)?;
+            *state = next;
+            reporter.message(&format!("Registered: {key}"));
+            continue;
+        }
+        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
+            reporter.message(&format!("Conflict: local changes in {key}"));
+            continue;
+        }
+        if item.dir.exists() && old.is_none() {
+            if actual == installed {
+                let mut next = state.clone();
+                next.installs.insert(key.clone(), installed);
+                save_state(state_path, &next)?;
+                *state = next;
+                reporter.message(&format!("Registered: {key}"));
+            } else {
+                reporter.message(&format!("Conflict: {key} is not managed"));
+            }
+            continue;
+        }
         if item.dir.exists() && old.as_ref() == Some(&installed) && actual == installed {
             continue;
         }
@@ -407,7 +425,20 @@ pub fn apply(
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)?;
             }
-            fs::write(path, file.content.as_bytes())?;
+            fs::write(&path, file.content.as_bytes())?;
+            #[cfg(unix)]
+            if file.content.starts_with("#!") {
+                use std::os::unix::fs::PermissionsExt;
+                let mode = if actual.get(&file.path) == Some(&hash(file.content.as_bytes())) {
+                    fs::metadata(item.dir.join(&file.path))?
+                        .permissions()
+                        .mode()
+                        & 0o777
+                } else {
+                    0o755
+                };
+                fs::set_permissions(&path, fs::Permissions::from_mode(mode))?;
+            }
         }
         preserve_ignored(&item.dir, stage.path(), old.as_ref())?;
         let backup = tempfile::Builder::new()
@@ -566,6 +597,36 @@ mod tests {
         }
     }
     #[test]
+    fn matching_remote_updates_stale_state_without_writing_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: tmp.path().join("skills"),
+        }];
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let run = |content, state: &mut State| {
+            apply(
+                plan(&[asset(content, "SKILL.md")], &tools).unwrap(),
+                &tools,
+                &state_path,
+                state,
+                false,
+                &mut Deny,
+            )
+            .unwrap()
+        };
+        run("old", &mut state);
+        let path = tools[0].root.join("skill/SKILL.md");
+        fs::write(&path, "new").unwrap();
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        run("new", &mut state);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
+        assert_eq!(load_state(&state_path).unwrap().installs, state.installs);
+        run("next", &mut state);
+        assert_eq!(fs::read_to_string(path).unwrap(), "next");
+    }
+    #[test]
     fn protects_local_changes_and_removes_only_unchanged_files() {
         let tmp = tempfile::tempdir().unwrap();
         let tool = Tool {
@@ -631,6 +692,46 @@ mod tests {
         .unwrap();
         assert!(tool.root.join("skill/user.txt").exists());
     }
+    #[test]
+    fn adopts_identical_unmanaged_skill_without_writing_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: tmp.path().join("skills"),
+        }];
+        let dir = tools[0].root.join("skill");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("SKILL.md");
+        fs::write(&file, "same").unwrap();
+        fs::write(dir.join(".DS_Store"), "ignored").unwrap();
+        let modified = fs::metadata(&file).unwrap().modified().unwrap();
+        let mut state = State::default();
+        let state_path = tmp.path().join("state.json");
+        apply(
+            plan(&[asset("different", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert!(state.installs.is_empty());
+        apply(
+            plan(&[asset("same", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), modified);
+        assert_eq!(load_state(&state_path).unwrap().installs.len(), 1);
+        apply(vec![], &tools, &state_path, &mut state, false, &mut Deny).unwrap();
+        assert!(!file.exists());
+        assert!(dir.join(".DS_Store").exists());
+    }
     #[cfg(unix)]
     #[test]
     fn accepts_symlinked_install_root() {
@@ -664,6 +765,59 @@ mod tests {
         fn approve(&mut self, _: &str, _: &[(String, String)]) -> bool {
             true
         }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn executable_scripts_require_approval_and_unchanged_modes_are_preserved() {
+        use std::os::unix::fs::PermissionsExt;
+        let tmp = tempfile::tempdir().unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: tmp.path().join("skills"),
+        }];
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let script = asset("#!/bin/sh\necho hi", "run.sh");
+        let run = |asset: Asset, state: &mut State, reporter: &mut dyn Reporter| {
+            // apply is generic over a sized reporter, so wrap the trait object.
+            struct Wrap<'a>(&'a mut dyn Reporter);
+            impl Reporter for Wrap<'_> {
+                fn message(&mut self, text: &str) {
+                    self.0.message(text);
+                }
+                fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool {
+                    self.0.approve(name, changes)
+                }
+            }
+            apply(
+                plan(&[asset], &tools).unwrap(),
+                &tools,
+                &state_path,
+                state,
+                false,
+                &mut Wrap(reporter),
+            )
+            .unwrap();
+        };
+        run(script.clone(), &mut state, &mut Deny);
+        let path = tools[0].root.join("skill/run.sh");
+        assert!(!path.exists());
+        run(script.clone(), &mut state, &mut Messages::default());
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+        let mut updated = script.clone();
+        updated.files.push(AssetFile {
+            path: "notes.md".into(),
+            content: "notes".into(),
+        });
+        run(updated, &mut state, &mut Deny);
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o644
+        );
     }
     #[test]
     fn unchanged_is_not_rewritten_and_deleted_skill_is_restored() {
