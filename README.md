@@ -106,3 +106,9 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 ## 라이선스
 
 [MIT License](LICENSE)
+
+### Registry 자산 관리
+
+관리자 대시보드의 Registry에서 SKILL, INSTRUCTION, MCP, HOOK, PLUGIN 자산을 등록하고 파일 묶음의 버전을 게시·조회할 수 있다. 대상은 COMMON, CLAUDE_CODE, CODEX, HERMES이며 HOOK과 PLUGIN은 도구별 대상으로만 등록한다. 파일 경로는 상대 경로이며 버전당 최대 50개, 파일당 최대 100,000자다. Agents의 자산 접근 창에서 에이전트별 접근을 허용하거나 회수한다. 로컬 텍스트 파일을 업로드하거나 화면에서 직접 파일을 편집할 수 있다.
+
+관리자 인증 후 `/api/admin/assets`에서 목록 조회와 등록을, `/api/admin/assets/{id}/versions`에서 버전 목록과 게시를, `/api/admin/assets/{id}/versions/{version}`에서 내용을 조회한다. `/api/admin/assets/{id}/access`는 접근 목록을 반환하며 `/api/admin/assets/{id}/access/{agentId}`에 PUT 또는 DELETE로 접근을 허용하거나 회수한다. 자산 다운로드와 클라이언트 동기화는 제공하지 않는다.
