@@ -734,6 +734,10 @@ legend {
   gap: 16px;
 }
 
+.panel-page > .page-header {
+  margin-bottom: 0;
+}
+
 .filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dense-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
 .summary-number { font-size: 28px; font-variant-numeric: tabular-nums; }
