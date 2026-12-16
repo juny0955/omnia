@@ -6,6 +6,8 @@ package dev.junyoung.omnia.agent.internal.persistence.jooq;
 
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Agent;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Credential;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Machine;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.MachineCredential;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Permission;
 
 
@@ -24,6 +26,16 @@ public class Tables {
      * The table <code>agent.credential</code>.
      */
     public static final Credential CREDENTIAL = Credential.CREDENTIAL;
+
+    /**
+     * The table <code>agent.machine</code>.
+     */
+    public static final Machine MACHINE = Machine.MACHINE;
+
+    /**
+     * The table <code>agent.machine_credential</code>.
+     */
+    public static final MachineCredential MACHINE_CREDENTIAL = MachineCredential.MACHINE_CREDENTIAL;
 
     /**
      * The table <code>agent.permission</code>.

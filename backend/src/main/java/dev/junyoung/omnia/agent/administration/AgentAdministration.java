@@ -29,6 +29,8 @@ public interface AgentAdministration {
 	 */
 	void updateAgent(UUID agentId, String name, String description, Set<Permission> permissions, AgentStatus status);
 
+	void setMachine(UUID agentId, UUID machineId);
+
 	/**
 	 * ttl이 null이면 만료 없는 토큰을 발급한다.
 	 *

@@ -102,25 +102,25 @@ public class AssetRepository {
 	}
 
 	/** 이미 있으면 그대로 둔다. */
-	public void insertAccess(UUID agentId, UUID assetId) {
+	public void insertAccess(UUID machineId, UUID assetId) {
 		dsl.insertInto(ASSET_ACCESS)
-			.set(ASSET_ACCESS.AGENT_ID, agentId)
+			.set(ASSET_ACCESS.MACHINE_ID, machineId)
 			.set(ASSET_ACCESS.ASSET_ID, assetId)
 			.onConflictDoNothing()
 			.execute();
 	}
 
 	public List<AssetAccessGrant> listAccess(UUID assetId) {
-		return dsl.select(ASSET_ACCESS.AGENT_ID, ASSET_ACCESS.CREATED_AT)
+		return dsl.select(ASSET_ACCESS.MACHINE_ID, ASSET_ACCESS.CREATED_AT)
 			.from(ASSET_ACCESS)
 			.where(ASSET_ACCESS.ASSET_ID.eq(assetId))
-			.orderBy(ASSET_ACCESS.CREATED_AT, ASSET_ACCESS.AGENT_ID)
+			.orderBy(ASSET_ACCESS.CREATED_AT, ASSET_ACCESS.MACHINE_ID)
 			.fetch(r -> new AssetAccessGrant(r.value1(), r.value2()));
 	}
 
-	public void deleteAccess(UUID agentId, UUID assetId) {
+	public void deleteAccess(UUID machineId, UUID assetId) {
 		dsl.deleteFrom(ASSET_ACCESS)
-			.where(ASSET_ACCESS.AGENT_ID.eq(agentId))
+			.where(ASSET_ACCESS.MACHINE_ID.eq(machineId))
 			.and(ASSET_ACCESS.ASSET_ID.eq(assetId))
 			.execute();
 	}
@@ -129,17 +129,17 @@ public class AssetRepository {
 		return summaries(ASSET.TYPE.eq(type.name()));
 	}
 
-	public List<AssetSummary> listAccessibleSummaries(UUID agentId, AssetType type) {
-		return summaries(ASSET.TYPE.eq(type.name()).and(accessibleBy(agentId)));
+	public List<AssetSummary> listAccessibleSummaries(UUID machineId, AssetType type) {
+		return summaries(ASSET.TYPE.eq(type.name()).and(accessibleBy(machineId)));
 	}
 
-	public Optional<AssetContent> findAccessibleContent(UUID agentId, AssetType type, String name, AssetTarget target) {
+	public Optional<AssetContent> findAccessibleContent(UUID machineId, AssetType type, String name, AssetTarget target) {
 		return content(ASSET.TYPE.eq(type.name()).and(ASSET.NAME.eq(name)).and(ASSET.TARGET.eq(target.name()))
-			.and(accessibleBy(agentId)));
+			.and(accessibleBy(machineId)));
 	}
 
-	public Optional<AssetContent> findAccessibleContentById(UUID agentId, UUID assetId) {
-		return content(ASSET.ID.eq(assetId).and(accessibleBy(agentId)));
+	public Optional<AssetContent> findAccessibleContentById(UUID machineId, UUID assetId) {
+		return content(ASSET.ID.eq(assetId).and(accessibleBy(machineId)));
 	}
 
 	private Optional<AssetContent> content(Condition condition) {
@@ -163,10 +163,10 @@ public class AssetRepository {
 			select(max(NEWER.VERSION)).from(NEWER).where(NEWER.ASSET_ID.eq(ASSET.ID)));
 	}
 
-	private static Condition accessibleBy(UUID agentId) {
+	private static Condition accessibleBy(UUID machineId) {
 		return exists(selectOne().from(ASSET_ACCESS)
 			.where(ASSET_ACCESS.ASSET_ID.eq(ASSET.ID))
-			.and(ASSET_ACCESS.AGENT_ID.eq(agentId)));
+			.and(ASSET_ACCESS.MACHINE_ID.eq(machineId)));
 	}
 
 	public record LatestVersion(int version, List<AssetFile> files) {

@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 import dev.junyoung.omnia.TestcontainersConfiguration;
-import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 
 @SpringBootTest
@@ -30,7 +30,7 @@ import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 class AssetAdminApiTests {
 	@Autowired MockMvc mvc;
 	@Autowired AdminTokenStore tokens;
-	@Autowired AgentAdministration agents;
+	@Autowired Machines machines;
 
 	@Test
 	@DisplayName("자산과 버전을 관리하고 접근을 허용하고 회수한다")
@@ -46,9 +46,9 @@ class AssetAdminApiTests {
 			.andExpect(status().isCreated()).andExpect(jsonPath("$.version").value(2));
 		mvc.perform(get(base + "/versions").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
 		mvc.perform(get(base + "/versions/1").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$.files[0].content").value("one"));
-		UUID agent = agents.createAgent("asset-agent", null, Set.of());
+		UUID agent = machines.create("asset-machine", null);
 		mvc.perform(put(base + "/access/" + agent).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
-		mvc.perform(get(base + "/access").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$[0].agentId").value(agent.toString()));
+		mvc.perform(get(base + "/access").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$[0].machineId").value(agent.toString()));
 		mvc.perform(delete(base + "/access/" + agent).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
 		mvc.perform(get(base + "/access").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(jsonPath("$.length()").value(0));
 	}

@@ -62,9 +62,9 @@ public class AssetAccess extends TableImpl<AssetAccessRecord> {
     }
 
     /**
-     * The column <code>registry.asset_access.agent_id</code>.
+     * The column <code>registry.asset_access.machine_id</code>.
      */
-    public final TableField<AssetAccessRecord, UUID> AGENT_ID = createField(DSL.name("agent_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<AssetAccessRecord, UUID> MACHINE_ID = createField(DSL.name("machine_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
      * The column <code>registry.asset_access.asset_id</code>.

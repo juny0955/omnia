@@ -5,6 +5,8 @@ package dev.junyoung.omnia.agent.internal.persistence.jooq;
 
 
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Credential;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Machine;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.MachineCredential;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Permission;
 
 import java.util.Arrays;
@@ -40,6 +42,16 @@ public class Agent extends SchemaImpl {
     public final Credential CREDENTIAL = Credential.CREDENTIAL;
 
     /**
+     * The table <code>agent.machine</code>.
+     */
+    public final Machine MACHINE = Machine.MACHINE;
+
+    /**
+     * The table <code>agent.machine_credential</code>.
+     */
+    public final MachineCredential MACHINE_CREDENTIAL = MachineCredential.MACHINE_CREDENTIAL;
+
+    /**
      * The table <code>agent.permission</code>.
      */
     public final Permission PERMISSION = Permission.PERMISSION;
@@ -62,6 +74,8 @@ public class Agent extends SchemaImpl {
         return Arrays.asList(
             dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Agent.AGENT_,
             Credential.CREDENTIAL,
+            Machine.MACHINE,
+            MachineCredential.MACHINE_CREDENTIAL,
             Permission.PERMISSION
         );
     }

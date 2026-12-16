@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
-import dev.junyoung.omnia.agent.directory.AgentDirectory;
+import dev.junyoung.omnia.agent.machine.Machines;
+
 import dev.junyoung.omnia.registry.AssetContent;
 import dev.junyoung.omnia.registry.AssetReader;
 import dev.junyoung.omnia.registry.AssetTarget;
@@ -19,30 +19,28 @@ import dev.junyoung.omnia.registry.AssetType;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/agent")
+@RequestMapping("/api/machine")
 @RequiredArgsConstructor
-class AgentSyncController {
+class MachineSyncController {
 
- private final AgentDirectory directory;
  private final AssetReader assets;
 
  record Identity(UUID id, String name) {}
  record Summary(UUID id, AssetType type, String name, AssetTarget target, int version) {}
 
  @GetMapping("/me")
- Identity me(@AuthenticationPrincipal AuthenticatedAgent agent) {
-  var profile = directory.find(agent.agentId()).orElseThrow();
-  return new Identity(profile.id(), profile.name());
+ Identity me(@AuthenticationPrincipal Machines.Machine machine) {
+  return new Identity(machine.id(), machine.name());
  }
 
  @GetMapping("/assets")
- List<Summary> assets(@AuthenticationPrincipal AuthenticatedAgent agent) {
-  return Arrays.stream(AssetType.values()).flatMap(type -> assets.list(agent.agentId(), type).stream())
+ List<Summary> assets(@AuthenticationPrincipal Machines.Machine machine) {
+  return Arrays.stream(AssetType.values()).flatMap(type -> assets.list(machine.id(), type).stream())
    .map(a -> new Summary(a.id(), a.type(), a.name(), a.target(), a.version())).toList();
  }
 
  @GetMapping("/assets/{id}")
- AssetContent asset(@AuthenticationPrincipal AuthenticatedAgent agent, @PathVariable UUID id) {
-  return assets.getById(agent.agentId(), id);
+ AssetContent asset(@AuthenticationPrincipal Machines.Machine machine, @PathVariable UUID id) {
+  return assets.getById(machine.id(), id);
  }
 }

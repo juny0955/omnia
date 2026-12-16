@@ -40,7 +40,7 @@ npm run dev
 
 ### 머신 동기화 읽기 API
 
-에이전트 Bearer 토큰으로 `GET /api/agent/me`에서 `{id, name}`을 조회한다.
-`GET /api/agent/assets`는 접근 가능한 자산의 `{id, type, name, target, version}` 배열을 반환하고,
-`GET /api/agent/assets/{id}`는 최신 버전의 `{type, name, target, version, files}`를 반환한다.
+머신 Bearer 토큰으로 `GET /api/machine/me`에서 `{id, name}`을 조회한다.
+`GET /api/machine/assets`는 접근 가능한 자산의 `{id, type, name, target, version}` 배열을 반환하고,
+`GET /api/machine/assets/{id}`는 최신 버전의 `{type, name, target, version, files}`를 반환한다.
 접근할 수 없거나 존재하지 않는 자산은 404를 반환한다.

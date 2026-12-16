@@ -16,12 +16,13 @@ public record AgentResponse(
 	AgentType type,
 	AgentStatus status,
 	List<String> permissions,
-	OffsetDateTime createdAt
+	OffsetDateTime createdAt,
+	UUID machineId
 ) {
 
 	public static AgentResponse from(AgentSummary agent) {
 		List<String> permissions = agent.permissions().stream().map(Permission::getValue).sorted().toList();
 		return new AgentResponse(agent.id(), agent.name(), agent.description(), agent.type(), agent.status(), permissions,
-			agent.createdAt());
+			agent.createdAt(), agent.machineId());
 	}
 }

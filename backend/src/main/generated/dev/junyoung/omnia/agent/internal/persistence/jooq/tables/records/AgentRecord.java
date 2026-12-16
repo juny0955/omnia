@@ -119,6 +119,20 @@ public class AgentRecord extends UpdatableRecordImpl<AgentRecord> {
         return (String) get(6);
     }
 
+    /**
+     * Setter for <code>agent.agent.machine_id</code>.
+     */
+    public void setMachineId(UUID value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>agent.agent.machine_id</code>.
+     */
+    public UUID getMachineId() {
+        return (UUID) get(7);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -142,7 +156,7 @@ public class AgentRecord extends UpdatableRecordImpl<AgentRecord> {
     /**
      * Create a detached, initialised AgentRecord
      */
-    public AgentRecord(UUID id, String name, String description, String status, OffsetDateTime createdAt, OffsetDateTime updatedAt, String type) {
+    public AgentRecord(UUID id, String name, String description, String status, OffsetDateTime createdAt, OffsetDateTime updatedAt, String type, UUID machineId) {
         super(Agent.AGENT_);
 
         setId(id);
@@ -152,6 +166,7 @@ public class AgentRecord extends UpdatableRecordImpl<AgentRecord> {
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
         setType(type);
+        setMachineId(machineId);
         resetTouchedOnNotNull();
     }
 }

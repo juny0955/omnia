@@ -6,9 +6,13 @@ package dev.junyoung.omnia.agent.internal.persistence.jooq;
 
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Agent;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Credential;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Machine;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.MachineCredential;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Permission;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.AgentRecord;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.CredentialRecord;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.MachineCredentialRecord;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.MachineRecord;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.PermissionRecord;
 
 import org.jooq.ForeignKey;
@@ -34,12 +38,18 @@ public class Keys {
     public static final UniqueKey<AgentRecord> AGENT_PKEY = Internal.createUniqueKey(Agent.AGENT_, DSL.name("agent_pkey"), new TableField[] { Agent.AGENT_.ID }, true);
     public static final UniqueKey<CredentialRecord> CREDENTIAL_PKEY = Internal.createUniqueKey(Credential.CREDENTIAL, DSL.name("credential_pkey"), new TableField[] { Credential.CREDENTIAL.ID }, true);
     public static final UniqueKey<CredentialRecord> CREDENTIAL_TOKEN_HASH_KEY = Internal.createUniqueKey(Credential.CREDENTIAL, DSL.name("credential_token_hash_key"), new TableField[] { Credential.CREDENTIAL.TOKEN_HASH }, true);
+    public static final UniqueKey<MachineRecord> MACHINE_NAME_KEY = Internal.createUniqueKey(Machine.MACHINE, DSL.name("machine_name_key"), new TableField[] { Machine.MACHINE.NAME }, true);
+    public static final UniqueKey<MachineRecord> MACHINE_PKEY = Internal.createUniqueKey(Machine.MACHINE, DSL.name("machine_pkey"), new TableField[] { Machine.MACHINE.ID }, true);
+    public static final UniqueKey<MachineCredentialRecord> MACHINE_CREDENTIAL_PKEY = Internal.createUniqueKey(MachineCredential.MACHINE_CREDENTIAL, DSL.name("machine_credential_pkey"), new TableField[] { MachineCredential.MACHINE_CREDENTIAL.ID }, true);
+    public static final UniqueKey<MachineCredentialRecord> MACHINE_CREDENTIAL_TOKEN_HASH_KEY = Internal.createUniqueKey(MachineCredential.MACHINE_CREDENTIAL, DSL.name("machine_credential_token_hash_key"), new TableField[] { MachineCredential.MACHINE_CREDENTIAL.TOKEN_HASH }, true);
     public static final UniqueKey<PermissionRecord> PERMISSION_PKEY = Internal.createUniqueKey(Permission.PERMISSION, DSL.name("permission_pkey"), new TableField[] { Permission.PERMISSION.AGENT_ID, Permission.PERMISSION.PERMISSION_ }, true);
 
     // -------------------------------------------------------------------------
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final ForeignKey<AgentRecord, MachineRecord> AGENT__AGENT_MACHINE_ID_FKEY = Internal.createForeignKey(Agent.AGENT_, DSL.name("agent_machine_id_fkey"), new TableField[] { Agent.AGENT_.MACHINE_ID }, Keys.MACHINE_PKEY, new TableField[] { Machine.MACHINE.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<CredentialRecord, AgentRecord> CREDENTIAL__CREDENTIAL_AGENT_ID_FKEY = Internal.createForeignKey(Credential.CREDENTIAL, DSL.name("credential_agent_id_fkey"), new TableField[] { Credential.CREDENTIAL.AGENT_ID }, Keys.AGENT_PKEY, new TableField[] { Agent.AGENT_.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<MachineCredentialRecord, MachineRecord> MACHINE_CREDENTIAL__MACHINE_CREDENTIAL_MACHINE_ID_FKEY = Internal.createForeignKey(MachineCredential.MACHINE_CREDENTIAL, DSL.name("machine_credential_machine_id_fkey"), new TableField[] { MachineCredential.MACHINE_CREDENTIAL.MACHINE_ID }, Keys.MACHINE_PKEY, new TableField[] { Machine.MACHINE.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<PermissionRecord, AgentRecord> PERMISSION__PERMISSION_AGENT_ID_FKEY = Internal.createForeignKey(Permission.PERMISSION, DSL.name("permission_agent_id_fkey"), new TableField[] { Permission.PERMISSION.AGENT_ID }, Keys.AGENT_PKEY, new TableField[] { Agent.AGENT_.ID }, true, ForeignKeyRule.NO_ACTION, ForeignKeyRule.NO_ACTION);
 }

@@ -38,6 +38,7 @@ public class AdministrationService implements AgentAdministration {
 
 	private final AgentRepository repository;
 	private final Clock clock;
+	private final dev.junyoung.omnia.agent.machine.Machines machines;
 
 	@Override
 	@Transactional
@@ -73,6 +74,14 @@ public class AdministrationService implements AgentAdministration {
 		}
 		repository.deletePermissions(agentId);
 		repository.insertPermissions(agentId, permissions);
+	}
+
+	@Override
+	@Transactional
+	public void setMachine(UUID agentId, UUID machineId) {
+		if (repository.findType(agentId).isEmpty()) throw new AgentNotFoundException(agentId);
+		if (machineId != null && machines.find(machineId).isEmpty()) throw new dev.junyoung.omnia.agent.machine.MachineNotFoundException(machineId);
+		repository.setMachine(agentId, machineId);
 	}
 
 	@Override

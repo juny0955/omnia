@@ -22,16 +22,16 @@ public class AssetAccessRecord extends UpdatableRecordImpl<AssetAccessRecord> {
     private static final long serialVersionUID = 1L;
 
     /**
-     * Setter for <code>registry.asset_access.agent_id</code>.
+     * Setter for <code>registry.asset_access.machine_id</code>.
      */
-    public void setAgentId(UUID value) {
+    public void setMachineId(UUID value) {
         set(0, value);
     }
 
     /**
-     * Getter for <code>registry.asset_access.agent_id</code>.
+     * Getter for <code>registry.asset_access.machine_id</code>.
      */
-    public UUID getAgentId() {
+    public UUID getMachineId() {
         return (UUID) get(0);
     }
 
@@ -86,10 +86,10 @@ public class AssetAccessRecord extends UpdatableRecordImpl<AssetAccessRecord> {
     /**
      * Create a detached, initialised AssetAccessRecord
      */
-    public AssetAccessRecord(UUID agentId, UUID assetId, OffsetDateTime createdAt) {
+    public AssetAccessRecord(UUID machineId, UUID assetId, OffsetDateTime createdAt) {
         super(AssetAccess.ASSET_ACCESS);
 
-        setAgentId(agentId);
+        setMachineId(machineId);
         setAssetId(assetId);
         setCreatedAt(createdAt);
         resetTouchedOnNotNull();
