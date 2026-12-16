@@ -51,6 +51,11 @@ public class CurationService implements InboxCuration {
 	}
 
 	@Override
+	public void release(UUID inboxId) {
+		processing.release(inboxId);
+	}
+
+	@Override
 	@Transactional
 	public CurationResult complete(UUID inboxId, UUID agentId, List<CurationChange> changes) {
 		Application application = new Application();
