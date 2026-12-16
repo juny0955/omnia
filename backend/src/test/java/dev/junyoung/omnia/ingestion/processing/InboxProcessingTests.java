@@ -202,6 +202,23 @@ class InboxProcessingTests {
 	}
 
 	@Test
+	@DisplayName("선점 취소는 시도와 이력을 남기지 않는다")
+	void releaseDoesNotConsumeAttempt() {
+		UUID id = submit("제목", "본문");
+		processing.claim();
+		processing.fail(id, curator, "오류");
+		processing.claim();
+
+		processing.release(id);
+
+		assertThat(row(id).get("status")).isEqualTo("PENDING");
+		assertThat(row(id).get("started_set")).isEqualTo(false);
+		assertThat(row(id).get("attempt_count")).isEqualTo(1);
+		assertThat(history(id)).hasSize(1);
+		assertThat(processing.claim().orElseThrow().attempt()).isEqualTo(2);
+	}
+
+	@Test
 	@DisplayName("시도가 남아 있으면 fail은 PENDING으로 되돌리고 다음 claim이 시도 2회로 가져온다")
 	void failReturnsToPending() {
 		UUID id = submit("제목", "본문");
@@ -250,6 +267,8 @@ class InboxProcessingTests {
 	void rejectsNonProcessingItem() {
 		UUID id = submit("제목", "본문");
 
+		assertThatThrownBy(() -> processing.release(id))
+			.isInstanceOf(InboxNotProcessingException.class);
 		assertThatThrownBy(() -> processing.complete(id, curator, List.of()))
 			.isInstanceOf(InboxNotProcessingException.class);
 		assertThatThrownBy(() -> processing.reject(id, curator, "사유"))

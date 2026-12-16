@@ -12,6 +12,9 @@ public interface InboxCuration {
 	/** 가장 오래된 처리 대기 항목 하나를 가져온다. 대기 항목이 없으면 비어 있다. */
 	Optional<ClaimedInbox> claim();
 
+	/** 이번 시도를 취소하고 항목을 PENDING으로 되돌린다. */
+	void release(UUID inboxId);
+
 	/**
 	 * 변경을 순서대로 knowledge에 반영하고 항목을 COMPLETED로 확정한다. 모두 한 트랜잭션이라
 	 * 하나라도 실패하면 아무것도 반영되지 않고 항목은 PROCESSING으로 남는다. 변경이 비어 있어도 된다.

@@ -14,6 +14,9 @@ public interface InboxProcessing {
 	 */
 	Optional<ClaimedInbox> claim();
 
+	/** 이번 시도를 취소하고 항목을 PENDING으로 되돌린다. */
+	void release(UUID inboxId);
+
 	/** PROCESSING 항목을 COMPLETED로 확정하고 처리 결과를 기록한다. 결과는 비어 있어도 된다. */
 	void complete(UUID inboxId, UUID processedBy, List<ProcessingResult> results);
 

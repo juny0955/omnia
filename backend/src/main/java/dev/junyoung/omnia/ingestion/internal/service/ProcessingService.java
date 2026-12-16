@@ -40,6 +40,13 @@ public class ProcessingService implements InboxProcessing {
 
 	@Override
 	@Transactional
+	public void release(UUID inboxId) {
+		lockProcessing(inboxId);
+		inboxRepository.release(inboxId);
+	}
+
+	@Override
+	@Transactional
 	public void complete(UUID inboxId, UUID processedBy, List<ProcessingResult> results) {
 		requireAgent(processedBy);
 		List<ProcessingResult> safeResults = (results == null) ? List.of() : List.copyOf(results);

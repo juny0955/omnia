@@ -108,6 +108,15 @@ public class InboxRepository {
 				r.get(INBOX.STARTED_AT)));
 	}
 
+	public void release(UUID id) {
+		dsl.update(INBOX)
+			.set(INBOX.STATUS, InboxStatus.PENDING.name())
+			.setNull(INBOX.STARTED_AT)
+			.set(INBOX.ATTEMPT_COUNT, INBOX.ATTEMPT_COUNT.minus(1))
+			.where(INBOX.ID.eq(id))
+			.execute();
+	}
+
 	/** 처리를 끝내고 상태를 바꾼다. COMPLETED·REJECTED일 때만 processedAt이 채워진다. */
 	public void finishProcessing(UUID id, InboxStatus status, OffsetDateTime processedAt) {
 		dsl.update(INBOX)
