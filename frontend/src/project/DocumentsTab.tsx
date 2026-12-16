@@ -20,7 +20,7 @@ export function DocumentsTab({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <div className="inbox-toolbar">
+      <div className="inbox-toolbar filter-toolbar project-tab-toolbar">
         <h2>문서</h2>
         <select className="input pill" aria-label="유형" value={type} onChange={(event) => setType(event.target.value)}>
           <option value="">전체 유형</option>
@@ -39,7 +39,7 @@ export function DocumentsTab({ projectId }: { projectId: string }) {
         </p>
       )}
       {documents.data?.length === 0 && <p className="note">문서가 없습니다.</p>}
-      <ul className="card-list">
+      <ul className="card-list project-document-list">
         {documents.data?.map((document) => (
           <li key={document.id}>
             <button type="button" className="doc-card" onClick={() => setSelected(document.id)}>
