@@ -12,6 +12,7 @@ export function Settings() {
   const setting = useResource<Setting>('/api/admin/curation/settings')
   const [options, setOptions] = useState<{ agents: Agent[]; models: Option[] }>()
   const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
   useEffect(() => {
     Promise.all([api<Agent[]>('/api/admin/agents'), api<Provider[]>('/api/admin/llm/providers')]).then(async ([agents, providers]) => {
       const models = await Promise.all(providers.map(async (p) => (await api<Model[]>(`/api/admin/llm/providers/${p.id}/models`)).map((m) => ({ id: m.id, label: `${p.name} / ${m.modelIdentifier}${p.enabled && m.enabled ? '' : ' (중지)'}` }))))
@@ -21,23 +22,23 @@ export function Settings() {
   return <>
     {(error || setting.error) && <p className="error" role="alert">{error || setting.error}</p>}
     {!error && !setting.error && (!setting.data || !options) && <p className="note">불러오는 중…</p>}
-    {setting.data && options && <SettingsForm key={setting.data.updatedAt} setting={setting.data} options={options} onSaved={setting.reload} />}
+    {saved && <p className="note" role="status">저장했습니다.</p>}
+    {setting.data && options && <SettingsForm key={setting.data.updatedAt} setting={setting.data} options={options} onSaved={() => { setSaved(true); setting.reload() }} onSubmitting={() => setSaved(false)} />}
   </>
 }
 
-function SettingsForm({ setting, options, onSaved }: { setting: Setting; options: { agents: Agent[]; models: Option[] }; onSaved: () => void }) {
+function SettingsForm({ setting, options, onSaved, onSubmitting }: { setting: Setting; options: { agents: Agent[]; models: Option[] }; onSaved: () => void; onSubmitting: () => void }) {
   const [agentId, setAgentId] = useState(setting.agentId ?? '')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const [saved, setSaved] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setPending(true); setError(''); setSaved(false)
+    setPending(true); setError(''); onSubmitting()
     try {
       const { updatedAt: _updatedAt, ...original } = setting
       await api('/api/admin/curation/settings', { method: 'PUT', body: { ...original, enabled: form.has('enabled'), agentId: agentId || null, llmModelId: form.get('llmModelId') || null, cron: String(form.get('cron')).trim() || null, zone: form.get('zone'), maxItemsPerRun: Number(form.get('maxItemsPerRun')), itemTimeoutSeconds: Number(form.get('itemTimeoutSeconds')) } })
-      setSaved(true); onSaved()
+      onSaved()
     } catch (e) { setError((e as Error).message) } finally { setPending(false) }
   }
   return <form onSubmit={submit} className="form">
@@ -58,7 +59,7 @@ function SettingsForm({ setting, options, onSaved }: { setting: Setting; options
     <TextField label="시간대" name="zone" defaultValue={setting.zone} required />
     <TextField label="실행당 최대 항목 수" name="maxItemsPerRun" type="number" min={1} defaultValue={setting.maxItemsPerRun} required />
     <TextField label="항목 제한 시간(초)" name="itemTimeoutSeconds" type="number" min={1} defaultValue={setting.itemTimeoutSeconds} required />
-    {error && <p className="error" role="alert">{error}</p>}{saved && <p className="note">저장했습니다.</p>}
+    {error && <p className="error" role="alert">{error}</p>}
     <div className="actions"><button className="button button-primary" disabled={pending}>저장</button></div>
   </form>
 }
