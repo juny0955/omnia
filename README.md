@@ -85,10 +85,14 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 
 | 도구 | 설명 | 필요 권한 |
 |---|---|---|
-| `inbox_submit`, `inbox_status` | 정보 제출과 처리 상태 확인 | `ingestion:submit` |
+| `inbox_submit`, `inbox_status` | 지식과 프로젝트 문서에 반영할 정보 제출 및 처리 상태 확인 | `ingestion:submit` |
 | `knowledge_search`, `knowledge_get`, `knowledge_tags` | 지식 검색과 조회 | `knowledge:read` |
 | `prompt_list`, `prompt_get` | 접근이 허용된 프롬프트 조회 | — |
 | `judge_boolean`, `judge_choice`, `judge_score` | 텍스트를 판단 전용 모델로 빠르게 판단(예/아니오 확률, 선택지 분류, 단계 점수) | `decision:evaluate` |
+| `project_list`, `project_get`, `project_context` | 프로젝트 목록, 상세, 작업 시작에 필요한 맥락 조회 | `project:read` |
+| `project_document_list`, `project_document_get` | 프로젝트 문서 목록과 본문 조회 | `project:read` |
+| `project_task_list`, `project_task_get` | 작업 목록과 상세, 하위 작업, 기록 조회 | `project:read` |
+| `project_task_create`, `project_task_update`, `project_task_note_add` | 작업 생성·수정 및 기록 추가 | `project:task:write` |
 
 판단 도구는 입력을 외부 서비스(TypeSafe Jev)로 전송하며, `OMNIA_JEV_API_KEY`를 설정해야 동작합니다. 호출량은 에이전트당 분당 30회로 제한되고 입력 길이에도 상한이 있습니다. 결과는 확률이나 점수일 뿐이므로 임계값과 후속 행동은 호출하는 쪽이 정합니다.
 
