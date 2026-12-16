@@ -3,6 +3,7 @@ package dev.junyoung.omnia.curation.internal.processing;
 import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -37,6 +38,9 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import dev.junyoung.omnia.curation.CreateChange;
 import dev.junyoung.omnia.curation.CurationChange;
@@ -53,6 +57,8 @@ import dev.junyoung.omnia.curation.internal.executor.BuiltinExecutor;
 import dev.junyoung.omnia.curation.internal.model.ItemOutcome;
 import dev.junyoung.omnia.curation.internal.model.ItemRecord;
 import dev.junyoung.omnia.llm.models.LlmModels;
+import dev.junyoung.omnia.project.core.ProjectReader;
+import dev.junyoung.omnia.project.document.ProjectDocumentReader;
 
 @DisplayName("Inbox 항목 처리기")
 class ItemProcessorTests {
@@ -110,9 +116,10 @@ class ItemProcessorTests {
 
 	private RunContext context(String systemPrompt, Duration timeout) {
 		try {
-			var session = new BuiltinExecutor(llmModels, knowledge, mock(dev.junyoung.omnia.project.document.ProjectDocumentReader.class),
-				props.toolLimits(), itemExecutor).open(modelId);
-			return new RunContext(agentId, session, systemPrompt, timeout);
+			var builtin = new BuiltinExecutor(llmModels, knowledge, mock(ProjectDocumentReader.class),
+				props.toolLimits(), itemExecutor);
+			return new RunContext(agentId, builtin.open(modelId), builtin.openProject(modelId),
+				(domain, otherDomain) -> systemPrompt, timeout);
 		} catch (Exception e) {
 			throw new IllegalStateException(e);
 		}
@@ -279,7 +286,12 @@ class ItemProcessorTests {
 	}
 
 	private ItemProcessor processorWith(DecisionProperties decisionProperties) {
-		return new ItemProcessor(curation, props.decisionValidator(), decisions, decisionProperties);
+		var manager = mock(PlatformTransactionManager.class);
+		when(manager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
+		return new ItemProcessor(curation, props.decisionValidator(),
+			new ProjectDecisionValidator(props.maxChanges(), props.tools().maxBodyChars()),
+			new CurationRouter(decisions, decisionProperties, mock(ProjectReader.class)), itemExecutor,
+			new TransactionTemplate(manager));
 	}
 
 	private void score(double probability) {
@@ -287,13 +299,13 @@ class ItemProcessorTests {
 	}
 
 	@Test
-	@DisplayName("보존 가치가 임계값 이하이면 LLM 없이 점수를 사유로 반려한다")
+	@DisplayName("보존 가치가 임계값 이하이면 LLM 없이 반려한다")
 	void rejectsLowValueWithoutLlm() {
 		score(0.08);
 
 		ItemRecord record = run();
 
-		verify(curation).reject(eq(item.id()), eq(agentId), contains("0.08"));
+		verify(curation).reject(eq(item.id()), eq(agentId), eq("보존 가치 낮음"));
 		verify(curation, never()).complete(any(), any(), anyList());
 		assertThat(model.prompts).isEmpty();
 		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
@@ -310,7 +322,9 @@ class ItemProcessorTests {
 		verify(curation).reject(eq(item.id()), eq(agentId), anyString());
 		assertThat(model.prompts).isEmpty();
 
-		score(0.31);
+		score(0.9);
+		doReturn(new BooleanDecision(0.31)).when(decisions)
+			.decide(eq(InboxPolicies.ROUTING_VALUE), anyString(), any(), any());
 		model.answer = prompt -> COMPLETE_JSON;
 		ItemRecord record = run();
 
@@ -331,17 +345,16 @@ class ItemProcessorTests {
 	}
 
 	@Test
-	@DisplayName("판단을 얻지 못하면 LLM이 처리한다")
-	void decisionUnavailableFallsBackToLlm() {
-		doThrow(new DecisionUnavailableException("Jev 호출에 실패했다", null)).when(decisions)
-			.decide(any(), anyString(), any(), any());
-		model.answer = prompt -> COMPLETE_JSON;
+	@DisplayName("Jev 실패 후 반환도 실패하면 원래 판단 오류를 보존한다")
+	void releaseFailurePreservesCause() {
+		var cause = new DecisionUnavailableException("Jev 호출에 실패했다", null);
+		var releaseError = new IllegalStateException("반환 실패");
+		doThrow(cause).when(decisions).decide(any(), anyString(), any(), any());
+		doThrow(releaseError).when(curation).release(item.id());
 
-		ItemRecord record = run();
-
-		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
-		assertThat(record.result()).isEqualTo("COMPLETED");
-		assertThat(model.prompts).hasSize(1);
+		assertThatThrownBy(this::run).isInstanceOf(RoutingUnavailableException.class).hasCause(cause);
+		assertThat(cause.getSuppressed()).containsExactly(releaseError);
+		assertThat(model.prompts).isEmpty();
 		verify(curation, never()).fail(any(), any(), anyString());
 	}
 
@@ -366,7 +379,7 @@ class ItemProcessorTests {
 
 		run();
 
-		verify(curation).reject(eq(item.id()), eq(agentId), contains("0.45"));
+		verify(curation).reject(eq(item.id()), eq(agentId), eq("보존 가치 낮음"));
 		assertThat(model.prompts).isEmpty();
 	}
 
@@ -378,7 +391,7 @@ class ItemProcessorTests {
 		run();
 
 		var state = org.mockito.ArgumentCaptor.forClass(String.class);
-		verify(decisions).decide(eq(InboxPolicies.RETENTION_VALUE), state.capture(), eq(agentId),
+		verify(decisions).decide(eq(InboxPolicies.ROUTING_VALUE), state.capture(), eq(agentId),
 			eq(new Subject("inbox", item.id())));
 		assertThat(state.getValue()).isEqualTo("제목\n\n원문 내용");
 	}
@@ -393,7 +406,7 @@ class ItemProcessorTests {
 		run();
 
 		var state = org.mockito.ArgumentCaptor.forClass(String.class);
-		verify(decisions).decide(any(), state.capture(), any(), any());
+		verify(decisions).decide(eq(InboxPolicies.ROUTING_VALUE), state.capture(), any(), any());
 		assertThat(state.getValue()).hasSize(10_000);
 	}
 

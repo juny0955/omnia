@@ -1,6 +1,8 @@
 package dev.junyoung.omnia.curation.internal.service;
 
 import java.time.Duration;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -24,6 +26,7 @@ import dev.junyoung.omnia.curation.internal.model.SystemAgent;
 import dev.junyoung.omnia.curation.internal.model.TriggerType;
 import dev.junyoung.omnia.curation.internal.processing.ItemProcessor;
 import dev.junyoung.omnia.curation.internal.processing.RunContext;
+import dev.junyoung.omnia.curation.internal.processing.RoutingUnavailableException;
 import dev.junyoung.omnia.curation.internal.repository.SettingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,8 +41,6 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class CurationRunner {
-
-	private static final InstructionDomain DOMAIN = InstructionDomain.KNOWLEDGE;
 
 	private final SettingRepository settings;
 	private final CurationRunRecorder recorder;
@@ -71,7 +72,7 @@ public class CurationRunner {
 	}
 
 	private RunResult complete(Begun begun) {
-		return begun.skipped() != null ? begun.skipped() : execute(begun.runId(), begun.setting());
+		return begun.skipped() != null ? begun.skipped() : execute(begun.runId(), begun.setting(), begun.instructions());
 	}
 
 	private Begun begin(TriggerType triggerType) {
@@ -82,9 +83,13 @@ public class CurationRunner {
 		Optional<String> unmet = unmetCondition(setting);
 		if (unmet.isPresent()) {
 			recorder.finish(runId, RunStatus.SKIPPED, unmet.get());
-			return new Begun(runId, setting, new RunResult(runId, RunStatus.SKIPPED));
+			return new Begun(runId, setting, Map.of(), new RunResult(runId, RunStatus.SKIPPED));
 		}
-		return new Begun(runId, setting, null);
+		try {
+			return new Begun(runId, setting, instructions.snapshot(), null);
+		} catch (Exception e) {
+			return new Begun(runId, setting, Map.of(), failed(runId, e));
+		}
 	}
 
 	private Optional<String> unmetCondition(CurationSetting setting) {
@@ -102,23 +107,38 @@ public class CurationRunner {
 		return Optional.empty();
 	}
 
-	private RunResult execute(UUID runId, CurationSetting setting) {
+	private RunResult execute(UUID runId, CurationSetting setting,
+		Map<InstructionDomain, InstructionView> snapshot) {
 		try {
 			CurationExecutor.Session session = executor.open(setting.llmModelId());
 			if (session.model() != null)
 				recorder.recordModel(runId, session.model());
-			InstructionView instruction = instructions.current(DOMAIN);
-			recorder.recordInstruction(runId, DOMAIN, instruction.version());
-			RunContext context = new RunContext(SystemAgent.ID, session, templates.compose(instruction.body()),
-				Duration.ofSeconds(setting.itemTimeoutSeconds()));
+			var projectSession = executor.openProject(setting.llmModelId());
+			var used = EnumSet.noneOf(InstructionDomain.class);
+			RunContext context = new RunContext(SystemAgent.ID, session, projectSession, (domain, otherDomain) -> {
+				InstructionView instruction = snapshot.get(domain);
+				String prompt = templates.compose(domain, instruction.body(), otherDomain);
+				if (!used.contains(domain)) {
+					recorder.recordInstruction(runId, domain, instruction.version());
+					used.add(domain);
+				}
+				return prompt;
+			}, Duration.ofSeconds(setting.itemTimeoutSeconds()));
 			boolean processed = processItems(runId, setting, context);
 			return processed
 				? finish(runId, RunStatus.SUCCEEDED, null)
 				: finish(runId, RunStatus.SKIPPED, "처리할 항목이 없습니다");
+		} catch (RoutingUnavailableException e) {
+			recorder.recordItem(runId, e.item());
+			return failed(runId, e);
 		} catch (Exception e) {
-			log.warn("큐레이션 실행 실패: run={}", runId, e);
-			return finish(runId, RunStatus.FAILED, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+			return failed(runId, e);
 		}
+	}
+
+	private RunResult failed(UUID runId, Exception e) {
+		log.warn("큐레이션 실행 실패: run={}", runId, e);
+		return finish(runId, RunStatus.FAILED, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
 	}
 
 	/** 하나라도 처리했으면 true. */
@@ -141,7 +161,8 @@ public class CurationRunner {
 		return new RunResult(runId, status);
 	}
 
-	/** skipped가 있으면 이미 건너뛰어 끝난 실행이다. */
-	private record Begun(UUID runId, CurationSetting setting, RunResult skipped) {
+	/** skipped가 있으면 이미 끝난 실행이다. */
+	private record Begun(UUID runId, CurationSetting setting, Map<InstructionDomain, InstructionView> instructions,
+		RunResult skipped) {
 	}
 }

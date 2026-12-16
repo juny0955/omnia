@@ -93,10 +93,14 @@ public class BuiltinExecutor implements CurationExecutor {
 			.call()
 			.responseEntity(resultType));
 		try {
-			return call.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+			return call.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
 		} catch (TimeoutException e) {
 			call.cancel(true);
-			throw new IllegalStateException("항목 처리 제한 시간(" + timeout.toSeconds() + "초)을 넘었다", e);
+			throw new IllegalStateException("항목 처리 제한 시간을 넘었다", e);
+		} catch (InterruptedException e) {
+			call.cancel(true);
+			Thread.currentThread().interrupt();
+			throw e;
 		} catch (ExecutionException e) {
 			throw e.getCause() instanceof Exception cause ? cause : e;
 		}
