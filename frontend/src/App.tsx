@@ -14,6 +14,8 @@ import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
+import { ProjectDetailPage } from './project/ProjectDetailPage.tsx'
+import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 import { RuntimePage } from './runtime/RuntimePage.tsx'
 
@@ -23,6 +25,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/inbox': <InboxPage />,
   '/knowledge': <KnowledgePage />,
   '/tags': <TagsPage />,
+  '/projects': <ProjectsPage />,
   '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
@@ -67,6 +70,7 @@ function App() {
               element={ELEMENTS[page.path] ?? <PageHeader title={page.title} />}
             />
           ))}
+          <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="/knowledge/:documentId" element={<DocumentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
