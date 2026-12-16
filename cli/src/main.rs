@@ -389,10 +389,11 @@ fn import_command(
                         ImportAction::Version(existing.id.clone())
                     }
                 }
-                Err(_) => {
+                Err(e) => {
                     eprintln!(
-                        "Failed {}: could not retrieve version",
-                        safe_text(&skill.name)
+                        "Failed {}: could not retrieve version: {}",
+                        safe_text(&skill.name),
+                        import_http_error(&e)
                     );
                     failed = true;
                     continue;
@@ -423,12 +424,14 @@ fn import_command(
         return Err("import cancelled".into());
     }
     for (skill, action) in planned {
-        let outcome: Result<(), Box<dyn Error>> = (|| {
+        let is_publication = !matches!(&action, ImportAction::Same(_));
+        let mut published = false;
+        let outcome: Result<(), String> = (|| {
             let id = match action {
                 ImportAction::New => {
-                    let response: Id = client.post(format!("{}/api/admin/assets", credentials.server)).bearer_auth(&admin.token).json(&serde_json::json!({"type":"SKILL","name":skill.name,"target":target,"description":skill.description,"files":skill.files})).send()?.error_for_status()?.json()?;
+                    let response: Id = client.post(format!("{}/api/admin/assets", credentials.server)).bearer_auth(&admin.token).json(&serde_json::json!({"type":"SKILL","name":skill.name,"target":target,"description":skill.description,"files":skill.files})).send().and_then(|r| r.error_for_status()).and_then(|r| r.json()).map_err(|e| format!("upload failed: {}", import_http_error(&e)))?;
                     if !valid_id(&response.id) {
-                        return Err("invalid asset ID".into());
+                        return Err("upload returned an invalid asset ID".into());
                     }
                     response.id
                 }
@@ -440,26 +443,34 @@ fn import_command(
                         ))
                         .bearer_auth(&admin.token)
                         .json(&serde_json::json!({"files":skill.files}))
-                        .send()?
-                        .error_for_status()?;
+                        .send()
+                        .and_then(|r| r.error_for_status())
+                        .map_err(|e| format!("upload failed: {}", import_http_error(&e)))?;
                     id
                 }
                 ImportAction::Same(id) => id,
             };
+            published = is_publication;
             client
                 .put(format!(
                     "{}/api/admin/assets/{id}/access/{}",
                     credentials.server, machine.id
                 ))
                 .bearer_auth(&admin.token)
-                .send()?
-                .error_for_status()?;
+                .send()
+                .and_then(|r| r.error_for_status())
+                .map_err(|e| format!("access grant failed: {}", import_http_error(&e)))?;
             Ok(())
         })();
         match outcome {
             Ok(()) => println!("Imported: {}", safe_text(&skill.name)),
-            Err(_) => {
-                eprintln!("Failed: {}", safe_text(&skill.name));
+            Err(e) => {
+                let detail = if published {
+                    " (registered or published; access not granted)"
+                } else {
+                    ""
+                };
+                eprintln!("Failed: {}: {e}{detail}", safe_text(&skill.name));
                 failed = true;
             }
         }
@@ -468,6 +479,20 @@ fn import_command(
         Err("some skills failed".into())
     } else {
         Ok(())
+    }
+}
+
+fn import_http_error(error: &reqwest::Error) -> String {
+    if let Some(status) = error.status() {
+        format!("HTTP {status}")
+    } else if error.is_connect() {
+        "connection error".into()
+    } else if error.is_timeout() {
+        "request timed out".into()
+    } else if error.is_decode() {
+        "invalid server response".into()
+    } else {
+        "request error".into()
     }
 }
 
@@ -578,6 +603,29 @@ mod import_tests {
                 .count(),
             1
         );
+    }
+    #[test]
+    fn import_http_errors_report_status_without_url_or_secrets() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0; 2048];
+            let _ = stream.read(&mut buf);
+            stream
+                .write_all(
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
+        });
+        let err = reqwest::blocking::get(format!("http://{addr}/secret-token"))
+            .unwrap()
+            .error_for_status()
+            .unwrap_err();
+        let message = import_http_error(&err);
+        assert!(message.contains("403"));
+        assert!(!message.contains("secret-token"));
+        server.join().unwrap();
     }
     #[test]
     fn noninteractive_does_not_contact_server_or_prompt() {
