@@ -30,6 +30,7 @@ import com.jayway.jsonpath.JsonPath;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.project.context.ProjectContextReader;
 import dev.junyoung.omnia.project.core.CreateProjectCommand;
 import dev.junyoung.omnia.project.core.ProjectStatus;
 import dev.junyoung.omnia.project.core.ProjectWriter;
@@ -59,6 +60,9 @@ class ProjectToolTests {
 
 	@Autowired
 	ProjectWriter projects;
+
+	@Autowired
+	ProjectContextReader contexts;
 
 	@Autowired
 	ProjectDocumentWriter documents;
@@ -103,7 +107,7 @@ class ProjectToolTests {
 		success(reader, "project_get", Map.of("id", projectId))
 			.andExpect(jsonPath(CONTENT + ".id").value(projectId.toString()))
 			.andExpect(jsonPath(CONTENT + ".goal").value("인수인계"));
-		success(reader, "project_context", Map.of("projectId", projectId))
+		String contextResponse = success(reader, "project_context", Map.of("projectId", projectId))
 			.andExpect(jsonPath(CONTENT + ".project.id").value(projectId.toString()))
 			.andExpect(jsonPath(CONTENT + ".documents[0].id").value(designId.toString()))
 			.andExpect(jsonPath(CONTENT + ".documents[0].version").value(1))
@@ -111,7 +115,10 @@ class ProjectToolTests {
 			.andExpect(jsonPath(CONTENT + ".recentNotes[0].id").value(noteId))
 			.andExpect(jsonPath(CONTENT + ".recentNotes[0].taskId").value(taskId.toString()))
 			.andExpect(jsonPath(CONTENT + ".recentNotes[0].body").value("설계 검토가 남았다"))
-			.andExpect(jsonPath(CONTENT + ".recentActivities").isNotEmpty());
+			.andExpect(jsonPath(CONTENT + ".recentActivities").isNotEmpty())
+			.andReturn().getResponse().getContentAsString();
+		assertThat(JSON.readTree(contextResponse).path("result").path("structuredContent"))
+			.isEqualTo(JSON.valueToTree(contexts.get(projectId)));
 	}
 
 	@Test

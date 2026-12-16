@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.mcp.internal.project;
 
 import java.util.Arrays;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -37,10 +38,9 @@ import dev.junyoung.omnia.project.task.TaskView;
 import dev.junyoung.omnia.project.task.TaskWriteResult;
 import dev.junyoung.omnia.project.task.TaskWriter;
 import dev.junyoung.omnia.project.task.UpdateTaskCommand;
-import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import tools.jackson.databind.JsonNode;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
@@ -49,6 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class ProjectTools {
 
 	private static final JsonMapper JSON = JsonMapper.builder().build();
+	private static final TypeReference<Map<String, Object>> CONTEXT_OUTPUT = new TypeReference<>() {
+	};
 
 	private final ProjectReader projects;
 	private final ProjectContextReader contexts;
@@ -105,23 +107,19 @@ public class ProjectTools {
 			진행 중에는 PROGRESS·BLOCKER, 중단하거나 넘길 때는 한 일·남은 일·주의할 점을 HANDOFF로 남긴다.
 			완료하면 RESULT를 남기고 DONE으로 바꾼다. 대화 전문이나 비밀값은 기록하지 않는다.
 			""",
+		generateOutputSchema = true,
 		annotations = @McpAnnotations(
 			readOnlyHint = true,
 			destructiveHint = false,
 			idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize("hasAuthority('project:read')")
-	public CallToolResult projectContext(
+	public Map<String, Object> projectContext(
 		@McpToolParam(description = "project_list가 돌려준 프로젝트 id") String projectId) {
 		return projectCall(() -> {
 			ProjectContext context = contexts.get(uuid("projectId", projectId));
-			// 자동 출력 스키마는 공개 결과의 null 필드를 허용하지 않는다.
-			JsonNode payload = JSON.valueToTree(context);
-			return CallToolResult.builder()
-				.addTextContent(JSON.writeValueAsString(payload))
-				.structuredContent(payload)
-				.isError(false)
-				.build();
+			// 공개 결과의 null 필드를 유지할 수 있도록 객체 스키마를 사용한다.
+			return JSON.convertValue(context, CONTEXT_OUTPUT);
 		});
 	}
 
