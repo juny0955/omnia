@@ -4,6 +4,7 @@ import { Tabs } from '../components/Tabs.tsx'
 import { Instructions } from './Instructions.tsx'
 import { Runs } from './Runs.tsx'
 import { Settings } from './Settings.tsx'
+import './curation.css'
 
 const TABS = ['설정', '지침', '실행 이력'] as const
 export function CurationPage() {
@@ -11,7 +12,7 @@ export function CurationPage() {
   const [dirty, setDirty] = useState(false)
   return (
     <>
-      <PageHeader title="큐레이션" />
+      <PageHeader title="Curation" />
       <Tabs
         options={TABS}
         value={tab}

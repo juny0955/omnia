@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -6,7 +7,6 @@ import { formatTime, STATUS_LABELS } from '../executions/format.ts'
 import { RunBadge } from '../executions/RunBadge.tsx'
 import type { Run, Detail } from './types.ts'
 import { RunDetail } from './RunDetail.tsx'
-import './curation.css'
 
 const SIZE = 50
 
@@ -61,7 +61,7 @@ export function Runs() {
   }
   return (
     <>
-      <div className="actions">
+      <div className="actions curation-runs-toolbar">
         <select
           className="input"
           aria-label="상태"
@@ -79,6 +79,7 @@ export function Runs() {
           ))}
         </select>
         <button className="button button-secondary" onClick={runs.reload}>
+          <RefreshCw size={14} aria-hidden />
           새로고침
         </button>
         <button className="button button-primary" disabled={pending} onClick={runNow}>

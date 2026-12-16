@@ -16,6 +16,7 @@ export function InstructionEditor({
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [restore, setRestore] = useState(false)
+  const [saved, setSaved] = useState(false)
   const dirty = body !== current.body
   useEffect(() => {
     onDirty(dirty)
@@ -47,6 +48,7 @@ export function InstructionEditor({
   async function save() {
     setPending(true)
     setError('')
+    setSaved(false)
     try {
       apply(
         await api<Instruction>(`/api/admin/curation/instructions/${current.domain}`, {
@@ -54,6 +56,7 @@ export function InstructionEditor({
           body: { body },
         }),
       )
+      setSaved(true)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -65,13 +68,21 @@ export function InstructionEditor({
       <p className="note">
         버전: {current.version ?? '기본값'} · {current.usesDefault ? '기본값 사용 중' : '사용자 지침 사용 중'}
       </p>
-      <TextAreaField label="지침 본문" value={body} onChange={(e) => setBody(e.target.value)} />
+      <TextAreaField
+        label="지침 본문"
+        value={body}
+        onChange={(e) => {
+          setBody(e.target.value)
+          setSaved(false)
+        }}
+      />
+      {saved && <p className="note" role="status">저장했습니다.</p>}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="actions">
+      <div className="actions curation-instruction-actions">
         <button className="button button-primary" disabled={!dirty || pending} onClick={save}>
           저장
         </button>
@@ -89,13 +100,14 @@ export function InstructionEditor({
           }
           confirmLabel="복원"
           onClose={() => setRestore(false)}
-          onConfirm={async () =>
+          onConfirm={async () => {
+            setSaved(false)
             apply(
               await api<Instruction>(`/api/admin/curation/instructions/${current.domain}/restore`, {
                 method: 'POST',
               }),
             )
-          }
+          }}
         />
       )}
     </>

@@ -24,7 +24,7 @@ export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[
     pages: [
       { path: '/projects', title: 'Projects', icon: FolderKanban },
       { path: '/inbox', title: 'Inbox', icon: Inbox },
-      { path: '/curation', title: '큐레이션', icon: Sparkles },
+      { path: '/curation', title: 'Curation', icon: Sparkles },
       { path: '/knowledge', title: 'Knowledge', icon: BookOpen },
       { path: '/tags', title: 'Tags', icon: Tags },
     ],

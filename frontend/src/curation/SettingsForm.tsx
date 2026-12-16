@@ -47,7 +47,7 @@ export function SettingsForm({
     }
   }
   return (
-    <form onSubmit={submit} className="form">
+    <form onSubmit={submit} className="curation-settings">
       <EnabledField defaultChecked={setting.enabled} />
       <SelectField
         label="실행 주체"
@@ -81,13 +81,15 @@ export function SettingsForm({
           </option>
         ))}
       </SelectField>
-      <TextField
-        label="크론"
-        name="cron"
-        defaultValue={setting.cron ?? ''}
-        placeholder="초 분 시 일 월 요일"
-      />
-      <p className="note">Spring 6필드 형식입니다. 비우면 수동으로만 실행합니다.</p>
+      <div className="curation-cron">
+        <TextField
+          label="크론"
+          name="cron"
+          defaultValue={setting.cron ?? ''}
+          placeholder="초 분 시 일 월 요일"
+        />
+        <p className="note">Spring 6필드 형식입니다. 비우면 수동으로만 실행합니다.</p>
+      </div>
       <TextField label="시간대" name="zone" defaultValue={setting.zone} required />
       <TextField
         label="실행당 최대 항목 수"

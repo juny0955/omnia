@@ -29,7 +29,11 @@ export function RunDetail({ id, onClose }: { id: string; onClose: () => void }) 
           <p>
             토큰 {run.inputTokens.toLocaleString()} / {run.outputTokens.toLocaleString()}
           </p>
-          {run.errorMessage && <p className="error break">{run.errorMessage}</p>}
+          {run.errorMessage && (
+            <p className={run.status === 'FAILED' || run.status === 'ABORTED' ? 'error break' : 'note break curation-run-notice'}>
+              {run.errorMessage}
+            </p>
+          )}
           <p>
             지침:{' '}
             {detail.data?.instructions
