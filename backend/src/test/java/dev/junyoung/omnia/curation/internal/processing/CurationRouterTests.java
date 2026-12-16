@@ -45,7 +45,7 @@ class CurationRouterTests {
 	@DisplayName("도메인 경계는 선택하지 않는다")
 	void domainBoundary() {
 		when(decisions.decide(any(Policy.class), anyString(), isNull(), any()))
-			.thenReturn(new BooleanDecision(0.9), new BooleanDecision(0.5), new BooleanDecision(0.5));
+			.thenReturn(new BooleanDecision(0.9), new BooleanDecision(0.7), new BooleanDecision(0.7));
 		var result = new CurationRouter(decisions, DecisionProperties.defaults(), projects).route(item, null);
 		assertThat(result.targets()).isEmpty();
 		assertThat(result.rejectionReason()).contains("도메인");
