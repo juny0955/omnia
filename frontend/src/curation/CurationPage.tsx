@@ -12,7 +12,7 @@ export function CurationPage() {
   const [dirty, setDirty] = useState(false)
   const confirmLeave = () => !dirty || window.confirm('저장하지 않은 수정이 있습니다. 이동하시겠습니까?')
   return (
-    <>
+    <div className="ops-curation">
       <PageHeader title="Curation" />
       <Tabs
         options={TABS}
@@ -27,6 +27,6 @@ export function CurationPage() {
       {tab === '설정' && <Settings />}
       {tab === '지침' && <Instructions confirmLeave={confirmLeave} onDirty={setDirty} />}
       {tab === '실행 이력' && <Runs />}
-    </>
+    </div>
   )
 }
