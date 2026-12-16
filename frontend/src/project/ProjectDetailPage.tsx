@@ -6,6 +6,7 @@ import { Tabs } from '../components/Tabs.tsx'
 import { EditProjectDialog } from './ProjectDialogs.tsx'
 import { ProjectOverview } from './ProjectOverview.tsx'
 import { ProjectStatusBadge } from './ProjectStatusBadge.tsx'
+import { TasksTab } from './TasksTab.tsx'
 import type { Project, Task } from './types.ts'
 
 const TABS = ['개요', '작업', '문서'] as const
@@ -54,7 +55,14 @@ export function ProjectDetailPage() {
           </div>
 
           {tab === '개요' && <ProjectOverview project={project.data} tasks={tasks.data} error={tasks.error} />}
-          {tab !== '개요' && <p className="note">준비 중입니다.</p>}
+          {tab === '작업' && tasks.data && <TasksTab projectId={projectId} tasks={tasks.data} reload={tasks.reload} />}
+          {tab === '작업' && tasks.error && (
+            <p className="error" role="alert">
+              {tasks.error}
+            </p>
+          )}
+          {tab === '작업' && tasks.loading && <p className="note">불러오는 중…</p>}
+          {tab === '문서' && <p className="note">준비 중입니다.</p>}
 
           {editing && <EditProjectDialog project={project.data} onSaved={project.reload} onClose={() => setEditing(false)} />}
         </>
