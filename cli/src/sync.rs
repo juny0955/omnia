@@ -213,7 +213,7 @@ fn safe_existing(path: &Path) -> Result<()> {
         Err(e) => Err(e.into()),
     }
 }
-fn ignored(path: &str) -> bool {
+pub fn ignored(path: &str) -> bool {
     path.split('/').any(|part| {
         part.eq_ignore_ascii_case(".DS_Store")
             || part.eq_ignore_ascii_case("Thumbs.db")
@@ -327,10 +327,6 @@ pub fn apply(
             continue;
         }
         let old = state.installs.get(&key).cloned();
-        if item.dir.exists() && old.is_none() {
-            reporter.message(&format!("Conflict: {key} is not managed"));
-            continue;
-        }
         let actual = match scan(&item.dir, old.as_ref()) {
             Ok(v) => v,
             Err(e) => {
@@ -348,6 +344,18 @@ pub fn apply(
             .iter()
             .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
             .collect();
+        if item.dir.exists() && old.is_none() {
+            if actual == installed {
+                let mut next = state.clone();
+                next.installs.insert(key.clone(), installed);
+                save_state(state_path, &next)?;
+                *state = next;
+                reporter.message(&format!("Registered: {key}"));
+            } else {
+                reporter.message(&format!("Conflict: {key} is not managed"));
+            }
+            continue;
+        }
         if item.dir.exists() && old.as_ref() == Some(&installed) && actual == installed {
             continue;
         }
@@ -630,6 +638,46 @@ mod tests {
         )
         .unwrap();
         assert!(tool.root.join("skill/user.txt").exists());
+    }
+    #[test]
+    fn adopts_identical_unmanaged_skill_without_writing_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: tmp.path().join("skills"),
+        }];
+        let dir = tools[0].root.join("skill");
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("SKILL.md");
+        fs::write(&file, "same").unwrap();
+        fs::write(dir.join(".DS_Store"), "ignored").unwrap();
+        let modified = fs::metadata(&file).unwrap().modified().unwrap();
+        let mut state = State::default();
+        let state_path = tmp.path().join("state.json");
+        apply(
+            plan(&[asset("different", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert!(state.installs.is_empty());
+        apply(
+            plan(&[asset("same", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), modified);
+        assert_eq!(load_state(&state_path).unwrap().installs.len(), 1);
+        apply(vec![], &tools, &state_path, &mut state, false, &mut Deny).unwrap();
+        assert!(!file.exists());
+        assert!(dir.join(".DS_Store").exists());
     }
     #[cfg(unix)]
     #[test]
