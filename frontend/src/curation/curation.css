@@ -43,6 +43,6 @@
   color: var(--ink-subtle);
 }
 
-.curation-domain {
+.input.curation-domain {
   width: auto;
 }
