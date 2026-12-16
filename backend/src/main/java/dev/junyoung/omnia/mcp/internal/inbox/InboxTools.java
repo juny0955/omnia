@@ -28,6 +28,7 @@ public class InboxTools {
 			
 			사용 대상:
 			- 새롭게 학습한 지식
+			- 프로젝트의 설계, 결정, 규칙
 			- 보존할 가치가 있는 정보
 			- 트러블 슈팅
 			- 조사 결과, 기술적 발견, 메모 및 기록
@@ -36,12 +37,12 @@ public class InboxTools {
 			- 본문은 일반 텍스트 또는 Markdown으로 작성한다.
 			- 확인된 사실과 추측을 명확히 구분한다.
 			- 출처가 있다면 메타데이터에 포함한다.
+			- 관련 프로젝트를 알면 metadata.projectId에 프로젝트 id를 넣는다.
 			- 인증 정보 및 비밀 키는 제출하지 않는다.
 			
 			처리 결과:
 			- 제출된 항목은 PENDING 상태로 저장된다.
-			- Curator의 검토를 거쳐 지식으로 반영된다.
-			- 기존 지식은 직접 수정하지 않는다.
+			- Curator가 검토하고 지식이나 프로젝트 문서에 반영할지 결정한다.
 			- 중복 호출 시 별개의 항목이 생성된다.
 			""",
 		generateOutputSchema = true,
@@ -60,7 +61,7 @@ public class InboxTools {
 			required = false
 		) String title,
 		@McpToolParam(
-			description = "출처 URL, 문서명 등 본문과 관련된 부가 정보를 키-값 형태로 제공한다.",
+			description = "출처 URL, 문서명 등 부가 정보를 키-값 형태로 제공한다. 관련 프로젝트를 알면 projectId를 넣는다.",
 			required = false
 		) Map<String, Object> metadata) {
 		UUID id = inboxSubmission.submit(
@@ -77,8 +78,8 @@ public class InboxTools {
 			상태:
 			- PENDING: 처리 대기 중
 			- PROCESSING: Curator가 처리 중
-			- COMPLETED: 지식으로 반영됨
-			- REJECTED: 지식으로 반영하지 않기로 결정됨
+			- COMPLETED: 검토를 거쳐 반영됨
+			- REJECTED: 반영하지 않기로 결정됨
 			- FAILED: 처리에 실패함
 			""",
 		generateOutputSchema = true,
