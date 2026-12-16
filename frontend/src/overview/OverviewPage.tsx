@@ -27,7 +27,7 @@ export function OverviewPage() {
   ]
 
   return (
-    <div className="panel-page">
+    <div className="panel-page overview-page">
       <PageHeader title="Overview" />
       {error && (
         <p className="error" role="alert">
