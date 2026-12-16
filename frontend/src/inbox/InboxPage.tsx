@@ -1,3 +1,4 @@
+import './InboxPage.css'
 import { useState } from 'react'
 import type { Agent } from '../agents/types.ts'
 import { useResource } from '../api/useResource.ts'
@@ -26,19 +27,19 @@ export function InboxPage() {
   const agentName = (id: string) => agents.data?.find((agent) => agent.id === id)?.name ?? '-'
 
   return (
-    <div className="panel-page">
+    <div className="panel-page inbox-page">
       <h1>Inbox</h1>
 
-      <dl className="stats">
+      <dl className="stats inbox-summary">
         {STATS.map((stat) => (
           <div key={stat.key}>
             <dt>{stat.label}</dt>
-            <dd>{stats.data?.[stat.key] ?? '-'}</dd>
+            <dd className="summary-number">{stats.data?.[stat.key] ?? '-'}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="inbox-toolbar">
+      <div className="inbox-toolbar filter-toolbar">
         <h2>제출 항목</h2>
         <select
           className="input pill"
@@ -65,9 +66,9 @@ export function InboxPage() {
         </p>
       )}
       {items.data?.length === 0 && <p className="note">항목이 없습니다.</p>}
-      <ul className="card-list">
+      <ul className="card-list inbox-list">
         {items.data?.map((item) => (
-          <li key={item.id} className="inbox-item">
+          <li key={item.id} className="inbox-item dense-row">
             <div className="inbox-row">
               <h3>{item.title || '(제목 없음)'}</h3>
               <InboxBadge status={item.status} />
