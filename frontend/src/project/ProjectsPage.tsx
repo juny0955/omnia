@@ -1,3 +1,4 @@
+import './project.css'
 import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -14,9 +15,9 @@ export function ProjectsPage() {
   const projects = useResource<Project[]>(`/api/admin/projects${status ? `?status=${status}` : ''}`)
 
   return (
-    <div className="panel-page">
+    <div className="panel-page project-list-page">
       <PageHeader title="Projects">
-        <div className="actions">
+        <div className="filter-toolbar">
           <select
             className="input pill"
             aria-label="상태"
@@ -44,10 +45,10 @@ export function ProjectsPage() {
         </p>
       )}
       {projects.data?.length === 0 && <p className="note">프로젝트가 없습니다.</p>}
-      <ul className="card-list">
+      <ul className="card-list project-list">
         {projects.data?.map((project) => (
-          <li key={project.id} className="inbox-item project-item">
-            <div className="inbox-row">
+          <li key={project.id} className="inbox-item project-item dense-row">
+            <div className="inbox-row project-item-main">
               <h3>
                 <Link className="link-plain" to={`/projects/${project.id}`}>
                   {project.name}

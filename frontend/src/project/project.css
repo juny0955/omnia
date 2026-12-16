@@ -1,0 +1,17 @@
+.project-list-page .project-list { gap: 0; }
+.project-list-page .project-item { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr) auto; gap: 12px; }
+.project-list-page .project-item-main { min-width: 0; gap: 12px; }
+.project-list-page .project-item .preview, .project-list-page .project-item .note { margin: 0; }
+.project-overview-content { align-items: start; margin-top: 24px; }
+.project-overview-main { min-width: 0; }
+.project-info { min-width: 0; }
+.project-info .info-list { overflow-wrap: anywhere; }
+.project-detail-page .project-tab-toolbar { margin-bottom: 16px; }
+.project-detail-page .project-document-list { gap: 0; }
+.project-detail-page .project-document-list .doc-card { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; }
+.project-detail-page .project-document-list .doc-title, .project-detail-page .project-document-list .doc-meta { min-width: 0; }
+.project-detail-page .board { padding-bottom: 12px; }
+@media (max-width: 767px) {
+  .project-list-page .project-item { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .project-detail-page .project-document-list .doc-card { align-items: flex-start; flex-direction: column; gap: 8px; }
+}
