@@ -26,7 +26,8 @@ class SecurityConfig {
 	// 화면 경로는 frontend/src/layout/pages.ts와 맞춘다.
 	private static final String[] DASHBOARD_PATHS = {
 		"/", "/index.html", "/assets/**",
-		"/machines", "/inbox", "/knowledge", "/knowledge/*", "/tags", "/agents", "/runtime",
+		"/machines", "/inbox", "/curation", "/knowledge", "/knowledge/*", "/projects", "/projects/*",
+		"/tags", "/agents", "/registry", "/runtime",
 		"/executions", "/models", "/monitoring", "/settings"
 	};
 
