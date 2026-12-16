@@ -40,6 +40,14 @@ class PromptTemplatesTests {
 	}
 
 	@Test
+	@DisplayName("프로젝트 고정 규칙과 기본 정리 지침을 포함한다")
+	void projectRules() {
+		String prompt = templates.compose(InstructionDomain.PROJECT, templates.defaultInstruction(InstructionDomain.PROJECT), false);
+		assertThat(prompt).contains("본문 전체를 바꾼다", "유지할 기존 내용", "유형으로 좁혀", "changes`를 비워",
+			"확신이 없으면", "123자", "항목에 없는 사실", "원문 그대로", "대체한 결정의 제목", "범용 지식은 제외");
+	}
+
+	@Test
 	@DisplayName("기본 지침에는 출력 형식이나 도구 규칙 같은 고정 내용을 넣지 않는다")
 	void defaultInstructionExcludesFixedRules() {
 		assertThat(templates.defaultInstruction(InstructionDomain.KNOWLEDGE)).doesNotContain("COMPLETE")

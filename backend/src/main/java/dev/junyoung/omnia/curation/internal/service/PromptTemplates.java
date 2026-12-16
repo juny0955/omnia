@@ -37,7 +37,7 @@ public class PromptTemplates {
 			.replace("{common_safety}", safety.replace("{domain}",
 				domain == InstructionDomain.KNOWLEDGE ? "지식" : "프로젝트 문서"));
 		String notice = otherDomain ? "\n\n다른 도메인도 따로 정리되므로 이 도메인에 해당하는 내용만 정리한다." : "";
-		return role + " " + fixed.stripLeading() + notice + "\n\n# 지침\n\n" + instruction;
+		return role + "\n\n" + fixed + notice + "\n\n# 지침\n\n" + instruction;
 	}
 
 	private static String read(String path) {
