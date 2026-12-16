@@ -8,6 +8,7 @@ import { formatDuration, formatTime, STATUS_LABELS } from './format.ts'
 import { RunBadge } from './RunBadge.tsx'
 import { RunDialog } from './RunDialog.tsx'
 import type { Run } from './types.ts'
+import './executions.css'
 
 const PAGE_SIZE = 50
 
@@ -22,31 +23,30 @@ export function ExecutionsPage() {
   const profileName = (id: string | null) => profiles.data?.find((p) => p.id === id)?.name ?? '-'
 
   return (
-    <>
-      <PageHeader title="Executions">
-        <div className="actions">
-          <select
-            className="input"
-            aria-label="상태"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value)
-              setPage(0)
-            }}
-          >
-            <option value="">모든 상태</option>
-            {Object.entries(STATUS_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="button button-secondary" onClick={runs.reload}>
-            <RefreshCw size={14} aria-hidden />
-            새로고침
-          </button>
-        </div>
-      </PageHeader>
+    <div className="ops-executions">
+      <PageHeader title="Executions" />
+      <div className="filter-toolbar ops-executions-toolbar">
+        <select
+          className="input"
+          aria-label="상태"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value)
+            setPage(0)
+          }}
+        >
+          <option value="">모든 상태</option>
+          {Object.entries(STATUS_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="button button-secondary" onClick={runs.reload}>
+          <RefreshCw size={14} aria-hidden />
+          새로고침
+        </button>
+      </div>
 
       {runs.loading && <p className="note">불러오는 중…</p>}
       {runs.error && (
@@ -99,6 +99,6 @@ export function ExecutionsPage() {
       {runs.data && <Pager page={page} hasNext={runs.data.length === PAGE_SIZE} onChange={setPage} />}
 
       {selected && <RunDialog runId={selected} onClose={() => setSelected(null)} />}
-    </>
+    </div>
   )
 }
