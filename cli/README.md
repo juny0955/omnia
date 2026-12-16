@@ -16,4 +16,4 @@ Run `omnia import <skill-folder>... [--target common|claude-code|codex|hermes]` 
 
 After import, sync can register an identical existing local folder as managed without rewriting it. If access is later revoked, sync removes its unchanged managed files, which can delete that folder.
 
-Import follows symbolic links to skill folders and parent folders, and shows the real path in the preview. Sync does not manage a linked skill folder and reports a conflict at that location. Links inside a skill cause it to be skipped.
+Import follows symbolic links to skill folders and parent folders, and shows the real path in the preview. When the skill folder itself is a symbolic link, sync does not manage it and reports a conflict at that location. If only a parent folder is linked, sync can manage the skill folder and may delete it when access is revoked. Links inside a skill cause it to be skipped.

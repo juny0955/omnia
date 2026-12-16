@@ -415,11 +415,8 @@ fn import_command(
             ImportAction::Version(_) => "new version",
         };
         println!("{} [{}] ({})", safe_text(&skill.name), target, label);
-        if let Some(path) = &skill.resolved_path {
-            println!("  Real path: {}", safe_text(&path.display().to_string()));
-            println!(
-                "  Sync does not manage this symbolic link; it will report a conflict at this location."
-            );
+        if let Some(preview) = import_link_preview(&skill) {
+            println!("{preview}");
         }
         for file in &skill.files {
             println!("  {}", safe_text(&file.path));
@@ -493,6 +490,15 @@ fn import_command(
     } else {
         Ok(())
     }
+}
+
+fn import_link_preview(skill: &omnia::import::Skill) -> Option<String> {
+    let path = skill.resolved_path.as_ref()?;
+    let mut preview = format!("  Real path: {}", safe_text(&path.display().to_string()));
+    if skill.folder_is_symlink {
+        preview.push_str("\n  Sync does not manage this symbolic link; it will report a conflict at this location.");
+    }
+    Some(preview)
 }
 
 fn import_http_error(error: &reqwest::Error) -> String {
@@ -616,6 +622,30 @@ mod import_tests {
                 .count(),
             1
         );
+    }
+    #[cfg(unix)]
+    #[test]
+    fn link_preview_distinguishes_skill_and_parent_links() {
+        use std::os::unix::fs::symlink;
+        let tmp = tempfile::tempdir().unwrap();
+        let parent = tmp.path().join("real-parent");
+        let skill = parent.join("skill");
+        fs::create_dir_all(&skill).unwrap();
+        fs::write(skill.join("SKILL.md"), "content").unwrap();
+        let parent_link = tmp.path().join("parent-link");
+        symlink(&parent, &parent_link).unwrap();
+        let skill_link = tmp.path().join("skill-link");
+        symlink(&skill, &skill_link).unwrap();
+        let parent_preview =
+            import_link_preview(&omnia::import::inspect(&parent_link.join("skill")).unwrap())
+                .unwrap();
+        let skill_preview =
+            import_link_preview(&omnia::import::inspect(&skill_link).unwrap()).unwrap();
+        let real_path = fs::canonicalize(&skill).unwrap();
+        assert!(parent_preview.contains(&real_path.display().to_string()));
+        assert!(skill_preview.contains(&real_path.display().to_string()));
+        assert!(!parent_preview.contains("Sync does not manage"));
+        assert!(skill_preview.contains("Sync does not manage"));
     }
     #[test]
     fn import_http_errors_report_status_without_url_or_secrets() {

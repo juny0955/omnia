@@ -17,6 +17,7 @@ pub struct Skill {
     pub description: Option<String>,
     pub files: Vec<File>,
     pub resolved_path: Option<PathBuf>,
+    pub folder_is_symlink: bool,
 }
 
 fn secret(name: &str) -> bool {
@@ -216,6 +217,10 @@ pub fn inspect(path: &Path) -> Result<Skill, String> {
         name: name.to_string(),
         description: description(&skill.content),
         files,
+        folder_is_symlink: fs::symlink_metadata(path)
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .file_type()
+            .is_symlink(),
         resolved_path: if path
             .ancestors()
             .any(|p| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink()))
