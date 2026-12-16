@@ -5,6 +5,7 @@ import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
 import { PageHeader } from './components/PageHeader.tsx'
+import { CurationPage } from './curation/CurationPage.tsx'
 import { ExecutionsPage } from './executions/ExecutionsPage.tsx'
 import { InboxPage } from './inbox/InboxPage.tsx'
 import { DocumentPage } from './knowledge/DocumentPage.tsx'
@@ -23,6 +24,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/': <OverviewPage />,
   '/agents': <AgentsPage />,
   '/inbox': <InboxPage />,
+  '/curation': <CurationPage />,
   '/knowledge': <KnowledgePage />,
   '/tags': <TagsPage />,
   '/projects': <ProjectsPage />,

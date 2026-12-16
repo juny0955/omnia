@@ -1,0 +1,44 @@
+.curation-run-reason {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.curation-settings {
+  max-width: 640px;
+  margin-top: 16px;
+}
+
+.curation-cron {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.curation-cron .note {
+  margin: 0;
+}
+
+.curation-instruction-actions {
+  margin-top: 16px;
+}
+
+.curation-runs-toolbar {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+
+.curation-runs-toolbar .input {
+  width: auto;
+}
+
+.curation-runs-toolbar .button {
+  white-space: nowrap;
+}
+
+.dialog p.curation-run-notice {
+  color: var(--ink-subtle);
+}
