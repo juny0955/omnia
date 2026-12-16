@@ -40,10 +40,16 @@ class ProjectDecisionValidatorTests {
 	@Test
 	@DisplayName("읽지 않은 문서와 잘린 본문과 중복 수정을 거부한다")
 	void rejectsUnsafeUpdates() {
-		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, "제목", null)), Map.of(), Set.of()), project, null)).isInstanceOf(InvalidDecisionException.class);
-		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, "본문")), Map.of(id, 1), Set.of(id)), project, null)).isInstanceOf(InvalidDecisionException.class);
-		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, "하나", null), update(id, "둘", null)), Map.of(id, 1), Set.of()), project, null)).isInstanceOf(InvalidDecisionException.class);
-		assertThat(validator.validate(proposal(List.of(update(id, "제목", null)), Map.of(id, 1), Set.of(id)), project, null).changes()).hasSize(1);
+		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, "제목", null)), Map.of(), Set.of()), project, null))
+			.isInstanceOf(InvalidDecisionException.class);
+		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, "본문")), Map.of(id, 1), Set.of(id)),
+				project, null))
+			.isInstanceOf(InvalidDecisionException.class);
+		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, "하나", null), update(id, "둘", null)), Map.of(id, 1), Set.of()),
+				project, null))
+			.isInstanceOf(InvalidDecisionException.class);
+		assertThat(validator.validate(proposal(List.of(update(id, "제목", null)), Map.of(id, 1), Set.of(id)), project, null).changes())
+			.hasSize(1);
 	}
 
 	@Test
@@ -53,21 +59,27 @@ class ProjectDecisionValidatorTests {
 			Change create = new Change(ChangeType.CREATE, null, "제목", body, DocumentType.NOTE);
 			assertThatThrownBy(() -> validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null))
 				.isInstanceOf(InvalidDecisionException.class);
-			assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, body)), Map.of(id, 1), Set.of()), project, null))
+			assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, body)), Map.of(id, 1), Set.of()),
+				project, null))
 				.isInstanceOf(InvalidDecisionException.class);
 		}
 		Change create = new Change(ChangeType.CREATE, null, "제목", "12345", DocumentType.NOTE);
-		assertThat(validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null).changes()).hasSize(1);
-		assertThat(validator.validate(proposal(List.of(update(id, null, "12345")), Map.of(id, 1), Set.of()), project, null).changes()).hasSize(1);
+		assertThat(validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null).changes())
+			.hasSize(1);
+		assertThat(validator.validate(proposal(List.of(update(id, null, "12345")), Map.of(id, 1), Set.of()), project, null).changes())
+			.hasSize(1);
 	}
 
 	@Test
 	@DisplayName("제목 길이와 변경 개수와 생성 필드를 검증한다")
 	void validatesLimits() {
 		Change create = new Change(ChangeType.CREATE, null, "제목", "본문", DocumentType.NOTE);
-		assertThat(validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null).changes()).hasSize(1);
+		assertThat(validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null).changes())
+			.hasSize(1);
 		Change longTitle = new Change(ChangeType.CREATE, null, "가".repeat(201), "본문", DocumentType.NOTE);
-		assertThatThrownBy(() -> validator.validate(proposal(List.of(longTitle), Map.of(), Set.of()), project, null)).isInstanceOf(InvalidDecisionException.class);
-		assertThatThrownBy(() -> validator.validate(proposal(List.of(create, create, create), Map.of(), Set.of()), project, null)).isInstanceOf(InvalidDecisionException.class);
+		assertThatThrownBy(() -> validator.validate(proposal(List.of(longTitle), Map.of(), Set.of()), project, null))
+			.isInstanceOf(InvalidDecisionException.class);
+		assertThatThrownBy(() -> validator.validate(proposal(List.of(create, create, create), Map.of(), Set.of()), project, null))
+			.isInstanceOf(InvalidDecisionException.class);
 	}
 }

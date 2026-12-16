@@ -13,6 +13,7 @@ import dev.junyoung.omnia.project.document.UpdateProjectDocumentCommand;
 
 /** 읽은 버전으로 프로젝트 변경을 검증한다. */
 public class ProjectDecisionValidator {
+
 	private final int maxChanges;
 	private final int maxBodyChars;
 

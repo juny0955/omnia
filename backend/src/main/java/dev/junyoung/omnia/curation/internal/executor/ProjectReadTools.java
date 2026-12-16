@@ -2,6 +2,7 @@ package dev.junyoung.omnia.curation.internal.executor;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,6 +18,7 @@ import dev.junyoung.omnia.project.document.ProjectDocumentView;
 
 /** 한 항목에서 선택된 프로젝트만 읽는다. */
 public class ProjectReadTools {
+
 	private final ProjectDocumentReader reader;
 	private final UUID projectId;
 	private final ToolLimits limits;
@@ -26,7 +28,7 @@ public class ProjectReadTools {
 
 	public ProjectReadTools(ProjectDocumentReader reader, UUID projectId, ToolLimits limits) {
 		this.reader = reader;
-		this.projectId = java.util.Objects.requireNonNull(projectId);
+		this.projectId = Objects.requireNonNull(projectId);
 		this.limits = limits;
 	}
 
@@ -66,7 +68,8 @@ public class ProjectReadTools {
 		if (isTruncated) {
 			truncated.add(doc.id());
 		}
-		return new DocumentResult(doc.id(), doc.title(), body, doc.type(), doc.version(), doc.body().length(), isTruncated);
+		return new DocumentResult(doc.id(), doc.title(), body, doc.type(), doc.version(), doc.body().length(),
+			isTruncated);
 	}
 
 	private void countCall() {

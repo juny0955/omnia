@@ -1,5 +1,6 @@
 package dev.junyoung.omnia.curation.internal.executor;
 
+import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -13,6 +14,7 @@ import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.stereotype.Component;
 
+import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
 import dev.junyoung.omnia.llm.models.LlmModels;
 import dev.junyoung.omnia.project.document.ProjectDocumentReader;
@@ -46,7 +48,6 @@ public class BuiltinExecutor implements CurationExecutor {
 		};
 	}
 
-
 	@Override
 	public ProjectSession openProject(UUID llmModelId) {
 		ChatClient client = llmModels.chatClient(llmModelId);
@@ -66,21 +67,8 @@ public class BuiltinExecutor implements CurationExecutor {
 
 	private ProjectProposal proposeProject(ChatClient client, ProjectProposalRequest request) throws Exception {
 		ProjectReadTools tools = new ProjectReadTools(projectDocuments, request.projectId(), toolLimits);
-		Future<ResponseEntity<ChatResponse, ProjectDecision>> call = curationItemExecutor.submit(() -> client.prompt()
-			.system(s -> s.text("{systemPrompt}").param("systemPrompt", request.systemPrompt()))
-			.user(u -> u.text("{item}").param("item", ItemPrompt.render(request.item(), UUID.randomUUID())))
-			.tools(tools)
-			.call()
-			.responseEntity(ProjectDecision.class));
-		ResponseEntity<ChatResponse, ProjectDecision> response;
-		try {
-			response = call.get(request.timeout().toMillis(), TimeUnit.MILLISECONDS);
-		} catch (TimeoutException e) {
-			call.cancel(true);
-			throw new IllegalStateException("항목 처리 제한 시간(" + request.timeout().toSeconds() + "초)을 넘었다", e);
-		} catch (ExecutionException e) {
-			throw e.getCause() instanceof Exception cause ? cause : e;
-		}
+		ResponseEntity<ChatResponse, ProjectDecision> response = call(client, request.item(), request.systemPrompt(),
+			request.timeout(), tools, ProjectDecision.class);
 		Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 		return new ProjectProposal(response.entity(), tools.readVersions(), tools.truncatedDocumentIds(),
 			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens());
@@ -88,24 +76,29 @@ public class BuiltinExecutor implements CurationExecutor {
 
 	private Proposal propose(ChatClient client, ProposalRequest request) throws Exception {
 		KnowledgeReadTools tools = new KnowledgeReadTools(knowledge, toolLimits);
-		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
-		Future<ResponseEntity<ChatResponse, CurationDecision>> call = curationItemExecutor.submit(() -> client.prompt()
-			.system(s -> s.text("{systemPrompt}").param("systemPrompt", request.systemPrompt()))
-			.user(u -> u.text("{item}").param("item", ItemPrompt.render(request.item(), UUID.randomUUID())))
-			.tools(tools)
-			.call()
-			.responseEntity(CurationDecision.class));
-		ResponseEntity<ChatResponse, CurationDecision> response;
-		try {
-			response = call.get(request.timeout().toMillis(), TimeUnit.MILLISECONDS);
-		} catch (TimeoutException e) {
-			call.cancel(true);
-			throw new IllegalStateException("항목 처리 제한 시간(" + request.timeout().toSeconds() + "초)을 넘었다", e);
-		} catch (ExecutionException e) {
-			throw e.getCause() instanceof Exception cause ? cause : e;
-		}
+		ResponseEntity<ChatResponse, CurationDecision> response = call(client, request.item(), request.systemPrompt(),
+			request.timeout(), tools, CurationDecision.class);
 		Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 		return new Proposal(response.entity(), tools.readDocumentIds(), tools.truncatedDocumentIds(),
 			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens());
+	}
+
+	private <T> ResponseEntity<ChatResponse, T> call(ChatClient client, ClaimedInbox item, String systemPrompt,
+		Duration timeout, Object tools, Class<T> resultType) throws Exception {
+		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
+		Future<ResponseEntity<ChatResponse, T>> call = curationItemExecutor.submit(() -> client.prompt()
+			.system(s -> s.text("{systemPrompt}").param("systemPrompt", systemPrompt))
+			.user(u -> u.text("{item}").param("item", ItemPrompt.render(item, UUID.randomUUID())))
+			.tools(tools)
+			.call()
+			.responseEntity(resultType));
+		try {
+			return call.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+		} catch (TimeoutException e) {
+			call.cancel(true);
+			throw new IllegalStateException("항목 처리 제한 시간(" + timeout.toSeconds() + "초)을 넘었다", e);
+		} catch (ExecutionException e) {
+			throw e.getCause() instanceof Exception cause ? cause : e;
+		}
 	}
 }

@@ -26,7 +26,8 @@ class ProjectReadToolsTests {
 		var own = new ProjectDocumentSummary(id, project, "문서", DocumentType.NOTE, 2, null);
 		var foreign = new ProjectDocumentSummary(other, other, "다른 문서", DocumentType.NOTE, 1, null);
 		when(reader.list(project, null)).thenReturn(List.of(foreign, own));
-		when(reader.get(other)).thenReturn(Optional.of(new ProjectDocumentView(other, other, "문서", "내용", DocumentType.NOTE, 1, null, null)));
+		when(reader.get(other)).thenReturn(Optional.of(new ProjectDocumentView(
+			other, other, "문서", "내용", DocumentType.NOTE, 1, null, null)));
 		var list = tools.list(null);
 		assertThat(list.documents()).containsExactly(own);
 		assertThat(list.totalDocuments()).isEqualTo(1);
@@ -50,7 +51,8 @@ class ProjectReadToolsTests {
 	@Test
 	@DisplayName("본문을 제한하고 읽은 버전과 잘린 문서를 기록한다")
 	void recordsRead() {
-		when(reader.get(id)).thenReturn(Optional.of(new ProjectDocumentView(id, project, "문서", "12345", DocumentType.NOTE, 7, null, null)));
+		when(reader.get(id)).thenReturn(Optional.of(new ProjectDocumentView(
+			id, project, "문서", "12345", DocumentType.NOTE, 7, null, null)));
 		var result = tools.get(id);
 		assertThat(result.body()).isEqualTo("123");
 		assertThat(result.bodyLength()).isEqualTo(5);
