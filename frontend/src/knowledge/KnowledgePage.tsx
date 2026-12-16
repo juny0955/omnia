@@ -1,3 +1,4 @@
+import './KnowledgePage.css'
 import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -38,18 +39,19 @@ export function KnowledgePage() {
   }, [input, search])
 
   return (
-    <div className="panel-page">
+    <div className="panel-page knowledge-page">
       <h1>Knowledge</h1>
 
-      <dl className="stats stat-cards">
+      <dl className="stats knowledge-summary">
         {STATS.map((stat) => (
           <div key={stat.key}>
             <dt>{stat.label}</dt>
-            <dd>{stats.data?.[stat.key] ?? '-'}</dd>
+            <dd className="summary-number">{stats.data?.[stat.key] ?? '-'}</dd>
           </div>
         ))}
       </dl>
 
+      <div className="filter-toolbar knowledge-toolbar">
       <label className="search-field">
         <Search size={16} aria-hidden />
         <input
@@ -80,6 +82,8 @@ export function KnowledgePage() {
         ))}
       </select>
 
+      </div>
+
       {documents.loading && <p className="note">불러오는 중…</p>}
       {documents.error && (
         <p className="error" role="alert">
@@ -87,10 +91,10 @@ export function KnowledgePage() {
         </p>
       )}
       {documents.data?.length === 0 && <p className="note">{search || tag ? '검색 결과가 없습니다.' : '문서가 없습니다.'}</p>}
-      <ul className="card-list">
+      <ul className="card-list knowledge-list">
         {documents.data?.map((document) => (
           <li key={document.id}>
-            <button type="button" className="doc-card" onClick={() => navigate(document.id)}>
+            <button type="button" className="doc-card dense-row" onClick={() => navigate(document.id)}>
               <span className="doc-title">
                 <FileText size={18} aria-hidden />
                 <strong>{document.title}</strong>
