@@ -31,10 +31,20 @@ public class BuiltinExecutor implements CurationExecutor {
 	public Session open(UUID llmModelId) {
 		ChatClient client = llmModels.chatClient(llmModelId);
 		String model = llmModels.modelIdentifier(llmModelId);
-		return request -> propose(client, model, request);
+		return new Session() {
+			@Override
+			public String model() {
+				return model;
+			}
+
+			@Override
+			public Proposal propose(ProposalRequest request) throws Exception {
+				return BuiltinExecutor.this.propose(client, request);
+			}
+		};
 	}
 
-	private Proposal propose(ChatClient client, String model, ProposalRequest request) throws Exception {
+	private Proposal propose(ChatClient client, ProposalRequest request) throws Exception {
 		KnowledgeReadTools tools = new KnowledgeReadTools(knowledge, toolLimits);
 		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
 		Future<ResponseEntity<ChatResponse, CurationDecision>> call = curationItemExecutor.submit(() -> client.prompt()
@@ -54,6 +64,6 @@ public class BuiltinExecutor implements CurationExecutor {
 		}
 		Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 		return new Proposal(response.entity(), tools.readDocumentIds(), tools.truncatedDocumentIds(),
-			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens(), model);
+			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens());
 	}
 }

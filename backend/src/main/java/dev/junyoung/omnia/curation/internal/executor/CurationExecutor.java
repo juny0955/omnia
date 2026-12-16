@@ -21,6 +21,9 @@ public interface CurationExecutor {
 
 	interface Session {
 
+		/** 이 실행이 쓰는 모델의 식별자. 실행 이력에 남기며, 알 수 없는 실행 주체는 null이다. */
+		String model();
+
 		/** 시간 안에 제안을 얻지 못하거나 응답을 만들지 못하면 예외를 던진다. */
 		Proposal propose(ProposalRequest request) throws Exception;
 	}
@@ -33,7 +36,7 @@ public interface CurationExecutor {
 	 * 제안한 결정과, 검증에 쓰는 "읽은 문서 id"·"잘린 문서 id", 사용량. 토큰은 모르면 null이다.
 	 */
 	record Proposal(CurationDecision decision, Set<UUID> readDocumentIds, Set<UUID> truncatedDocumentIds,
-		Integer inputTokens, Integer outputTokens, String model) {
+		Integer inputTokens, Integer outputTokens) {
 
 		public Proposal {
 			readDocumentIds = Set.copyOf(readDocumentIds);

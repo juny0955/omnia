@@ -105,6 +105,8 @@ public class CurationRunner {
 	private RunResult execute(UUID runId, CurationSetting setting) {
 		try {
 			CurationExecutor.Session session = executor.open(setting.llmModelId());
+			if (session.model() != null)
+				recorder.recordModel(runId, session.model());
 			InstructionView instruction = instructions.current(DOMAIN);
 			recorder.recordInstruction(runId, DOMAIN, instruction.version());
 			RunContext context = new RunContext(SystemAgent.ID, session, templates.compose(instruction.body()),
@@ -121,15 +123,12 @@ public class CurationRunner {
 
 	/** 하나라도 처리했으면 true. */
 	private boolean processItems(UUID runId, CurationSetting setting, RunContext context) {
-		boolean modelRecorded = false;
 		int consecutiveFailures = 0;
 		for (int processed = 0; processed < setting.maxItemsPerRun(); processed++) {
 			Optional<ItemRecord> record = processor.processNext(context);
 			if (record.isEmpty())
 				return processed > 0;
 			recorder.recordItem(runId, record.get());
-			if (!modelRecorded && record.get().model() != null)
-				modelRecorded = recorder.recordModel(runId, record.get().model());
 			consecutiveFailures = record.get().outcome() == ItemOutcome.FAILED ? consecutiveFailures + 1 : 0;
 			if (consecutiveFailures >= properties.maxConsecutiveFailures())
 				throw new IllegalStateException("항목 처리가 연속 " + consecutiveFailures + "건 실패해 중단했다");

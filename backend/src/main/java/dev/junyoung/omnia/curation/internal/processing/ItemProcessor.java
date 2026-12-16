@@ -45,32 +45,30 @@ public class ItemProcessor {
 		Instant startedAt = Instant.now();
 		Integer inputTokens = null;
 		Integer outputTokens = null;
-		String model = null;
 		try {
 			Optional<String> rejection = screen(item, context);
 			if (rejection.isPresent()) {
 				curation.reject(item.id(), context.agentId(), rejection.get());
-				return succeeded(item, InboxStatus.REJECTED, startedAt, null, null, null);
+				return succeeded(item, InboxStatus.REJECTED, startedAt, null, null);
 			}
 			Proposal proposal = context.session()
 				.propose(new ProposalRequest(item, context.systemPrompt(), context.itemTimeout()));
 			inputTokens = proposal.inputTokens();
 			outputTokens = proposal.outputTokens();
-			model = proposal.model();
 			ValidDecision decision = validator.validate(proposal.decision(), proposal.readDocumentIds(),
 				proposal.truncatedDocumentIds());
 			return switch (decision.action()) {
 				case COMPLETE -> {
 					curation.complete(item.id(), context.agentId(), decision.changes());
-					yield succeeded(item, InboxStatus.COMPLETED, startedAt, inputTokens, outputTokens, proposal.model());
+					yield succeeded(item, InboxStatus.COMPLETED, startedAt, inputTokens, outputTokens);
 				}
 				case REJECT -> {
 					curation.reject(item.id(), context.agentId(), decision.reason());
-					yield succeeded(item, InboxStatus.REJECTED, startedAt, inputTokens, outputTokens, proposal.model());
+					yield succeeded(item, InboxStatus.REJECTED, startedAt, inputTokens, outputTokens);
 				}
 			};
 		} catch (Exception e) {
-			return failed(item, context, e, startedAt, inputTokens, outputTokens, model);
+			return failed(item, context, e, startedAt, inputTokens, outputTokens);
 		}
 	}
 
@@ -96,13 +94,12 @@ public class ItemProcessor {
 		return item.title() == null ? content : item.title() + "\n\n" + content;
 	}
 
-	private ItemRecord succeeded(ClaimedInbox item, InboxStatus status, Instant startedAt, Integer in, Integer out,
-		String model) {
-		return ItemRecord.succeeded(item.id(), status.name(), startedAt, in, out, model);
+	private ItemRecord succeeded(ClaimedInbox item, InboxStatus status, Instant startedAt, Integer in, Integer out) {
+		return ItemRecord.succeeded(item.id(), status.name(), startedAt, in, out);
 	}
 
 	private ItemRecord failed(ClaimedInbox item, RunContext context, Exception cause, Instant startedAt,
-		Integer in, Integer out, String model) {
+		Integer in, Integer out) {
 		String message = describe(cause);
 		log.warn("Inbox 항목 처리 실패: inbox={}, attempt={}", item.id(), item.attempt(), cause);
 		String result = null;
@@ -112,7 +109,7 @@ public class ItemProcessor {
 			log.error("Inbox 항목 fail 기록에 실패했다: inbox={}", item.id(), failError);
 			message = message + " (fail 기록도 실패: " + describe(failError) + ")";
 		}
-		return ItemRecord.failed(item.id(), result, truncate(message), startedAt, in, out, model);
+		return ItemRecord.failed(item.id(), result, truncate(message), startedAt, in, out);
 	}
 
 	private static String describe(Throwable e) {

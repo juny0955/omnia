@@ -125,7 +125,7 @@ class CurationRunRecorderTests {
 		Instant startedAt = Instant.now();
 
 		recorder.recordItem(id, new ItemRecord(inbox, ItemOutcome.SUCCEEDED, "COMPLETED", null, startedAt,
-			startedAt.plusSeconds(2), 120, 45, "model"));
+			startedAt.plusSeconds(2), 120, 45));
 
 		Map<String, Object> row = jdbc.sql("SELECT * FROM curation.run_item WHERE run_id = ?").param(id).query()
 			.singleRow();
@@ -160,9 +160,9 @@ class CurationRunRecorderTests {
 		UUID id = recorder.start(start());
 		Instant now = Instant.now();
 		recorder.recordItem(id, new ItemRecord(UUID.randomUUID(), ItemOutcome.SUCCEEDED, "COMPLETED", null, now, now,
-			10, 4, "m"));
+			10, 4));
 		recorder.recordItem(id, new ItemRecord(UUID.randomUUID(), ItemOutcome.FAILED, "PENDING", "오류", now, now,
-			5, 1, "m"));
+			5, 1));
 		recorder.finish(id, RunStatus.SUCCEEDED, null);
 
 		CurationRunDetail detail = history.get(id);

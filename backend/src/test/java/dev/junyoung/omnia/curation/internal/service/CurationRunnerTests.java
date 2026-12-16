@@ -66,6 +66,7 @@ class CurationRunnerTests {
 		when(recorder.start(any())).thenReturn(runId);
 		when(recorder.recordModel(any(), any())).thenReturn(true);
 		when(executor.open(modelId)).thenReturn(session);
+		when(session.model()).thenReturn("test-model");
 		when(instructions.current(InstructionDomain.KNOWLEDGE))
 			.thenReturn(new InstructionView(InstructionDomain.KNOWLEDGE, 4, "지침 본문", false, OffsetDateTime.now()));
 		when(templates.compose("지침 본문")).thenReturn("합친 프롬프트");
@@ -89,8 +90,7 @@ class CurationRunnerTests {
 
 	private ItemRecord record(ItemOutcome outcome) {
 		return new ItemRecord(UUID.randomUUID(), outcome,
-			outcome == ItemOutcome.SUCCEEDED ? "COMPLETED" : "PENDING", null, Instant.now(), Instant.now(), 1, 1,
-			"test-model");
+			outcome == ItemOutcome.SUCCEEDED ? "COMPLETED" : "PENDING", null, Instant.now(), Instant.now(), 1, 1);
 	}
 
 	private void assertSkipped(RunResult result, String reason) {
@@ -168,6 +168,51 @@ class CurationRunnerTests {
 		verify(recorder).recordItem(runId, second);
 		verify(recorder, times(1)).recordModel(runId, "test-model");
 		verify(recorder).finish(runId, RunStatus.SUCCEEDED, null);
+	}
+
+	@Test
+	@DisplayName("모델 이름은 실행 주체를 연 직후 첫 항목을 처리하기 전에 기록한다")
+	void recordsModelBeforeFirstItem() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+
+		runner.run(TriggerType.MANUAL);
+
+		var order = org.mockito.Mockito.inOrder(recorder, processor);
+		order.verify(recorder).recordModel(runId, "test-model");
+		order.verify(processor).processNext(any());
+	}
+
+	@Test
+	@DisplayName("항목 처리가 모두 실패한 실행에도 모델 이름이 남는다")
+	void recordsModelWhenEveryItemFails() {
+		when(processor.processNext(any())).thenReturn(Optional.of(record(ItemOutcome.FAILED)));
+
+		RunResult result = runner.run(TriggerType.MANUAL);
+
+		assertThat(result.status()).isEqualTo(RunStatus.FAILED);
+		verify(recorder).recordModel(runId, "test-model");
+	}
+
+	@Test
+	@DisplayName("처리할 항목이 없는 실행에도 모델 이름이 남는다")
+	void recordsModelWhenNothingToProcess() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+
+		RunResult result = runner.run(TriggerType.MANUAL);
+
+		assertThat(result.status()).isEqualTo(RunStatus.SKIPPED);
+		verify(recorder).recordModel(runId, "test-model");
+	}
+
+	@Test
+	@DisplayName("모델 이름을 모르는 실행 주체면 모델을 기록하지 않는다")
+	void skipsModelWhenUnknown() {
+		when(session.model()).thenReturn(null);
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+
+		runner.run(TriggerType.MANUAL);
+
+		verify(recorder, never()).recordModel(any(), any());
 	}
 
 	@Test

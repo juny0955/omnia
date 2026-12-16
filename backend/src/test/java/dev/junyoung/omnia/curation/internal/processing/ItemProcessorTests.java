@@ -143,7 +143,7 @@ class ItemProcessorTests {
 		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
 		assertThat(record.result()).isEqualTo("COMPLETED");
 		assertThat(record.inboxId()).isEqualTo(item.id());
-		assertThat(record.model()).isEqualTo("test-model");
+		assertThat(context(Duration.ofSeconds(5)).session().model()).isEqualTo("test-model");
 		assertThat(record.inputTokens()).isEqualTo(120);
 		assertThat(record.outputTokens()).isEqualTo(45);
 		verify(curation, never()).fail(any(), any(), anyString());
