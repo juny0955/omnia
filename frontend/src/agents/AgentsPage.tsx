@@ -1,3 +1,4 @@
+import './platform.css'
 import { KeyRound, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
@@ -20,7 +21,7 @@ export function AgentsPage() {
   const close = () => setEditing(null)
 
   return (
-    <>
+    <div className="platform-page">
       <PageHeader title="Agents">
         <button type="button" className="button button-primary" onClick={() => setEditing({ type: 'create' })}>
           <Plus size={14} aria-hidden />
@@ -50,15 +51,15 @@ export function AgentsPage() {
             <tbody>
               {agents.data.map((agent) => (
                 <tr key={agent.id}>
-                  <td className="cell-wrap">
+                  <td className="cell-wrap" data-label="이름">
                     <span className="mono">{agent.name}</span>
                     {agent.description && <small>{agent.description}</small>}
                   </td>
-                  <td>{agent.type === 'INTERNAL' ? '내부' : '외부'}</td>
-                  <td>
+                  <td data-label="유형">{agent.type === 'INTERNAL' ? '내부' : '외부'}</td>
+                  <td data-label="상태">
                     <StatusBadge enabled={agent.status === 'ACTIVE'} />
                   </td>
-                  <td className="mono">{agent.permissions.join(', ') || '없음'}</td>
+                  <td className="mono" data-label="권한">{agent.permissions.join(', ') || '없음'}</td>
                   <td className="row-actions">
                     <div className="actions">
                       <button
@@ -118,6 +119,6 @@ export function AgentsPage() {
       )}
       {editing?.type === 'edit' && <EditAgentDialog agent={editing.agent} onSaved={agents.reload} onClose={close} />}
       {editing?.type === 'tokens' && <TokensDialog agent={editing.agent} onClose={close} />}
-    </>
+    </div>
   )
 }
