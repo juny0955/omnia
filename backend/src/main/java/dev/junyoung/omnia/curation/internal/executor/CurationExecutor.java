@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.curation.internal.executor;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -18,6 +19,25 @@ public interface CurationExecutor {
 	 * @param llmModelId 내장 실행이 호출할 모델
 	 */
 	Session open(UUID llmModelId) throws Exception;
+
+	ProjectSession openProject(UUID llmModelId) throws Exception;
+
+	interface ProjectSession {
+		String model();
+
+		ProjectProposal propose(ProjectProposalRequest request) throws Exception;
+	}
+
+	record ProjectProposalRequest(ClaimedInbox item, UUID projectId, String systemPrompt, Duration timeout) {
+	}
+
+	record ProjectProposal(ProjectDecision decision, Map<UUID, Integer> readVersions,
+		Set<UUID> truncatedDocumentIds, Integer inputTokens, Integer outputTokens) {
+		public ProjectProposal {
+			readVersions = Map.copyOf(readVersions);
+			truncatedDocumentIds = Set.copyOf(truncatedDocumentIds);
+		}
+	}
 
 	interface Session {
 

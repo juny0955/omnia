@@ -110,7 +110,8 @@ class ItemProcessorTests {
 
 	private RunContext context(String systemPrompt, Duration timeout) {
 		try {
-			var session = new BuiltinExecutor(llmModels, knowledge, props.toolLimits(), itemExecutor).open(modelId);
+			var session = new BuiltinExecutor(llmModels, knowledge, mock(dev.junyoung.omnia.project.document.ProjectDocumentReader.class),
+				props.toolLimits(), itemExecutor).open(modelId);
 			return new RunContext(agentId, session, systemPrompt, timeout);
 		} catch (Exception e) {
 			throw new IllegalStateException(e);
