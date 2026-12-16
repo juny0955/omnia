@@ -15,3 +15,5 @@ The CLI tracks installed files in `~/.omnia/state.json`. It registers an unmanag
 Run `omnia import <skill-folder>... [--target common|claude-code|codex|hermes]` to upload local skills and allow them on this machine. You can also pass a parent directory containing skill folders. The default target is `common`. Import requires an interactive terminal and an administrator password; it previews the files and whether each skill is new, identical, or a new version before confirmation. A new version also affects other machines already allowed that asset. Unsafe or unsupported files cause the entire skill to be skipped.
 
 After import, sync can register an identical existing local folder as managed without rewriting it. If access is later revoked, sync removes its unchanged managed files, which can delete that folder.
+
+Import follows symbolic links to skill folders and parent folders, and shows the real path in the preview. Sync does not manage a linked skill folder and reports a conflict at that location. Links inside a skill cause it to be skipped.

@@ -297,7 +297,14 @@ fn import_command(
     let mut failed = false;
     let mut skills = Vec::new();
     let mut names = BTreeSet::new();
+    let mut seen_folders = std::collections::BTreeSet::new();
     for candidate in discover(paths) {
+        if let Ok(path) = &candidate
+            && let (Some(name), Ok(real)) = (path.file_name(), fs::canonicalize(path))
+            && !seen_folders.insert((name.to_os_string(), real))
+        {
+            continue;
+        }
         match candidate
             .and_then(|path| inspect(&path).map_err(|e| format!("{}: {e}", path.display())))
         {
@@ -408,6 +415,12 @@ fn import_command(
             ImportAction::Version(_) => "new version",
         };
         println!("{} [{}] ({})", safe_text(&skill.name), target, label);
+        if let Some(path) = &skill.resolved_path {
+            println!("  Real path: {}", safe_text(&path.display().to_string()));
+            println!(
+                "  Sync does not manage this symbolic link; it will report a conflict at this location."
+            );
+        }
         for file in &skill.files {
             println!("  {}", safe_text(&file.path));
         }

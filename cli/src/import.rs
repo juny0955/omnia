@@ -16,6 +16,7 @@ pub struct Skill {
     pub name: String,
     pub description: Option<String>,
     pub files: Vec<File>,
+    pub resolved_path: Option<PathBuf>,
 }
 
 fn secret(name: &str) -> bool {
@@ -79,14 +80,14 @@ fn description(content: &str) -> Option<String> {
 pub fn discover(paths: &[PathBuf]) -> Vec<Result<PathBuf, String>> {
     let mut out = Vec::new();
     for path in paths {
-        let meta = match fs::symlink_metadata(path) {
+        let meta = match fs::metadata(path) {
             Ok(m) => m,
             Err(e) => {
                 out.push(Err(format!("{}: {e}", path.display())));
                 continue;
             }
         };
-        if meta.file_type().is_symlink() || !meta.is_dir() {
+        if !meta.is_dir() {
             out.push(Err(format!("{}: not a regular directory", path.display())));
             continue;
         }
@@ -100,7 +101,11 @@ pub fn discover(paths: &[PathBuf]) -> Vec<Result<PathBuf, String>> {
                     match entry {
                         Ok(entry) => {
                             let p = entry.path();
-                            if fs::symlink_metadata(p.join("SKILL.md")).is_ok() {
+                            if fs::symlink_metadata(&p).is_ok_and(|m| m.file_type().is_symlink())
+                                && fs::metadata(&p).is_err()
+                            {
+                                out.push(Err(format!("{}: broken symbolic link", p.display())));
+                            } else if fs::symlink_metadata(p.join("SKILL.md")).is_ok() {
                                 out.push(Ok(p));
                             }
                         }
@@ -197,8 +202,8 @@ pub fn inspect(path: &Path) -> Result<Skill, String> {
         }
         Ok(())
     }
-    let meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    if !meta.is_dir() || meta.file_type().is_symlink() {
+    let meta = fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if !meta.is_dir() {
         return Err(format!("{}: not a regular directory", path.display()));
     }
     walk(path, path, &mut files, &mut seen)?;
@@ -211,6 +216,14 @@ pub fn inspect(path: &Path) -> Result<Skill, String> {
         name: name.to_string(),
         description: description(&skill.content),
         files,
+        resolved_path: if path
+            .ancestors()
+            .any(|p| fs::symlink_metadata(p).is_ok_and(|m| m.file_type().is_symlink()))
+        {
+            Some(fs::canonicalize(path).map_err(|e| e.to_string())?)
+        } else {
+            None
+        },
     })
 }
 
@@ -232,6 +245,28 @@ mod tests {
         assert_eq!(s.description.as_deref(), Some("hello"));
         fs::write(dir.join("sub/.env.local"), "x").unwrap();
         assert!(inspect(&dir).unwrap_err().contains(".env.local"));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn follows_folder_links_but_rejects_links_inside_skills() {
+        use std::os::unix::fs::symlink;
+        let tmp = tempfile::tempdir().unwrap();
+        let real = tmp.path().join("real");
+        fs::create_dir(&real).unwrap();
+        fs::write(real.join("SKILL.md"), "hello").unwrap();
+        let link = tmp.path().join("linked");
+        symlink(&real, &link).unwrap();
+        let skill = inspect(discover(std::slice::from_ref(&link))[0].as_ref().unwrap()).unwrap();
+        assert_eq!(skill.name, "linked");
+        assert_eq!(
+            skill.resolved_path.unwrap(),
+            fs::canonicalize(&real).unwrap()
+        );
+        symlink(real.join("SKILL.md"), real.join("nested")).unwrap();
+        assert!(inspect(&link).unwrap_err().contains("symbolic link"));
+        let broken = tmp.path().join("broken");
+        symlink(tmp.path().join("missing"), &broken).unwrap();
+        assert!(discover(&[broken])[0].is_err());
     }
     #[test]
     fn reads_folded_description() {
