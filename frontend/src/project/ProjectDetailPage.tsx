@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource.ts'
 import { Tabs } from '../components/Tabs.tsx'
+import { DocumentsTab } from './DocumentsTab.tsx'
 import { EditProjectDialog } from './ProjectDialogs.tsx'
 import { ProjectOverview } from './ProjectOverview.tsx'
 import { ProjectStatusBadge } from './ProjectStatusBadge.tsx'
@@ -62,7 +63,7 @@ export function ProjectDetailPage() {
             </p>
           )}
           {tab === '작업' && tasks.loading && <p className="note">불러오는 중…</p>}
-          {tab === '문서' && <p className="note">준비 중입니다.</p>}
+          {tab === '문서' && <DocumentsTab projectId={projectId} />}
 
           {editing && <EditProjectDialog project={project.data} onSaved={project.reload} onClose={() => setEditing(false)} />}
         </>
