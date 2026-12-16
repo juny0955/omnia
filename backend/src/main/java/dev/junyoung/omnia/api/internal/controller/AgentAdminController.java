@@ -21,19 +21,14 @@ import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
-import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
 import dev.junyoung.omnia.agent.administration.IssuedToken;
-import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.api.internal.controller.dto.AgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.CreateAgentResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenRequest;
 import dev.junyoung.omnia.api.internal.controller.dto.IssueTokenResponse;
-import dev.junyoung.omnia.api.internal.controller.dto.PromptResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.TokenResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.UpdateAgentRequest;
-import dev.junyoung.omnia.registry.AssetReader;
-import dev.junyoung.omnia.registry.AssetType;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -42,8 +37,6 @@ import lombok.RequiredArgsConstructor;
 class AgentAdminController {
 
 	private final AgentAdministration administration;
-	private final AssetReader assetReader;
-	private final AgentDirectory agentDirectory;
 
 	@PostMapping("/agents")
 	ResponseEntity<CreateAgentResponse> createAgent(@RequestBody CreateAgentRequest request) {
@@ -65,15 +58,6 @@ class AgentAdminController {
 		administration.updateAgent(agentId, request.name(), request.description(),
 			toPermissions(request.permissions()), toStatus(request.status()));
 		return ResponseEntity.noContent().build();
-	}
-
-	/** 에이전트가 prompt_list로 보는 것과 같은, 접근이 허용된 프롬프트 목록. */
-	@GetMapping("/agents/{agentId}/prompts")
-	List<PromptResponse> listAgentPrompts(@PathVariable UUID agentId) {
-		if (agentDirectory.find(agentId).isEmpty()) {
-			throw new AgentNotFoundException(agentId);
-		}
-		return assetReader.list(agentId, AssetType.PROMPT).stream().map(PromptResponse::from).toList();
 	}
 
 	@PostMapping("/agents/{agentId}/tokens")

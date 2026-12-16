@@ -29,7 +29,7 @@ Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 
 - **지식 검색** — 에이전트가 MCP로 문서를 검색하고 읽습니다.
 - **빠른 판단** — 판단 전용 모델로 분류와 필터링을 처리합니다. 큐레이터는 보존 가치가 낮은 항목을 LLM 호출 전에 걸러 내고, 에이전트도 MCP 도구로 쓸 수 있습니다.
 - **에이전트 관리** — 에이전트별 토큰과 권한을 부여합니다.
-- **중앙 설정** — 프롬프트, LLM 프로바이더와 모델, 실행 스케줄을 관리합니다.
+- **중앙 설정** — LLM 프로바이더와 모델, 실행 스케줄을 관리합니다.
 - **웹 대시보드** — 지식과 설정, 실행 이력을 한 화면에서 봅니다.
 
 ## 시스템 아키텍처
@@ -87,7 +87,6 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 |---|---|---|
 | `inbox_submit`, `inbox_status` | 지식과 프로젝트 문서에 반영할 정보 제출 및 처리 상태 확인 | `ingestion:submit` |
 | `knowledge_search`, `knowledge_get`, `knowledge_tags` | 지식 검색과 조회 | `knowledge:read` |
-| `prompt_list`, `prompt_get` | 접근이 허용된 프롬프트 조회 | — |
 | `judge_boolean`, `judge_choice`, `judge_score` | 텍스트를 판단 전용 모델로 빠르게 판단(예/아니오 확률, 선택지 분류, 단계 점수) | `decision:evaluate` |
 | `project_list`, `project_get`, `project_context` | 프로젝트 목록, 상세, 작업 시작에 필요한 맥락 조회 | `project:read` |
 | `project_document_list`, `project_document_get` | 프로젝트 문서 목록과 본문 조회 | `project:read` |

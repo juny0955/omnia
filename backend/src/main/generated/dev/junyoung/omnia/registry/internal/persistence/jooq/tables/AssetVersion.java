@@ -7,6 +7,7 @@ package dev.junyoung.omnia.registry.internal.persistence.jooq.tables;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.Keys;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.Registry;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.Asset.AssetPath;
+import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetFile.AssetFilePath;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.records.AssetVersionRecord;
 
 import java.time.OffsetDateTime;
@@ -69,11 +70,6 @@ public class AssetVersion extends TableImpl<AssetVersionRecord> {
      * The column <code>registry.asset_version.version</code>.
      */
     public final TableField<AssetVersionRecord, Integer> VERSION = createField(DSL.name("version"), SQLDataType.INTEGER.nullable(false), this, "");
-
-    /**
-     * The column <code>registry.asset_version.body</code>.
-     */
-    public final TableField<AssetVersionRecord, String> BODY = createField(DSL.name("body"), SQLDataType.CLOB.nullable(false), this, "");
 
     /**
      * The column <code>registry.asset_version.created_at</code>.
@@ -169,10 +165,22 @@ public class AssetVersion extends TableImpl<AssetVersionRecord> {
         return _asset;
     }
 
+    private transient AssetFilePath _assetFile;
+
+    /**
+     * Get the implicit to-many join path to the
+     * <code>registry.asset_file</code> table
+     */
+    public AssetFilePath assetFile() {
+        if (_assetFile == null)
+            _assetFile = new AssetFilePath(this, null, Keys.ASSET_FILE__ASSET_FILE_ASSET_ID_VERSION_FKEY.getInverseKey());
+
+        return _assetFile;
+    }
+
     @Override
     public List<Check<AssetVersionRecord>> getChecks() {
         return Arrays.asList(
-            Internal.createCheck(this, DSL.name("asset_version_body_check"), "((btrim(body) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("asset_version_version_check"), "((version >= 1))", true)
         );
     }

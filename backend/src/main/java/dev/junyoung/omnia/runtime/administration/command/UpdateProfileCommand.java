@@ -2,7 +2,7 @@ package dev.junyoung.omnia.runtime.administration.command;
 
 import java.util.UUID;
 
-public record UpdateProfileCommand(UUID profileId, String name, String kind, UUID llmModelId, UUID promptAssetId,
+public record UpdateProfileCommand(UUID profileId, String name, String kind, UUID llmModelId,
 	int maxItemsPerRun, int itemTimeoutSeconds, boolean enabled) {
 
 	public UpdateProfileCommand {
@@ -10,7 +10,6 @@ public record UpdateProfileCommand(UUID profileId, String name, String kind, UUI
 		name = RuntimeRules.name(name);
 		kind = RuntimeRules.kind(kind);
 		RuntimeRules.id(llmModelId, "llmModelId");
-		RuntimeRules.id(promptAssetId, "promptAssetId");
 		RuntimeRules.positive(maxItemsPerRun, "maxItemsPerRun");
 		RuntimeRules.positive(itemTimeoutSeconds, "itemTimeoutSeconds");
 	}

@@ -6,6 +6,7 @@ package dev.junyoung.omnia.registry.internal.persistence.jooq;
 
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.Asset;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetAccess;
+import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetFile;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetVersion;
 
 
@@ -24,6 +25,11 @@ public class Tables {
      * The table <code>registry.asset_access</code>.
      */
     public static final AssetAccess ASSET_ACCESS = AssetAccess.ASSET_ACCESS;
+
+    /**
+     * The table <code>registry.asset_file</code>.
+     */
+    public static final AssetFile ASSET_FILE = AssetFile.ASSET_FILE;
 
     /**
      * The table <code>registry.asset_version</code>.

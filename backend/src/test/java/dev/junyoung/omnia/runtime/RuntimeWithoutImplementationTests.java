@@ -50,11 +50,11 @@ class RuntimeWithoutImplementationTests {
 	void legacyCuratorProfileIsSkipped() {
 		UUID profileId = UUID.randomUUID();
 		jdbc.sql("""
-			INSERT INTO runtime.profile (id, agent_id, name, kind, llm_model_id, prompt_asset_id, max_items_per_run,
+			INSERT INTO runtime.profile (id, agent_id, name, kind, llm_model_id, max_items_per_run,
 			                             item_timeout_seconds, enabled)
-			VALUES (?, ?, 'legacy', 'CURATOR', ?, ?, 10, 60, true)
+			VALUES (?, ?, 'legacy', 'CURATOR', ?, 10, 60, true)
 			""")
-			.params(profileId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()).update();
+			.params(profileId, UUID.randomUUID(), UUID.randomUUID()).update();
 
 		RunResult result = runner.run(profileId, null, TriggerType.MANUAL);
 

@@ -6,8 +6,10 @@ package dev.junyoung.omnia.registry.internal.persistence.jooq;
 
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.Asset;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetAccess;
+import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetFile;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetVersion;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.records.AssetAccessRecord;
+import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.records.AssetFileRecord;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.records.AssetRecord;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.records.AssetVersionRecord;
 
@@ -31,8 +33,9 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     public static final UniqueKey<AssetRecord> ASSET_PKEY = Internal.createUniqueKey(Asset.ASSET, DSL.name("asset_pkey"), new TableField[] { Asset.ASSET.ID }, true);
-    public static final UniqueKey<AssetRecord> ASSET_TYPE_NAME_KEY = Internal.createUniqueKey(Asset.ASSET, DSL.name("asset_type_name_key"), new TableField[] { Asset.ASSET.TYPE, Asset.ASSET.NAME }, true);
+    public static final UniqueKey<AssetRecord> ASSET_TYPE_TARGET_NAME_KEY = Internal.createUniqueKey(Asset.ASSET, DSL.name("asset_type_target_name_key"), new TableField[] { Asset.ASSET.TYPE, Asset.ASSET.TARGET, Asset.ASSET.NAME }, true);
     public static final UniqueKey<AssetAccessRecord> ASSET_ACCESS_PKEY = Internal.createUniqueKey(AssetAccess.ASSET_ACCESS, DSL.name("asset_access_pkey"), new TableField[] { AssetAccess.ASSET_ACCESS.AGENT_ID, AssetAccess.ASSET_ACCESS.ASSET_ID }, true);
+    public static final UniqueKey<AssetFileRecord> ASSET_FILE_PKEY = Internal.createUniqueKey(AssetFile.ASSET_FILE, DSL.name("asset_file_pkey"), new TableField[] { AssetFile.ASSET_FILE.ASSET_ID, AssetFile.ASSET_FILE.VERSION, AssetFile.ASSET_FILE.PATH }, true);
     public static final UniqueKey<AssetVersionRecord> ASSET_VERSION_PKEY = Internal.createUniqueKey(AssetVersion.ASSET_VERSION, DSL.name("asset_version_pkey"), new TableField[] { AssetVersion.ASSET_VERSION.ASSET_ID, AssetVersion.ASSET_VERSION.VERSION }, true);
 
     // -------------------------------------------------------------------------
@@ -40,5 +43,6 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     public static final ForeignKey<AssetAccessRecord, AssetRecord> ASSET_ACCESS__ASSET_ACCESS_ASSET_ID_FKEY = Internal.createForeignKey(AssetAccess.ASSET_ACCESS, DSL.name("asset_access_asset_id_fkey"), new TableField[] { AssetAccess.ASSET_ACCESS.ASSET_ID }, Keys.ASSET_PKEY, new TableField[] { Asset.ASSET.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<AssetFileRecord, AssetVersionRecord> ASSET_FILE__ASSET_FILE_ASSET_ID_VERSION_FKEY = Internal.createForeignKey(AssetFile.ASSET_FILE, DSL.name("asset_file_asset_id_version_fkey"), new TableField[] { AssetFile.ASSET_FILE.ASSET_ID, AssetFile.ASSET_FILE.VERSION }, Keys.ASSET_VERSION_PKEY, new TableField[] { AssetVersion.ASSET_VERSION.ASSET_ID, AssetVersion.ASSET_VERSION.VERSION }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<AssetVersionRecord, AssetRecord> ASSET_VERSION__ASSET_VERSION_ASSET_ID_FKEY = Internal.createForeignKey(AssetVersion.ASSET_VERSION, DSL.name("asset_version_asset_id_fkey"), new TableField[] { AssetVersion.ASSET_VERSION.ASSET_ID }, Keys.ASSET_PKEY, new TableField[] { Asset.ASSET.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
 }

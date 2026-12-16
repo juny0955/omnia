@@ -27,7 +27,7 @@ public class ProfileRepository {
 		return dsl.selectFrom(PROFILE)
 			.where(PROFILE.ID.eq(id))
 			.fetchOptional(r -> new ProfileConfig(r.getId(), r.getAgentId(), r.getName(), r.getKind(),
-				r.getLlmModelId(), r.getPromptAssetId(), r.getMaxItemsPerRun(), r.getItemTimeoutSeconds(),
+				r.getLlmModelId(), r.getMaxItemsPerRun(), r.getItemTimeoutSeconds(),
 				r.getEnabled()));
 	}
 
@@ -37,7 +37,6 @@ public class ProfileRepository {
 			.set(PROFILE.NAME, command.name())
 			.set(PROFILE.KIND, command.kind())
 			.set(PROFILE.LLM_MODEL_ID, command.llmModelId())
-			.set(PROFILE.PROMPT_ASSET_ID, command.promptAssetId())
 			.set(PROFILE.MAX_ITEMS_PER_RUN, command.maxItemsPerRun())
 			.set(PROFILE.ITEM_TIMEOUT_SECONDS, command.itemTimeoutSeconds())
 			.set(PROFILE.ENABLED, command.enabled())
@@ -57,7 +56,7 @@ public class ProfileRepository {
 			.where(condition)
 			.orderBy(PROFILE.AGENT_ID, PROFILE.NAME)
 			.fetch(r -> new ProfileSummary(r.getId(), r.getAgentId(), r.getName(), r.getKind(), r.getLlmModelId(),
-				r.getPromptAssetId(), r.getMaxItemsPerRun(), r.getItemTimeoutSeconds(), r.getEnabled(),
+				r.getMaxItemsPerRun(), r.getItemTimeoutSeconds(), r.getEnabled(),
 				r.getCreatedAt(), r.getUpdatedAt()));
 	}
 
@@ -67,7 +66,6 @@ public class ProfileRepository {
 			.set(PROFILE.NAME, command.name())
 			.set(PROFILE.KIND, command.kind())
 			.set(PROFILE.LLM_MODEL_ID, command.llmModelId())
-			.set(PROFILE.PROMPT_ASSET_ID, command.promptAssetId())
 			.set(PROFILE.MAX_ITEMS_PER_RUN, command.maxItemsPerRun())
 			.set(PROFILE.ITEM_TIMEOUT_SECONDS, command.itemTimeoutSeconds())
 			.set(PROFILE.ENABLED, command.enabled())

@@ -15,7 +15,7 @@ class ModelFactoryTests {
 	@DisplayName("RunStart.of는 프로필 설정으로 시작 값을 만들고 모델 식별자와 프롬프트 버전은 비운다")
 	void runStartFromProfile() {
 		ProfileConfig profile = new ProfileConfig(UUID.randomUUID(), UUID.randomUUID(), "기본", "CURATOR",
-			UUID.randomUUID(), UUID.randomUUID(), 20, 120, true);
+			UUID.randomUUID(), 20, 120, true);
 		UUID triggerId = UUID.randomUUID();
 
 		RunStart start = RunStart.of(profile, triggerId, TriggerType.SCHEDULE);
@@ -26,7 +26,7 @@ class ModelFactoryTests {
 		assertThat(start.kind()).isEqualTo("CURATOR");
 		assertThat(start.triggerType()).isEqualTo(TriggerType.SCHEDULE);
 		assertThat(start.llmModelId()).isEqualTo(profile.llmModelId());
-		assertThat(start.promptAssetId()).isEqualTo(profile.promptAssetId());
+		assertThat(start.promptAssetId()).isNull();
 		assertThat(start.model()).isNull();
 		assertThat(start.promptVersion()).isNull();
 	}

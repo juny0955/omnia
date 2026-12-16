@@ -33,11 +33,11 @@ public class AssetAdministrationService implements AssetAdministration {
 	public UUID register(RegisterAssetCommand command) {
 		UUID assetId;
 		try {
-			assetId = repository.insertAsset(command.type(), command.name(), command.description());
+			assetId = repository.insertAsset(command.type(), command.name(), command.target(), command.description());
 		} catch (DuplicateKeyException e) {
-			throw new DuplicateAssetException(command.type(), command.name());
+			throw new DuplicateAssetException(command.type(), command.name(), command.target());
 		}
-		repository.insertVersion(assetId, 1, command.body());
+		repository.insertVersion(assetId, 1, command.files());
 		return assetId;
 	}
 
@@ -72,11 +72,11 @@ public class AssetAdministrationService implements AssetAdministration {
 			throw new AssetNotFoundException(assetId);
 		}
 		LatestVersion latest = repository.findLatestVersion(assetId).orElseThrow();
-		if (latest.body().equals(command.body())) {
+		if (latest.files().equals(command.files())) {
 			return new AssetPublishResult(latest.version(), false);
 		}
 		int next = latest.version() + 1;
-		repository.insertVersion(assetId, next, command.body());
+		repository.insertVersion(assetId, next, command.files());
 		repository.touchAsset(assetId);
 		return new AssetPublishResult(next, true);
 	}
