@@ -29,7 +29,7 @@ export function RuntimePage() {
         </p>
       )}
       {profiles.data?.length === 0 && <p className="note">등록된 프로필이 없습니다.</p>}
-      <div className="cards">
+      <div className="card-grid">
         {options &&
           profiles.data?.map((profile) => (
             <ProfileCard key={profile.id} profile={profile} options={options} onChange={profiles.reload} />

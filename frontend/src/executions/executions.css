@@ -1,0 +1,11 @@
+.ops-executions-toolbar {
+  margin-bottom: 16px;
+}
+.ops-executions .table-wrap th,
+.ops-executions .table-wrap td {
+  padding: 8px 12px;
+}
+
+.ops-executions .ops-executions-toolbar .input {
+  width: auto;
+}
