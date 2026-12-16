@@ -47,6 +47,7 @@ class ProjectDocumentTests {
 		assertThat(doc.body()).isEqualTo("본문");
 		assertThat(doc.type()).isEqualTo(DocumentType.DESIGN);
 		assertThat(doc.version()).isEqualTo(1);
+		assertThat(historyCount(result.id())).isZero();
 		assertThat(jdbc.sql("""
 			SELECT count(*) FROM project.activity
 			WHERE project_id = ? AND subject_type = 'DOCUMENT' AND subject_id = ? AND action = 'CREATED' AND agent_id = ?
@@ -76,6 +77,9 @@ class ProjectDocumentTests {
 		assertThat(doc.body()).isEqualTo("새 본문");
 		assertThat(doc.type()).isEqualTo(DocumentType.DECISION);
 		assertThat(doc.version()).isEqualTo(2);
+		assertThat(jdbc.sql("SELECT version, title, body, type FROM project.document_history WHERE document_id = ?")
+			.params(id).query().singleRow()).containsEntry("version", 1).containsEntry("title", "제목")
+			.containsEntry("body", "본문").containsEntry("type", "NOTE");
 		assertThat(jdbc.sql("SELECT count(*) FROM project.activity WHERE subject_id = ? AND action = 'UPDATED'")
 			.params(id).query(Integer.class).single()).isEqualTo(1);
 	}
@@ -91,6 +95,7 @@ class ProjectDocumentTests {
 		assertThat(result.changed()).isFalse();
 		assertThat(result.version()).isEqualTo(1);
 		assertThat(reader.get(id).orElseThrow().version()).isEqualTo(1);
+		assertThat(historyCount(id)).isZero();
 		assertThat(jdbc.sql("SELECT count(*) FROM project.activity WHERE subject_id = ? AND action = 'UPDATED'")
 			.params(id).query(Integer.class).single()).isZero();
 	}
@@ -105,6 +110,20 @@ class ProjectDocumentTests {
 			new UpdateProjectDocumentCommand(id, 1, "늦은 수정", null, null, null)))
 			.isInstanceOf(ProjectDocumentVersionConflictException.class);
 		assertThat(reader.get(id).orElseThrow().title()).isEqualTo("첫 수정");
+		assertThat(historyCount(id)).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("여러 번 수정하면 각 직전 버전이 남는다")
+	void savesEachPreviousVersion() {
+		UUID id = create(project(), "제목", DocumentType.NOTE);
+		writer.update(new UpdateProjectDocumentCommand(id, 1, "두 번째", "새 본문", DocumentType.DESIGN, null));
+		writer.update(new UpdateProjectDocumentCommand(id, 2, "세 번째", null, null, null));
+
+		assertThat(jdbc.sql("SELECT version, title, body, type FROM project.document_history WHERE document_id = ? ORDER BY version")
+			.params(id).query().listOfRows()).containsExactly(
+				java.util.Map.of("version", 1, "title", "제목", "body", "본문", "type", "NOTE"),
+				java.util.Map.of("version", 2, "title", "두 번째", "body", "새 본문", "type", "DESIGN"));
 	}
 
 	@Test
@@ -146,6 +165,11 @@ class ProjectDocumentTests {
 
 	private UUID create(UUID projectId, String title, DocumentType type) {
 		return writer.create(new CreateProjectDocumentCommand(projectId, title, "본문", type, null)).id();
+	}
+
+	private int historyCount(UUID id) {
+		return jdbc.sql("SELECT count(*) FROM project.document_history WHERE document_id = ?")
+			.params(id).query(Integer.class).single();
 	}
 
 	private UUID project() {

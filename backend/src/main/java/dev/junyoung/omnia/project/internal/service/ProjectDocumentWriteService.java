@@ -55,6 +55,7 @@ public class ProjectDocumentWriteService implements ProjectDocumentWriter {
 		if (!repository.update(current.id(), current.version(), title, body, type)) {
 			throw new ProjectDocumentVersionConflictException(current.id(), current.version());
 		}
+		repository.insertHistory(current);
 
 		Map<String, Object> payload = new LinkedHashMap<>();
 		payload.put("title", title != null ? title : current.title());
