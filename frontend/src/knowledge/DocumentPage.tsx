@@ -1,3 +1,4 @@
+import './DocumentPage.css'
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -44,12 +45,20 @@ function Document({ id }: { id: string }) {
   const sources = sourcesOf(document)
 
   return (
-    <article className="document">
+    <article className="document knowledge-document">
       <p className="crumbs">
         <Link to="/knowledge">Knowledge</Link>
         {document.tags[0] && ` / ${document.tags[0]}`}
       </p>
       <h1>{document.title}</h1>
+      <div className="document-tabs">
+        <Tabs options={TABS} value={tab} onChange={setTab} />
+      </div>
+
+      {tab === 'Document' && (
+        <div className="content-with-aside knowledge-document-layout">
+          <Markdown className="document-body">{document.body}</Markdown>
+          <aside className="knowledge-document-aside">
       <div className="chips">
         {document.tags.map((tag) => (
           <span key={tag} className="chip">
@@ -61,13 +70,6 @@ function Document({ id }: { id: string }) {
         Version {document.version} · 수정일 {formatDotted(document.updatedAt)}
       </p>
 
-      <div className="document-tabs">
-        <Tabs options={TABS} value={tab} onChange={setTab} />
-      </div>
-
-      {tab === 'Document' && (
-        <>
-          <Markdown className="document-body">{document.body}</Markdown>
           {document.links.length > 0 && (
             <section className="document-section">
               <h2>관련 문서</h2>
@@ -84,7 +86,8 @@ function Document({ id }: { id: string }) {
               ))}
             </section>
           )}
-        </>
+          </aside>
+        </div>
       )}
 
       {tab === 'History' && (

@@ -1,0 +1,3 @@
+.knowledge-document .knowledge-document-layout { align-items: start; }
+.knowledge-document .knowledge-document-aside { min-width: 0; }
+.knowledge-document .knowledge-document-aside .document-section { margin-top: 24px; }
