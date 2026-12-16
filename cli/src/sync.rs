@@ -170,6 +170,186 @@ pub fn save_state(path: &Path, state: &State) -> Result<()> {
     tmp.persist(path)?;
     Ok(())
 }
+pub trait Reporter {
+    fn message(&mut self, message: &str);
+    fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool;
+}
+fn safe_existing(path: &Path) -> Result<()> {
+    let mut cur = PathBuf::new();
+    for part in path.components() {
+        cur.push(part);
+        match fs::symlink_metadata(&cur) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                return Err("symbolic link in installation path".into());
+            }
+            Ok(_) => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(())
+}
+fn scan(dir: &Path) -> Result<BTreeMap<String, String>> {
+    fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let p = entry.path();
+            let meta = fs::symlink_metadata(&p)?;
+            if meta.file_type().is_symlink() {
+                return Err("symbolic link inside installation".into());
+            }
+            if meta.is_dir() {
+                walk(base, &p, out)?;
+            } else if meta.is_file() {
+                let rel = p
+                    .strip_prefix(base)?
+                    .to_str()
+                    .ok_or("non UTF-8 path")?
+                    .replace('\\', "/");
+                if !valid_path(&rel) || out.insert(rel, hash(&fs::read(&p)?)).is_some() {
+                    return Err("invalid installed path".into());
+                }
+            } else {
+                return Err("unsupported file type".into());
+            }
+        }
+        Ok(())
+    }
+    let mut out = BTreeMap::new();
+    if dir.exists() {
+        walk(dir, dir, &mut out)?;
+    }
+    Ok(out)
+}
+fn risky(file: &AssetFile) -> bool {
+    let lower = file.path.to_lowercase();
+    !(lower.ends_with(".md") || lower.ends_with(".markdown") || lower.ends_with(".txt"))
+        || file.content.starts_with("#!")
+}
+pub fn apply(
+    plan: Vec<Planned>,
+    roots: &[Tool],
+    state_path: &Path,
+    state: &mut State,
+    force: bool,
+    reporter: &mut impl Reporter,
+) -> Result<()> {
+    let desired: BTreeSet<String> = plan
+        .iter()
+        .map(|p| p.dir.to_string_lossy().into_owned())
+        .collect();
+    for item in plan {
+        let key = item
+            .dir
+            .to_str()
+            .ok_or("non UTF-8 installation path")?
+            .to_owned();
+        if let Err(e) = safe_existing(&item.dir) {
+            reporter.message(&format!("Conflict: {key}: {e}"));
+            continue;
+        }
+        let old = state.installs.get(&key).cloned();
+        if item.dir.exists() && old.is_none() {
+            reporter.message(&format!("Conflict: {key} is not managed"));
+            continue;
+        }
+        let actual = match scan(&item.dir) {
+            Ok(v) => v,
+            Err(e) => {
+                reporter.message(&format!("Conflict: {key}: {e}"));
+                continue;
+            }
+        };
+        if !force && old.as_ref().is_some_and(|o| *o != actual) {
+            reporter.message(&format!("Conflict: local changes in {key}"));
+            continue;
+        }
+        let mut changes = Vec::new();
+        for file in &item.asset.files {
+            let new_hash = hash(file.content.as_bytes());
+            if risky(file) && actual.get(&file.path) != Some(&new_hash) {
+                changes.push((file.path.clone(), file.content.clone()));
+            }
+        }
+        if !changes.is_empty() && !reporter.approve(&item.asset.name, &changes) {
+            reporter.message(&format!("Pending approval: {key}"));
+            continue;
+        }
+        if item.dir.exists() {
+            fs::remove_dir_all(&item.dir)?;
+        }
+        fs::create_dir_all(&item.dir)?;
+        let mut installed = BTreeMap::new();
+        for file in &item.asset.files {
+            let path = item.dir.join(&file.path);
+            if let Some(parent) = path.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            fs::write(path, file.content.as_bytes())?;
+            installed.insert(file.path.clone(), hash(file.content.as_bytes()));
+        }
+        state.installs.insert(key.clone(), installed);
+        save_state(state_path, state)?;
+        reporter.message(&format!("Installed: {key}"));
+    }
+    let previous: Vec<_> = state.installs.keys().cloned().collect();
+    for key in previous {
+        if desired.contains(&key) {
+            continue;
+        }
+        let dir = PathBuf::from(&key);
+        if !roots.iter().any(|tool| {
+            dir.parent() == Some(tool.root.as_path())
+                && dir
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(valid_component)
+        }) {
+            continue;
+        }
+        if safe_existing(&dir).is_err() {
+            reporter.message(&format!("Conflict: {key}"));
+            continue;
+        }
+        let old = state.installs.get(&key).cloned().unwrap_or_default();
+        let actual = match scan(&dir) {
+            Ok(v) => v,
+            Err(_) => {
+                reporter.message(&format!("Conflict: {key}"));
+                continue;
+            }
+        };
+        let mut remaining = old.clone();
+        for (path, expected) in old {
+            if actual.get(&path) == Some(&expected) {
+                fs::remove_file(dir.join(&path))?;
+                remaining.remove(&path);
+            } else if !actual.contains_key(&path) {
+                remaining.remove(&path);
+            }
+        }
+        if remaining.is_empty() {
+            state.installs.remove(&key);
+        } else {
+            state.installs.insert(key.clone(), remaining);
+            reporter.message(&format!("Conflict: local changes in {key}"));
+        }
+        fn clean_empty(p: &Path) {
+            if let Ok(entries) = fs::read_dir(p) {
+                for entry in entries.flatten() {
+                    if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                        clean_empty(&entry.path());
+                    }
+                }
+                let _ = fs::remove_dir(p);
+            }
+        }
+        clean_empty(&dir);
+        save_state(state_path, state)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -204,5 +384,114 @@ mod tests {
         s.installs.insert("a".into(), BTreeMap::new());
         save_state(&p, &s).unwrap();
         assert!(load_state(&p).unwrap().installs.contains_key("a"));
+    }
+    struct Deny;
+    impl Reporter for Deny {
+        fn message(&mut self, _: &str) {}
+        fn approve(&mut self, _: &str, _: &[(String, String)]) -> bool {
+            false
+        }
+    }
+    fn asset(content: &str, path: &str) -> Asset {
+        Asset {
+            kind: "SKILL".into(),
+            name: "skill".into(),
+            target: "COMMON".into(),
+            version: 1,
+            files: vec![AssetFile {
+                path: path.into(),
+                content: content.into(),
+            }],
+        }
+    }
+    #[test]
+    fn protects_local_changes_and_removes_only_unchanged_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tool = Tool {
+            target: "CODEX",
+            root: fs::canonicalize(tmp.path()).unwrap().join("skills"),
+        };
+        let tools = vec![tool.clone()];
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let run = |assets: Vec<Asset>, state: &mut State, force| {
+            apply(
+                plan(&assets, &tools).unwrap(),
+                &tools,
+                &state_path,
+                state,
+                force,
+                &mut Deny,
+            )
+            .unwrap()
+        };
+        run(vec![asset("original", "SKILL.md")], &mut state, false);
+        let path = tool.root.join("skill/SKILL.md");
+        fs::write(&path, "edited").unwrap();
+        run(vec![asset("new", "SKILL.md")], &mut state, false);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "edited");
+        run(vec![], &mut state, false);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "edited");
+        run(vec![asset("new", "SKILL.md")], &mut state, true);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "new");
+        run(vec![], &mut state, false);
+        assert!(!path.exists());
+    }
+    #[test]
+    fn requires_approval_and_preserves_unmanaged_directory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tool = Tool {
+            target: "CODEX",
+            root: fs::canonicalize(tmp.path()).unwrap().join("skills"),
+        };
+        let tools = vec![tool.clone()];
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        apply(
+            plan(&[asset("#!/bin/sh", "run.sh")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert!(!tool.root.join("skill").exists());
+        fs::create_dir_all(tool.root.join("skill")).unwrap();
+        fs::write(tool.root.join("skill/user.txt"), "keep").unwrap();
+        apply(
+            plan(&[asset("text", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            true,
+            &mut Deny,
+        )
+        .unwrap();
+        assert!(tool.root.join("skill/user.txt").exists());
+    }
+    #[cfg(unix)]
+    #[test]
+    fn refuses_symlinked_install_root() {
+        use std::os::unix::fs::symlink;
+        let tmp = tempfile::tempdir().unwrap();
+        let outside = tmp.path().join("outside");
+        fs::create_dir(&outside).unwrap();
+        symlink(&outside, tmp.path().join("skills")).unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: fs::canonicalize(tmp.path()).unwrap().join("skills"),
+        }];
+        let mut state = State::default();
+        apply(
+            plan(&[asset("text", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &tmp.path().join("state.json"),
+            &mut state,
+            false,
+            &mut Deny,
+        )
+        .unwrap();
+        assert!(!outside.join("skill").exists());
     }
 }
