@@ -19,7 +19,7 @@ import dev.junyoung.omnia.project.document.DocumentType;
 class ProjectDecisionValidatorTests {
 	private final UUID id = UUID.randomUUID();
 	private final UUID project = UUID.randomUUID();
-	private final ProjectDecisionValidator validator = new ProjectDecisionValidator(2);
+	private final ProjectDecisionValidator validator = new ProjectDecisionValidator(2, 5);
 
 	private Change update(UUID target, String title, String body) {
 		return new Change(ChangeType.UPDATE, target, title, body, null);
@@ -44,6 +44,21 @@ class ProjectDecisionValidatorTests {
 		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, "본문")), Map.of(id, 1), Set.of(id)), project, null)).isInstanceOf(InvalidDecisionException.class);
 		assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, "하나", null), update(id, "둘", null)), Map.of(id, 1), Set.of()), project, null)).isInstanceOf(InvalidDecisionException.class);
 		assertThat(validator.validate(proposal(List.of(update(id, "제목", null)), Map.of(id, 1), Set.of(id)), project, null).changes()).hasSize(1);
+	}
+
+	@Test
+	@DisplayName("생성과 수정의 빈 본문과 길이 초과를 거부한다")
+	void validatesBody() {
+		for (String body : List.of("", " \n", "123456")) {
+			Change create = new Change(ChangeType.CREATE, null, "제목", body, DocumentType.NOTE);
+			assertThatThrownBy(() -> validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null))
+				.isInstanceOf(InvalidDecisionException.class);
+			assertThatThrownBy(() -> validator.validate(proposal(List.of(update(id, null, body)), Map.of(id, 1), Set.of()), project, null))
+				.isInstanceOf(InvalidDecisionException.class);
+		}
+		Change create = new Change(ChangeType.CREATE, null, "제목", "12345", DocumentType.NOTE);
+		assertThat(validator.validate(proposal(List.of(create), Map.of(), Set.of()), project, null).changes()).hasSize(1);
+		assertThat(validator.validate(proposal(List.of(update(id, null, "12345")), Map.of(id, 1), Set.of()), project, null).changes()).hasSize(1);
 	}
 
 	@Test

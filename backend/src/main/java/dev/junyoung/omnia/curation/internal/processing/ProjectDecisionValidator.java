@@ -14,9 +14,11 @@ import dev.junyoung.omnia.project.document.UpdateProjectDocumentCommand;
 /** 읽은 버전으로 프로젝트 변경을 검증한다. */
 public class ProjectDecisionValidator {
 	private final int maxChanges;
+	private final int maxBodyChars;
 
-	public ProjectDecisionValidator(int maxChanges) {
+	public ProjectDecisionValidator(int maxChanges, int maxBodyChars) {
 		this.maxChanges = maxChanges;
+		this.maxBodyChars = maxBodyChars;
 	}
 
 	public sealed interface Change permits Create, Update {
@@ -54,6 +56,9 @@ public class ProjectDecisionValidator {
 		for (ProjectDecision.Change change : changes) {
 			if (change == null || change.type() == null) {
 				throw new InvalidDecisionException("변경 유형이 필요하다");
+			}
+			if (change.body() != null && (change.body().isBlank() || change.body().length() > maxBodyChars)) {
+				throw new InvalidDecisionException("본문은 비어 있을 수 없고 " + maxBodyChars + "자 이하여야 한다");
 			}
 			try {
 				switch (change.type()) {

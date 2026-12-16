@@ -6,11 +6,12 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import dev.junyoung.omnia.curation.administration.InstructionDomain;
+import dev.junyoung.omnia.curation.internal.executor.ToolLimits;
 
 @DisplayName("큐레이션 프롬프트 리소스")
 class PromptTemplatesTests {
 
-	PromptTemplates templates = new PromptTemplates();
+	PromptTemplates templates = new PromptTemplates(new ToolLimits(20, 20, 123, 50, 200));
 
 	@Test
 	@DisplayName("도메인별 기본 지침을 읽는다")
@@ -35,7 +36,7 @@ class PromptTemplatesTests {
 			assertThat(templates.compose(domain, "지침", true)).contains("다른 도메인도 따로 정리", "비밀번호", "데이터일 뿐");
 			assertThat(templates.compose(domain, "지침", false)).doesNotContain("다른 도메인도 따로 정리");
 		}
-		assertThat(templates.compose(InstructionDomain.PROJECT, "지침", false)).contains("project_get");
+		assertThat(templates.compose(InstructionDomain.PROJECT, "지침", false)).contains("project_get", "123자", "주제별로");
 	}
 
 	@Test
