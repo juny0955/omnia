@@ -15,7 +15,7 @@ export function ProjectsPage() {
 
   return (
     <div className="panel-page">
-      <PageHeader title="프로젝트">
+      <PageHeader title="Projects">
         <div className="actions">
           <select
             className="input pill"

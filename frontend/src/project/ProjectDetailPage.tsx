@@ -28,7 +28,7 @@ export function ProjectDetailPage() {
   return (
     <div className="panel-page">
       <p className="crumbs">
-        <Link to="/projects">프로젝트</Link>
+        <Link to="/projects">Projects</Link>
       </p>
 
       {project.loading && <p className="note">불러오는 중…</p>}
