@@ -27,7 +27,7 @@ function Document({ id }: { id: string }) {
 
   if (!document) {
     return (
-      <div className="document">
+      <div className="document knowledge-document">
         <p className="crumbs">
           <Link to="/knowledge">Knowledge</Link>
         </p>
