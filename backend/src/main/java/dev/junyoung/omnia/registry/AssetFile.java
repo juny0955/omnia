@@ -11,5 +11,8 @@ public record AssetFile(String path, String content) {
 		if (content == null) {
 			throw new IllegalArgumentException("file content must not be null");
 		}
+		if (content.codePointCount(0, content.length()) > AssetRules.FILE_CONTENT_MAX) {
+			throw new IllegalArgumentException("file content must be at most " + AssetRules.FILE_CONTENT_MAX + " characters");
+		}
 	}
 }

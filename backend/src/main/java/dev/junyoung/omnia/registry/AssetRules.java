@@ -6,6 +6,8 @@ final class AssetRules {
 
 	static final int NAME_MAX = 100;
 	static final int DESCRIPTION_MAX = 500;
+	static final int FILE_CONTENT_MAX = 100_000;
+	static final int FILE_COUNT_MAX = 50;
 
 	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
@@ -42,6 +44,9 @@ final class AssetRules {
 	static java.util.List<AssetFile> files(java.util.List<AssetFile> files) {
 		if (files == null || files.isEmpty() || files.stream().anyMatch(java.util.Objects::isNull)) {
 			throw new IllegalArgumentException("files must not be empty");
+		}
+		if (files.size() > FILE_COUNT_MAX) {
+			throw new IllegalArgumentException("files must contain at most " + FILE_COUNT_MAX + " entries");
 		}
 		if (files.stream().map(AssetFile::path).distinct().count() != files.size()) {
 			throw new IllegalArgumentException("duplicate file path");

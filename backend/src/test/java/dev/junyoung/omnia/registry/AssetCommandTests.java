@@ -39,4 +39,27 @@ class AssetCommandTests {
 		var command = new PublishAssetCommand(UUID.randomUUID(), List.of(new AssetFile("z", ""), new AssetFile("a", " 내용 ")));
 		assertThat(command.files()).containsExactly(new AssetFile("a", " 내용 "), new AssetFile("z", ""));
 	}
+	@Test
+	@DisplayName("파일 내용은 십만 자까지 허용한다")
+	void limitsFileContent() {
+		assertThat(new AssetFile("a", "a".repeat(100_000)).content()).hasSize(100_000);
+		assertThatIllegalArgumentException().isThrownBy(() -> new AssetFile("a", "a".repeat(100_001)));
+		assertThat(new AssetFile("a", "😀".repeat(100_000)).content().codePointCount(0, 200_000)).isEqualTo(100_000);
+		assertThatIllegalArgumentException().isThrownBy(() -> new AssetFile("a", "😀".repeat(100_001)));
+	}
+
+	@Test
+	@DisplayName("버전에는 파일을 쉰 개까지 허용한다")
+	void limitsFilesPerVersion() {
+		var files = java.util.stream.IntStream.range(0, 51)
+			.mapToObj(i -> new AssetFile("file-" + i, ""))
+			.toList();
+		var fifty = files.subList(0, 50);
+		assertThat(new RegisterAssetCommand(AssetType.SKILL, "example", AssetTarget.COMMON, null, fifty).files()).hasSize(50);
+		assertThat(new PublishAssetCommand(UUID.randomUUID(), fifty).files()).hasSize(50);
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(
+			AssetType.SKILL, "example", AssetTarget.COMMON, null, files));
+		assertThatIllegalArgumentException().isThrownBy(() -> new PublishAssetCommand(UUID.randomUUID(), files));
+	}
+
 }
