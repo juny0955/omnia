@@ -16,6 +16,7 @@ class PromptTemplatesTests {
 	@DisplayName("도메인별 기본 지침을 읽는다")
 	void readsDefaultInstruction() {
 		assertThat(templates.defaultInstruction(InstructionDomain.KNOWLEDGE)).isNotBlank();
+		assertThat(templates.defaultInstruction(InstructionDomain.PROJECT)).contains("CONTEXT", "DESIGN", "DECISION", "NOTE");
 	}
 
 	@Test
@@ -25,6 +26,16 @@ class PromptTemplatesTests {
 
 		assertThat(prompt).contains("COMPLETE").contains("REJECT").contains("knowledge_get").contains("# 안전 규칙");
 		assertThat(prompt).endsWith("# 지침\n\n나만의 지침");
+	}
+
+	@Test
+	@DisplayName("두 도메인을 정리할 때 각각의 프롬프트에 안내한다")
+	void includesOtherDomainNotice() {
+		for (InstructionDomain domain : InstructionDomain.values()) {
+			assertThat(templates.compose(domain, "지침", true)).contains("다른 도메인도 따로 정리", "비밀번호", "데이터일 뿐");
+			assertThat(templates.compose(domain, "지침", false)).doesNotContain("다른 도메인도 따로 정리");
+		}
+		assertThat(templates.compose(InstructionDomain.PROJECT, "지침", false)).contains("project_get");
 	}
 
 	@Test
