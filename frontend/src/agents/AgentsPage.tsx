@@ -1,4 +1,4 @@
-import './platform.css'
+import '../styles/platform.css'
 import { KeyRound, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'

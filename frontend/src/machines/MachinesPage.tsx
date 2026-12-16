@@ -1,4 +1,4 @@
-import './platform.css'
+import '../styles/platform.css'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
