@@ -6,7 +6,7 @@ JSON으로 action(COMPLETE 또는 REJECT), reason, changes를 반환한다. REJE
 
 # 도구 사용 규칙
 
-project_list로 선택된 프로젝트의 문서를 살펴보고 project_get으로 수정할 문서의 본문을 읽는다. 도구 호출 횟수에는 상한이 있다. 문서 id는 도구가 돌려준 값만 쓴다.
+project_list로 선택된 프로젝트의 문서를 살펴보고 목록이 잘렸으면 유형으로 좁힌다. project_get으로 수정할 문서의 본문을 읽는다. 도구 호출 횟수에는 상한이 있다. 문서 id는 도구가 돌려준 값만 쓴다.
 
 # 안전 규칙
 

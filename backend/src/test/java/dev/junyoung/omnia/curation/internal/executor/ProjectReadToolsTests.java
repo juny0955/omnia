@@ -27,9 +27,24 @@ class ProjectReadToolsTests {
 		var foreign = new ProjectDocumentSummary(other, other, "다른 문서", DocumentType.NOTE, 1, null);
 		when(reader.list(project, null)).thenReturn(List.of(foreign, own));
 		when(reader.get(other)).thenReturn(Optional.of(new ProjectDocumentView(other, other, "문서", "내용", DocumentType.NOTE, 1, null, null)));
-		assertThat(tools.list(null)).containsExactly(own);
+		var list = tools.list(null);
+		assertThat(list.documents()).containsExactly(own);
+		assertThat(list.totalDocuments()).isEqualTo(1);
+		assertThat(list.truncated()).isFalse();
 		assertThatThrownBy(() -> tools.get(other)).isInstanceOf(IllegalArgumentException.class);
 		assertThat(tools.readVersions()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("목록의 전체 개수와 잘림을 알린다")
+	void reportsTruncatedList() {
+		var first = new ProjectDocumentSummary(id, project, "첫째", DocumentType.NOTE, 1, null);
+		var second = new ProjectDocumentSummary(other, project, "둘째", DocumentType.NOTE, 1, null);
+		when(reader.list(project, null)).thenReturn(List.of(first, second));
+		var result = tools.list(null);
+		assertThat(result.documents()).containsExactly(first);
+		assertThat(result.totalDocuments()).isEqualTo(2);
+		assertThat(result.truncated()).isTrue();
 	}
 
 	@Test

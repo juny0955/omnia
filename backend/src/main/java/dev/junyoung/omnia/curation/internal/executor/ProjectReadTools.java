@@ -42,12 +42,17 @@ public class ProjectReadTools {
 		int bodyLength, boolean truncated) {
 	}
 
-	@Tool(name = "project_list", description = "선택된 프로젝트의 문서 목록을 읽는다. 본문을 읽으려면 project_get을 호출한다.")
-	public List<ProjectDocumentSummary> list(
+	public record ListResult(List<ProjectDocumentSummary> documents, int totalDocuments, boolean truncated) {
+	}
+
+	@Tool(name = "project_list", description = "선택된 프로젝트의 문서 목록을 읽는다. 잘렸으면 유형으로 좁히고, 본문은 project_get으로 읽는다.")
+	public ListResult list(
 		@ToolParam(description = "문서 유형. 생략하면 전체", required = false) DocumentType type) {
 		countCall();
-		return reader.list(projectId, type).stream().filter(d -> projectId.equals(d.projectId()))
-			.limit(limits.maxSearchResults()).toList();
+		List<ProjectDocumentSummary> all = reader.list(projectId, type).stream()
+			.filter(d -> projectId.equals(d.projectId())).toList();
+		return new ListResult(all.stream().limit(limits.maxSearchResults()).toList(), all.size(),
+			all.size() > limits.maxSearchResults());
 	}
 
 	@Tool(name = "project_get", description = "선택된 프로젝트의 문서 본문과 버전을 읽는다. 수정하기 전에 반드시 읽어야 한다.")
