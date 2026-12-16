@@ -13,6 +13,7 @@ import { KnowledgePage } from './knowledge/KnowledgePage.tsx'
 import { TagsPage } from './knowledge/TagsPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
+import { MachinesPage } from './machines/MachinesPage.tsx'
 import { ModelsPage } from './models/ModelsPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
 import { ProjectDetailPage } from './project/ProjectDetailPage.tsx'
@@ -23,6 +24,7 @@ import { RuntimePage } from './runtime/RuntimePage.tsx'
 const ELEMENTS: Record<string, ReactNode> = {
   '/': <OverviewPage />,
   '/agents': <AgentsPage />,
+  '/machines': <MachinesPage />,
   '/inbox': <InboxPage />,
   '/curation': <CurationPage />,
   '/knowledge': <KnowledgePage />,
