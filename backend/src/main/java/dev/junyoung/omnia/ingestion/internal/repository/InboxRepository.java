@@ -8,7 +8,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.JSONB;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 
 import dev.junyoung.omnia.ingestion.InboxStatus;
@@ -26,8 +28,14 @@ public class InboxRepository {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final TypeReference<Map<String, Object>> METADATA_TYPE = new TypeReference<>() {
 	};
+	// now()는 트랜잭션 시작 시각이라, 그 뒤에 커밋된 항목을 선점하면 started_at이 created_at보다 앞선다.
+	private static final Field<OffsetDateTime> CLOCK_TIMESTAMP = DSL.field("clock_timestamp()", OffsetDateTime.class);
 
 	private final DSLContext dsl;
+
+	public OffsetDateTime currentTime() {
+		return dsl.select(CLOCK_TIMESTAMP).fetchSingle(CLOCK_TIMESTAMP);
+	}
 
 	public UUID save(InboxSubmitCommand command) {
 		return dsl.insertInto(INBOX)
@@ -63,7 +71,7 @@ public class InboxRepository {
 	}
 
 	/** 가장 오래된 처리 가능 항목을 잠그고 PROCESSING으로 바꾼다. 다른 트랜잭션이 잠근 항목은 건너뛴다. */
-	public Optional<ClaimedInbox> claimNext(OffsetDateTime now, OffsetDateTime staleBefore, int maxAttempts) {
+	public Optional<ClaimedInbox> claimNext(OffsetDateTime staleBefore, int maxAttempts) {
 		return dsl.select(INBOX.ID)
 			.from(INBOX)
 			.where(INBOX.ATTEMPT_COUNT.lt(maxAttempts)
@@ -76,7 +84,7 @@ public class InboxRepository {
 			.fetchOptional(INBOX.ID)
 			.map(id -> dsl.update(INBOX)
 				.set(INBOX.STATUS, InboxStatus.PROCESSING.name())
-				.set(INBOX.STARTED_AT, now)
+				.set(INBOX.STARTED_AT, CLOCK_TIMESTAMP)
 				.set(INBOX.ATTEMPT_COUNT, INBOX.ATTEMPT_COUNT.plus(1))
 				.where(INBOX.ID.eq(id))
 				.returning(INBOX.ID, INBOX.TITLE, INBOX.CONTENT, INBOX.METADATA, INBOX.ATTEMPT_COUNT)

@@ -1,6 +1,5 @@
 package dev.junyoung.omnia.ingestion.internal.service;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -30,15 +29,13 @@ public class ProcessingService implements InboxProcessing {
 
 	private final InboxRepository inboxRepository;
 	private final HistoryRepository historyRepository;
-	private final Clock clock;
 
 	@Override
 	@Transactional
 	public Optional<ClaimedInbox> claim() {
-		OffsetDateTime now = OffsetDateTime.now(clock);
-		OffsetDateTime staleBefore = now.minus(PROCESSING_TIMEOUT);
+		OffsetDateTime staleBefore = inboxRepository.currentTime().minus(PROCESSING_TIMEOUT);
 		inboxRepository.failExhaustedStale(staleBefore, MAX_ATTEMPTS);
-		return inboxRepository.claimNext(now, staleBefore, MAX_ATTEMPTS);
+		return inboxRepository.claimNext(staleBefore, MAX_ATTEMPTS);
 	}
 
 	@Override
@@ -47,7 +44,7 @@ public class ProcessingService implements InboxProcessing {
 		requireAgent(processedBy);
 		List<ProcessingResult> safeResults = (results == null) ? List.of() : List.copyOf(results);
 		ProcessingState state = lockProcessing(inboxId);
-		OffsetDateTime now = OffsetDateTime.now(clock);
+		OffsetDateTime now = inboxRepository.currentTime();
 
 		UUID historyId = historyRepository.insert(inboxId, processedBy, state.attemptCount(),
 			InboxStatus.COMPLETED, null, null, state.startedAt(), now);
@@ -61,7 +58,7 @@ public class ProcessingService implements InboxProcessing {
 		requireAgent(processedBy);
 		requireText(reason, "reason");
 		ProcessingState state = lockProcessing(inboxId);
-		OffsetDateTime now = OffsetDateTime.now(clock);
+		OffsetDateTime now = inboxRepository.currentTime();
 
 		historyRepository.insert(inboxId, processedBy, state.attemptCount(),
 			InboxStatus.REJECTED, reason.strip(), null, state.startedAt(), now);
@@ -74,7 +71,7 @@ public class ProcessingService implements InboxProcessing {
 		requireAgent(processedBy);
 		requireText(errorMessage, "errorMessage");
 		ProcessingState state = lockProcessing(inboxId);
-		OffsetDateTime now = OffsetDateTime.now(clock);
+		OffsetDateTime now = inboxRepository.currentTime();
 
 		historyRepository.insert(inboxId, processedBy, state.attemptCount(),
 			InboxStatus.FAILED, null, errorMessage.strip(), state.startedAt(), now);
