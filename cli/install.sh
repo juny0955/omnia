@@ -14,7 +14,7 @@ else
   base="$base/latest/download"
 fi
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' 0
 curl -fsSL "$base/$asset" -o "$tmp/$asset"
 curl -fsSL "$base/SHA256SUMS" -o "$tmp/SHA256SUMS"
 expected=$(awk -v name="$asset" '$2 == name {print $1}' "$tmp/SHA256SUMS")
@@ -27,7 +27,7 @@ tar -xzf "$tmp/$asset" -C "$tmp" omnia
 install_dir=${OMNIA_INSTALL_DIR:-"$HOME/.local/bin"}
 mkdir -p "$install_dir"
 staged=$(mktemp "$install_dir/.omnia.XXXXXXXX")
-trap 'rm -rf "$tmp"; rm -f "$staged"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"; rm -f "$staged"' 0
 install -m 755 "$tmp/omnia" "$staged"
 mv -f "$staged" "$install_dir/omnia"
 printf 'Installed %s/omnia\n' "$install_dir"
