@@ -1,4 +1,4 @@
-import { FileText, KeyRound, Pencil, Plus } from 'lucide-react'
+import { KeyRound, Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -7,13 +7,12 @@ import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { AgentFields } from './AgentFields.tsx'
 import { EditAgentDialog } from './EditAgentDialog.tsx'
-import { PromptsDialog } from './PromptsDialog.tsx'
 import { TokensDialog } from './TokensDialog.tsx'
 import type { Agent } from './types.ts'
 
 const PATH = '/api/admin/agents'
 
-type Editing = { type: 'create' } | { type: 'edit' | 'tokens' | 'prompts'; agent: Agent }
+type Editing = { type: 'create' } | { type: 'edit' | 'tokens'; agent: Agent }
 
 export function AgentsPage() {
   const agents = useResource<Agent[]>(PATH)
@@ -80,14 +79,6 @@ export function AgentsPage() {
                           토큰
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="button button-secondary"
-                        onClick={() => setEditing({ type: 'prompts', agent })}
-                      >
-                        <FileText size={14} aria-hidden />
-                        프롬프트
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -127,7 +118,6 @@ export function AgentsPage() {
       )}
       {editing?.type === 'edit' && <EditAgentDialog agent={editing.agent} onSaved={agents.reload} onClose={close} />}
       {editing?.type === 'tokens' && <TokensDialog agent={editing.agent} onClose={close} />}
-      {editing?.type === 'prompts' && <PromptsDialog agent={editing.agent} onClose={close} />}
     </>
   )
 }

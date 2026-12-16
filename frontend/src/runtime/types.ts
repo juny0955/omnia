@@ -4,7 +4,7 @@ export type Profile = {
   name: string
   kind: string
   llmModelId: string
-  promptAssetId: string
+  promptAssetId: string | null
   maxItemsPerRun: number
   itemTimeoutSeconds: number
   enabled: boolean
@@ -19,4 +19,4 @@ export type Schedule = {
 
 export type Option = { id: string; label: string }
 
-export type Options = { agents: Option[]; models: Option[]; prompts: Option[] }
+export type Options = { agents: Option[]; models: Option[] }

@@ -19,7 +19,7 @@ export function ProfileForm({ profile, options, onSaved, onClose }: Props) {
           name: form.get('name'),
           kind: profile?.kind ?? 'CURATOR',
           llmModelId: form.get('llmModelId'),
-          promptAssetId: form.get('promptAssetId'),
+          promptAssetId: profile?.promptAssetId ?? null,
           maxItemsPerRun: Number(form.get('maxItemsPerRun')),
           itemTimeoutSeconds: Number(form.get('itemTimeoutSeconds')),
           enabled: form.has('enabled'),
@@ -31,7 +31,6 @@ export function ProfileForm({ profile, options, onSaved, onClose }: Props) {
       <TextField label="이름" name="name" defaultValue={profile?.name} maxLength={100} required />
       {!profile && <Select label="에이전트 (내부)" name="agentId" options={options.agents} />}
       <Select label="모델" name="llmModelId" options={options.models} value={profile?.llmModelId} />
-      <Select label="프롬프트" name="promptAssetId" options={options.prompts} value={profile?.promptAssetId} />
       <TextField
         label="실행당 최대 처리 건수"
         name="maxItemsPerRun"

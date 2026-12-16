@@ -30,8 +30,7 @@ export function ProfileCard({ profile, options, onChange }: Props) {
           <h2>{profile.name}</h2>
           <StatusBadge enabled={profile.enabled} />
           <p>
-            에이전트 {labelOf(options.agents, profile.agentId)} · 모델 {labelOf(options.models, profile.llmModelId)} ·
-            프롬프트 {labelOf(options.prompts, profile.promptAssetId)}
+            에이전트 {labelOf(options.agents, profile.agentId)} · 모델 {labelOf(options.models, profile.llmModelId)}
           </p>
           <p>
             실행당 {profile.maxItemsPerRun}건 · 건당 {profile.itemTimeoutSeconds}초

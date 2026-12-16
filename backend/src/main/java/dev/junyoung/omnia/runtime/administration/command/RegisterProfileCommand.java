@@ -10,7 +10,6 @@ public record RegisterProfileCommand(UUID agentId, String name, String kind, UUI
 		name = RuntimeRules.name(name);
 		kind = RuntimeRules.kind(kind);
 		RuntimeRules.id(llmModelId, "llmModelId");
-		RuntimeRules.id(promptAssetId, "promptAssetId");
 		RuntimeRules.positive(maxItemsPerRun, "maxItemsPerRun");
 		RuntimeRules.positive(itemTimeoutSeconds, "itemTimeoutSeconds");
 	}
