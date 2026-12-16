@@ -1,0 +1,9 @@
+.inbox-page .inbox-summary { display: flex; flex-wrap: wrap; gap: 32px; padding: 8px 0; }
+.inbox-page .inbox-summary dd { margin-top: 4px; }
+.inbox-page .inbox-toolbar { justify-content: space-between; }
+.inbox-page .inbox-list { gap: 0; }
+.inbox-page .inbox-item { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(120px, 1fr) minmax(200px, 1fr); align-items: center; gap: 16px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; }
+.inbox-page .inbox-item .inbox-row { min-width: 0; }
+@media (max-width: 767px) {
+  .inbox-page .inbox-item { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}

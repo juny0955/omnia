@@ -1,3 +1,4 @@
+import '../styles/platform.css'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -72,11 +73,11 @@ export function RegistryPage() {
   const assets = useResource<Asset[]>(path)
   const [create, setCreate] = useState(false)
   const [selected, setSelected] = useState<Asset | null>(null)
-  return <><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
+  return <div className="platform-page"><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
     {assets.loading && <p className="note">불러오는 중…</p>}{assets.error && <p className="error" role="alert">{assets.error}</p>}
     {assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
-    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td>{typeLabels[a.type] ?? a.type}</td><td>{targetLabels[a.target] ?? a.target}</td><td>v{a.version}</td><td><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
+    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap" data-label="이름"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td data-label="유형">{typeLabels[a.type] ?? a.type}</td><td data-label="대상">{targetLabels[a.target] ?? a.target}</td><td data-label="버전">v{a.version}</td><td className="row-actions"><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
     {create && <Editor initial={[{ path: '', content: '' }]} onClose={() => setCreate(false)} onSaved={assets.reload} />}
     {selected && <Details asset={assets.data?.find(a => a.id === selected.id) ?? selected} onClose={() => setSelected(null)} onSaved={assets.reload} />}
-  </>
+  </div>
 }

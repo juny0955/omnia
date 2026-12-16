@@ -60,7 +60,7 @@ export function TasksTab({ projectId, tasks, reload }: Props) {
 
   return (
     <>
-      <div className="inbox-toolbar">
+      <div className="inbox-toolbar filter-toolbar project-tab-toolbar">
         <label className="check">
           <input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} />
           취소된 작업 보기

@@ -1,3 +1,4 @@
+import '../styles/platform.css'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -14,13 +15,13 @@ export function MachinesPage() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const close = () => setEditing(null)
   const machine = editing && editing.type !== 'create' ? editing.machine : undefined
-  return <>
+  return <div className="platform-page">
     <PageHeader title="Machines"><button className="button button-primary" onClick={() => setEditing({ type: 'create' })}>머신 추가</button></PageHeader>
     {machines.loading && <p className="note">불러오는 중…</p>}
     {machines.error && <p className="error">{machines.error}</p>}
     {machines.data?.length === 0 && <p className="note">등록된 머신이 없습니다.</p>}
     {!!machines.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>상태</th><th aria-label="작업" /></tr></thead><tbody>
-      {machines.data.map(m => <tr key={m.id}><td className="cell-wrap">{m.name}{m.description && <small>{m.description}</small>}</td><td><StatusBadge enabled={m.status === 'ACTIVE'} /></td><td className="row-actions"><div className="actions">
+      {machines.data.map(m => <tr key={m.id}><td className="cell-wrap" data-label="이름">{m.name}{m.description && <small>{m.description}</small>}</td><td data-label="상태"><StatusBadge enabled={m.status === 'ACTIVE'} /></td><td className="row-actions"><div className="actions">
         <button className="button button-secondary" onClick={() => setEditing({ type: 'edit', machine: m })}>수정</button>
         <button className="button button-secondary" onClick={() => setEditing({ type: 'assets', machine: m })}>자산 접근</button>
         <button className="button button-secondary" onClick={() => setEditing({ type: 'tokens', machine: m })}>토큰</button>
@@ -35,5 +36,5 @@ export function MachinesPage() {
     </FormDialog>}
     {editing?.type === 'assets' && <MachineAssetsDialog agent={editing.machine} onClose={close} />}
     {editing?.type === 'tokens' && <TokensDialog agent={editing.machine} onClose={close} />}
-  </>
+  </div>
 }

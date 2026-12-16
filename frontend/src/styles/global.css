@@ -313,6 +313,10 @@ h2 {
 }
 
 .content {
+  width: 100%;
+  max-width: 1344px;
+  min-width: 0;
+  margin: 0 auto;
   padding: 24px 32px;
 }
 
@@ -728,9 +732,19 @@ legend {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
+}
+
+.panel-page > .page-header {
+  margin-bottom: 0;
+}
+
+.filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dense-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
+.summary-number { font-size: 28px; font-variant-numeric: tabular-nums; }
+.card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.content-with-aside { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 720px) {
+  .card-grid, .content-with-aside { grid-template-columns: minmax(0, 1fr); }
 }
 
 .stats {

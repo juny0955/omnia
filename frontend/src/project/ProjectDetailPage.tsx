@@ -1,3 +1,4 @@
+import './project.css'
 import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -26,7 +27,7 @@ export function ProjectDetailPage() {
   }
 
   return (
-    <div className="panel-page">
+    <div className="panel-page project-detail-page">
       <p className="crumbs">
         <Link to="/projects">Projects</Link>
       </p>

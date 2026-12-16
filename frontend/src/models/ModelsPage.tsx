@@ -30,7 +30,7 @@ export function ModelsPage() {
         </p>
       )}
       {providers.data?.length === 0 && <p className="note">등록된 프로바이더가 없습니다.</p>}
-      <div className="cards">
+      <div className="card-grid">
         {providers.data?.map((provider) => (
           <ProviderCard key={provider.id} provider={provider} onChange={providers.reload} />
         ))}

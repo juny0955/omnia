@@ -6,7 +6,8 @@
   white-space: nowrap;
 }
 
-.curation-settings {
+.ops-curation .curation-settings {
+  width: 100%;
   max-width: 640px;
   margin-top: 16px;
 }
