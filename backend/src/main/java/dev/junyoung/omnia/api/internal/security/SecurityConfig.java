@@ -39,7 +39,7 @@ class SecurityConfig {
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
 				.requestMatchers("/api/machine/**").hasRole("MACHINE")
-				.requestMatchers("/mcp/**", "/api/agent/**").hasRole(AgentAuthenticationToken.ROLE)
+				.requestMatchers("/mcp/**").hasRole(AgentAuthenticationToken.ROLE)
 				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.GET, DASHBOARD_PATHS).permitAll()

@@ -23,24 +23,24 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class MachineSyncController {
 
- private final AssetReader assets;
+	private final AssetReader assets;
 
- record Identity(UUID id, String name) {}
- record Summary(UUID id, AssetType type, String name, AssetTarget target, int version) {}
+	record Identity(UUID id, String name) {}
+	record Summary(UUID id, AssetType type, String name, AssetTarget target, int version) {}
 
- @GetMapping("/me")
- Identity me(@AuthenticationPrincipal Machines.Machine machine) {
-  return new Identity(machine.id(), machine.name());
- }
+	@GetMapping("/me")
+	Identity me(@AuthenticationPrincipal Machines.Machine machine) {
+		return new Identity(machine.id(), machine.name());
+	}
 
- @GetMapping("/assets")
- List<Summary> assets(@AuthenticationPrincipal Machines.Machine machine) {
-  return Arrays.stream(AssetType.values()).flatMap(type -> assets.list(machine.id(), type).stream())
-   .map(a -> new Summary(a.id(), a.type(), a.name(), a.target(), a.version())).toList();
- }
+	@GetMapping("/assets")
+	List<Summary> assets(@AuthenticationPrincipal Machines.Machine machine) {
+		return Arrays.stream(AssetType.values()).flatMap(type -> assets.list(machine.id(), type).stream())
+			.map(a -> new Summary(a.id(), a.type(), a.name(), a.target(), a.version())).toList();
+	}
 
- @GetMapping("/assets/{id}")
- AssetContent asset(@AuthenticationPrincipal Machines.Machine machine, @PathVariable UUID id) {
-  return assets.getById(machine.id(), id);
- }
+	@GetMapping("/assets/{id}")
+	AssetContent asset(@AuthenticationPrincipal Machines.Machine machine, @PathVariable UUID id) {
+		return assets.getById(machine.id(), id);
+	}
 }
