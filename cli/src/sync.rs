@@ -265,10 +265,45 @@ pub fn apply(
             continue;
         }
         let mut changes = Vec::new();
+        let incoming: BTreeSet<_> = item.asset.files.iter().map(|f| f.path.as_str()).collect();
         for file in &item.asset.files {
             let new_hash = hash(file.content.as_bytes());
-            if risky(file) && actual.get(&file.path) != Some(&new_hash) {
-                changes.push((file.path.clone(), file.content.clone()));
+            if actual.get(&file.path) != Some(&new_hash) {
+                let before = fs::read(item.dir.join(&file.path))
+                    .ok()
+                    .map(|v| String::from_utf8_lossy(&v).into_owned());
+                let was_risky = before.as_ref().is_some_and(|content| {
+                    risky(&AssetFile {
+                        path: file.path.clone(),
+                        content: content.clone(),
+                    })
+                });
+                if risky(file) || was_risky {
+                    changes.push((
+                        file.path.clone(),
+                        format!(
+                            "Before:\n{}\nAfter:\n{}",
+                            before.as_deref().unwrap_or("(absent)"),
+                            file.content
+                        ),
+                    ));
+                }
+            }
+        }
+        for path in actual
+            .keys()
+            .filter(|path| !incoming.contains(path.as_str()))
+        {
+            let bytes = fs::read(item.dir.join(path))?;
+            let content = String::from_utf8_lossy(&bytes).into_owned();
+            if risky(&AssetFile {
+                path: path.clone(),
+                content: content.clone(),
+            }) {
+                changes.push((
+                    path.clone(),
+                    format!("Before:\n{content}\nAfter: (removed)"),
+                ));
             }
         }
         if !changes.is_empty() && !reporter.approve(&item.asset.name, &changes) {
