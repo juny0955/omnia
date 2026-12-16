@@ -326,24 +326,34 @@ pub fn apply(
             reporter.message(&format!("Conflict: {key}: {e}"));
             continue;
         }
-        let old = state.installs.get(&key).cloned();
-        let actual = match scan(&item.dir, old.as_ref()) {
-            Ok(v) => v,
-            Err(e) => {
-                reporter.message(&format!("Conflict: {key}: {e}"));
-                continue;
-            }
-        };
-        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
-            reporter.message(&format!("Conflict: local changes in {key}"));
-            continue;
-        }
         let installed: BTreeMap<String, String> = item
             .asset
             .files
             .iter()
             .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
             .collect();
+        let old = state.installs.get(&key).cloned();
+        let mut tracked = old.clone().unwrap_or_default();
+        tracked.extend(installed.clone());
+        let actual = match scan(&item.dir, Some(&tracked)) {
+            Ok(v) => v,
+            Err(e) => {
+                reporter.message(&format!("Conflict: {key}: {e}"));
+                continue;
+            }
+        };
+        if item.dir.exists() && actual == installed && old.as_ref() != Some(&installed) {
+            let mut next = state.clone();
+            next.installs.insert(key.clone(), installed);
+            save_state(state_path, &next)?;
+            *state = next;
+            reporter.message(&format!("Registered: {key}"));
+            continue;
+        }
+        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
+            reporter.message(&format!("Conflict: local changes in {key}"));
+            continue;
+        }
         if item.dir.exists() && old.is_none() {
             if actual == installed {
                 let mut next = state.clone();
@@ -572,6 +582,36 @@ mod tests {
                 content: content.into(),
             }],
         }
+    }
+    #[test]
+    fn matching_remote_updates_stale_state_without_writing_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: tmp.path().join("skills"),
+        }];
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let run = |content, state: &mut State| {
+            apply(
+                plan(&[asset(content, "SKILL.md")], &tools).unwrap(),
+                &tools,
+                &state_path,
+                state,
+                false,
+                &mut Deny,
+            )
+            .unwrap()
+        };
+        run("old", &mut state);
+        let path = tools[0].root.join("skill/SKILL.md");
+        fs::write(&path, "new").unwrap();
+        let before = fs::metadata(&path).unwrap().modified().unwrap();
+        run("new", &mut state);
+        assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
+        assert_eq!(load_state(&state_path).unwrap().installs, state.installs);
+        run("next", &mut state);
+        assert_eq!(fs::read_to_string(path).unwrap(), "next");
     }
     #[test]
     fn protects_local_changes_and_removes_only_unchanged_files() {
