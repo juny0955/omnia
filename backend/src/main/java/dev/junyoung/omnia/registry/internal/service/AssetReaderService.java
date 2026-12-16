@@ -11,6 +11,7 @@ import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.AssetReader;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
+import dev.junyoung.omnia.registry.AssetTarget;
 import dev.junyoung.omnia.registry.internal.repository.AssetRepository;
 import lombok.RequiredArgsConstructor;
 
@@ -28,13 +29,13 @@ public class AssetReaderService implements AssetReader {
 	}
 
 	@Override
-	public AssetContent get(UUID agentId, AssetType type, String name) {
+	public AssetContent get(UUID agentId, AssetType type, String name, AssetTarget target) {
 		requireArguments(agentId, type);
-		if (name == null) {
-			throw new IllegalArgumentException("name must not be null");
+		if (name == null || target == null) {
+			throw new IllegalArgumentException("name and target must not be null");
 		}
-		return repository.findAccessibleContent(agentId, type, name)
-			.orElseThrow(() -> new AssetNotFoundException(type, name));
+		return repository.findAccessibleContent(agentId, type, name, target)
+			.orElseThrow(() -> new AssetNotFoundException(type, name, target));
 	}
 
 	@Override

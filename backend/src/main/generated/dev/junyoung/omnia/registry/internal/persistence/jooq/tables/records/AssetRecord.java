@@ -105,6 +105,20 @@ public class AssetRecord extends UpdatableRecordImpl<AssetRecord> {
         return (OffsetDateTime) get(5);
     }
 
+    /**
+     * Setter for <code>registry.asset.target</code>.
+     */
+    public void setTarget(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>registry.asset.target</code>.
+     */
+    public String getTarget() {
+        return (String) get(6);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -128,7 +142,7 @@ public class AssetRecord extends UpdatableRecordImpl<AssetRecord> {
     /**
      * Create a detached, initialised AssetRecord
      */
-    public AssetRecord(UUID id, String type, String name, String description, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public AssetRecord(UUID id, String type, String name, String description, OffsetDateTime createdAt, OffsetDateTime updatedAt, String target) {
         super(Asset.ASSET);
 
         setId(id);
@@ -137,6 +151,7 @@ public class AssetRecord extends UpdatableRecordImpl<AssetRecord> {
         setDescription(description);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
+        setTarget(target);
         resetTouchedOnNotNull();
     }
 }

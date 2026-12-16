@@ -2,6 +2,7 @@ package dev.junyoung.omnia.registry.internal.repository;
 
 import static dev.junyoung.omnia.registry.internal.persistence.jooq.Tables.ASSET;
 import static dev.junyoung.omnia.registry.internal.persistence.jooq.Tables.ASSET_ACCESS;
+import static dev.junyoung.omnia.registry.internal.persistence.jooq.Tables.ASSET_FILE;
 import static dev.junyoung.omnia.registry.internal.persistence.jooq.Tables.ASSET_VERSION;
 import static org.jooq.impl.DSL.exists;
 import static org.jooq.impl.DSL.max;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Repository;
 
 import dev.junyoung.omnia.registry.AssetAccessGrant;
 import dev.junyoung.omnia.registry.AssetContent;
+import dev.junyoung.omnia.registry.AssetFile;
+import dev.junyoung.omnia.registry.AssetTarget;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
 import dev.junyoung.omnia.registry.AssetVersionContent;
@@ -34,22 +37,37 @@ public class AssetRepository {
 
 	private final DSLContext dsl;
 
-	public UUID insertAsset(AssetType type, String name, String description) {
+	public UUID insertAsset(AssetType type, String name, AssetTarget target, String description) {
 		return dsl.insertInto(ASSET)
 			.set(ASSET.TYPE, type.name())
 			.set(ASSET.NAME, name)
+			.set(ASSET.TARGET, target.name())
 			.set(ASSET.DESCRIPTION, description)
 			.returning(ASSET.ID)
 			.fetchSingle()
 			.getId();
 	}
 
-	public void insertVersion(UUID assetId, int version, String body) {
+	public void insertVersion(UUID assetId, int version, List<AssetFile> files) {
 		dsl.insertInto(ASSET_VERSION)
 			.set(ASSET_VERSION.ASSET_ID, assetId)
 			.set(ASSET_VERSION.VERSION, version)
-			.set(ASSET_VERSION.BODY, body)
 			.execute();
+		for (AssetFile file : files) {
+			dsl.insertInto(ASSET_FILE)
+				.set(ASSET_FILE.ASSET_ID, assetId)
+				.set(ASSET_FILE.VERSION, version)
+				.set(ASSET_FILE.PATH, file.path())
+				.set(ASSET_FILE.CONTENT, file.content())
+				.execute();
+		}
+	}
+
+	private List<AssetFile> files(UUID assetId, int version) {
+		return dsl.select(ASSET_FILE.PATH, ASSET_FILE.CONTENT).from(ASSET_FILE)
+			.where(ASSET_FILE.ASSET_ID.eq(assetId)).and(ASSET_FILE.VERSION.eq(version))
+			.fetch(r -> new AssetFile(r.value1(), r.value2())).stream()
+			.sorted(java.util.Comparator.comparing(AssetFile::path)).toList();
 	}
 
 	public boolean existsAsset(UUID assetId) {
@@ -64,12 +82,9 @@ public class AssetRepository {
 	}
 
 	public Optional<LatestVersion> findLatestVersion(UUID assetId) {
-		return dsl.select(ASSET_VERSION.VERSION, ASSET_VERSION.BODY)
-			.from(ASSET_VERSION)
-			.where(ASSET_VERSION.ASSET_ID.eq(assetId))
-			.orderBy(ASSET_VERSION.VERSION.desc())
-			.limit(1)
-			.fetchOptional(r -> new LatestVersion(r.value1(), r.value2()));
+		return dsl.select(ASSET_VERSION.VERSION).from(ASSET_VERSION)
+			.where(ASSET_VERSION.ASSET_ID.eq(assetId)).orderBy(ASSET_VERSION.VERSION.desc())
+			.limit(1).fetchOptional(r -> new LatestVersion(r.value1(), files(assetId, r.value1())));
 	}
 
 	public List<AssetVersionSummary> listVersions(UUID assetId) {
@@ -81,11 +96,9 @@ public class AssetRepository {
 	}
 
 	public Optional<AssetVersionContent> findVersion(UUID assetId, int version) {
-		return dsl.select(ASSET_VERSION.VERSION, ASSET_VERSION.BODY, ASSET_VERSION.CREATED_AT)
-			.from(ASSET_VERSION)
-			.where(ASSET_VERSION.ASSET_ID.eq(assetId))
-			.and(ASSET_VERSION.VERSION.eq(version))
-			.fetchOptional(r -> new AssetVersionContent(r.value1(), r.value2(), r.value3()));
+		return dsl.select(ASSET_VERSION.VERSION, ASSET_VERSION.CREATED_AT).from(ASSET_VERSION)
+			.where(ASSET_VERSION.ASSET_ID.eq(assetId)).and(ASSET_VERSION.VERSION.eq(version))
+			.fetchOptional(r -> new AssetVersionContent(r.value1(), files(assetId, r.value1()), r.value2()));
 	}
 
 	/** 이미 있으면 그대로 둔다. */
@@ -120,35 +133,29 @@ public class AssetRepository {
 		return summaries(ASSET.TYPE.eq(type.name()).and(accessibleBy(agentId)));
 	}
 
-	public Optional<AssetContent> findAccessibleContent(UUID agentId, AssetType type, String name) {
-		return dsl.select(ASSET.TYPE, ASSET.NAME, ASSET_VERSION.VERSION, ASSET_VERSION.BODY)
-			.from(ASSET)
-			.join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
-			.where(ASSET.TYPE.eq(type.name()))
-			.and(ASSET.NAME.eq(name))
-			.and(accessibleBy(agentId))
-			.and(isLatest())
-			.fetchOptional(r -> new AssetContent(AssetType.valueOf(r.value1()), r.value2(), r.value3(), r.value4()));
+	public Optional<AssetContent> findAccessibleContent(UUID agentId, AssetType type, String name, AssetTarget target) {
+		return content(ASSET.TYPE.eq(type.name()).and(ASSET.NAME.eq(name)).and(ASSET.TARGET.eq(target.name()))
+			.and(accessibleBy(agentId)));
 	}
 
 	public Optional<AssetContent> findAccessibleContentById(UUID agentId, UUID assetId) {
-		return dsl.select(ASSET.TYPE, ASSET.NAME, ASSET_VERSION.VERSION, ASSET_VERSION.BODY)
-			.from(ASSET)
-			.join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
-			.where(ASSET.ID.eq(assetId))
-			.and(accessibleBy(agentId))
-			.and(isLatest())
-			.fetchOptional(r -> new AssetContent(AssetType.valueOf(r.value1()), r.value2(), r.value3(), r.value4()));
+		return content(ASSET.ID.eq(assetId).and(accessibleBy(agentId)));
+	}
+
+	private Optional<AssetContent> content(Condition condition) {
+		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.TARGET, ASSET_VERSION.VERSION)
+			.from(ASSET).join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
+			.where(condition).and(isLatest())
+			.fetchOptional(r -> new AssetContent(AssetType.valueOf(r.value2()), r.value3(),
+				AssetTarget.valueOf(r.value4()), r.value5(), files(r.value1(), r.value5())));
 	}
 
 	private List<AssetSummary> summaries(Condition condition) {
-		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.DESCRIPTION, ASSET_VERSION.VERSION)
-			.from(ASSET)
-			.join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
-			.where(condition)
-			.and(isLatest())
-			.orderBy(ASSET.NAME)
-			.fetch(r -> new AssetSummary(r.value1(), AssetType.valueOf(r.value2()), r.value3(), r.value4(), r.value5()));
+		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.TARGET, ASSET.DESCRIPTION, ASSET_VERSION.VERSION)
+			.from(ASSET).join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
+			.where(condition).and(isLatest()).orderBy(ASSET.NAME, ASSET.TARGET)
+			.fetch(r -> new AssetSummary(r.value1(), AssetType.valueOf(r.value2()), r.value3(),
+				AssetTarget.valueOf(r.value4()), r.value5(), r.value6()));
 	}
 
 	private static Condition isLatest() {
@@ -162,6 +169,6 @@ public class AssetRepository {
 			.and(ASSET_ACCESS.AGENT_ID.eq(agentId)));
 	}
 
-	public record LatestVersion(int version, String body) {
+	public record LatestVersion(int version, List<AssetFile> files) {
 	}
 }

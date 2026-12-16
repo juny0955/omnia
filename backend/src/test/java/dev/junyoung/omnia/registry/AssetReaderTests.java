@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,8 +27,12 @@ class AssetReaderTests {
 	@Autowired
 	AssetAdministration administration;
 
+	private static List<AssetFile> files(String body) {
+		return List.of(new AssetFile("SKILL.md", body));
+	}
+
 	private UUID register(String name, String body) {
-		return administration.register(new RegisterAssetCommand(AssetType.PROMPT, name, "설명", body));
+		return administration.register(new RegisterAssetCommand(AssetType.SKILL, name, AssetTarget.COMMON, "설명", files(body)));
 	}
 
 	@Test
@@ -35,12 +40,12 @@ class AssetReaderTests {
 	void readsLatestVersion() {
 		UUID agentId = UUID.randomUUID();
 		UUID assetId = register("read-latest", "v1");
-		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
 		administration.grantAccess(agentId, assetId);
 
-		AssetContent content = reader.get(agentId, AssetType.PROMPT, "read-latest");
+		AssetContent content = reader.get(agentId, AssetType.SKILL, "read-latest", AssetTarget.COMMON);
 
-		assertThat(content).isEqualTo(new AssetContent(AssetType.PROMPT, "read-latest", 2, "v2"));
+		assertThat(content).isEqualTo(new AssetContent(AssetType.SKILL, "read-latest", AssetTarget.COMMON, 2, files("v2")));
 	}
 
 	@Test
@@ -48,7 +53,7 @@ class AssetReaderTests {
 	void deniesWithoutAccess() {
 		register("read-denied", "본문");
 
-		assertThatThrownBy(() -> reader.get(UUID.randomUUID(), AssetType.PROMPT, "read-denied"))
+		assertThatThrownBy(() -> reader.get(UUID.randomUUID(), AssetType.SKILL, "read-denied", AssetTarget.COMMON))
 			.isInstanceOf(AssetNotFoundException.class)
 			.hasMessageContaining("read-denied");
 	}
@@ -61,14 +66,14 @@ class AssetReaderTests {
 		UUID assetId = register("read-leak", "본문");
 		administration.grantAccess(owner, assetId);
 
-		assertThatThrownBy(() -> reader.get(other, AssetType.PROMPT, "read-leak"))
+		assertThatThrownBy(() -> reader.get(other, AssetType.SKILL, "read-leak", AssetTarget.COMMON))
 			.isInstanceOf(AssetNotFoundException.class);
 	}
 
 	@Test
 	@DisplayName("없는 이름은 거부한다")
 	void rejectsUnknownName() {
-		assertThatThrownBy(() -> reader.get(UUID.randomUUID(), AssetType.PROMPT, "read-missing"))
+		assertThatThrownBy(() -> reader.get(UUID.randomUUID(), AssetType.SKILL, "read-missing", AssetTarget.COMMON))
 			.isInstanceOf(AssetNotFoundException.class);
 	}
 
@@ -78,11 +83,11 @@ class AssetReaderTests {
 		UUID agentId = UUID.randomUUID();
 		UUID assetId = register("read-revoked", "본문");
 		administration.grantAccess(agentId, assetId);
-		reader.get(agentId, AssetType.PROMPT, "read-revoked");
+		reader.get(agentId, AssetType.SKILL, "read-revoked", AssetTarget.COMMON);
 
 		administration.revokeAccess(agentId, assetId);
 
-		assertThatThrownBy(() -> reader.get(agentId, AssetType.PROMPT, "read-revoked"))
+		assertThatThrownBy(() -> reader.get(agentId, AssetType.SKILL, "read-revoked", AssetTarget.COMMON))
 			.isInstanceOf(AssetNotFoundException.class);
 	}
 
@@ -93,15 +98,15 @@ class AssetReaderTests {
 		UUID beta = register("list-b", "b1");
 		UUID alpha = register("list-a", "a1");
 		register("list-hidden", "숨김");
-		administration.publish(new PublishAssetCommand(alpha, "a2"));
+		administration.publish(new PublishAssetCommand(alpha, files("a2")));
 		administration.grantAccess(agentId, beta);
 		administration.grantAccess(agentId, alpha);
 
-		var summaries = reader.list(agentId, AssetType.PROMPT);
+		var summaries = reader.list(agentId, AssetType.SKILL);
 
 		assertThat(summaries).containsExactly(
-			new AssetSummary(alpha, AssetType.PROMPT, "list-a", "설명", 2),
-			new AssetSummary(beta, AssetType.PROMPT, "list-b", "설명", 1));
+			new AssetSummary(alpha, AssetType.SKILL, "list-a", AssetTarget.COMMON, "설명", 2),
+			new AssetSummary(beta, AssetType.SKILL, "list-b", AssetTarget.COMMON, "설명", 1));
 	}
 
 	@Test
@@ -109,7 +114,7 @@ class AssetReaderTests {
 	void listIsEmptyWithoutAccess() {
 		register("list-none", "본문");
 
-		assertThat(reader.list(UUID.randomUUID(), AssetType.PROMPT)).isEmpty();
+		assertThat(reader.list(UUID.randomUUID(), AssetType.SKILL)).isEmpty();
 	}
 
 	@Test
@@ -121,8 +126,8 @@ class AssetReaderTests {
 		administration.grantAccess(first, assetId);
 		administration.grantAccess(second, assetId);
 
-		assertThat(reader.get(first, AssetType.PROMPT, "read-shared").body()).isEqualTo("본문");
-		assertThat(reader.get(second, AssetType.PROMPT, "read-shared").body()).isEqualTo("본문");
+		assertThat(reader.get(first, AssetType.SKILL, "read-shared", AssetTarget.COMMON).files()).isEqualTo(files("본문"));
+		assertThat(reader.get(second, AssetType.SKILL, "read-shared", AssetTarget.COMMON).files()).isEqualTo(files("본문"));
 	}
 
 	@Test
@@ -130,12 +135,12 @@ class AssetReaderTests {
 	void readsByIdWithAccess() {
 		UUID agentId = UUID.randomUUID();
 		UUID assetId = register("read-by-id", "v1");
-		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
 		administration.grantAccess(agentId, assetId);
 
 		AssetContent content = reader.getById(agentId, assetId);
 
-		assertThat(content).isEqualTo(new AssetContent(AssetType.PROMPT, "read-by-id", 2, "v2"));
+		assertThat(content).isEqualTo(new AssetContent(AssetType.SKILL, "read-by-id", AssetTarget.COMMON, 2, files("v2")));
 	}
 
 	@Test
@@ -155,4 +160,25 @@ class AssetReaderTests {
 		assertThatThrownBy(() -> reader.getById(null, UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> reader.getById(UUID.randomUUID(), null)).isInstanceOf(IllegalArgumentException.class);
 	}
+	@Test
+	@DisplayName("같은 이름의 도구별 자산을 권한에 따라 구분해 읽는다")
+	void distinguishesTargets() {
+		UUID agent = UUID.randomUUID();
+		UUID common = administration.register(new RegisterAssetCommand(AssetType.SKILL, "shared", AssetTarget.COMMON,
+			null, List.of(new AssetFile("SKILL.md", "공통"), new AssetFile("scripts/run", "실행"))));
+		UUID codex = administration.register(new RegisterAssetCommand(AssetType.SKILL, "shared", AssetTarget.CODEX,
+			null, List.of(new AssetFile("SKILL.md", "코덱스"))));
+		assertThat(administration.publish(new PublishAssetCommand(common,
+			List.of(new AssetFile("scripts/run", "실행"), new AssetFile("SKILL.md", "공통")))))
+			.isEqualTo(new AssetPublishResult(1, false));
+		administration.grantAccess(agent, common);
+		assertThat(reader.get(agent, AssetType.SKILL, "shared", AssetTarget.COMMON).files())
+			.containsExactly(new AssetFile("SKILL.md", "공통"), new AssetFile("scripts/run", "실행"));
+		assertThatThrownBy(() -> reader.get(agent, AssetType.SKILL, "shared", AssetTarget.CODEX))
+			.isInstanceOf(AssetNotFoundException.class);
+		administration.grantAccess(agent, codex);
+		assertThat(reader.get(agent, AssetType.SKILL, "shared", AssetTarget.CODEX).files())
+			.containsExactly(new AssetFile("SKILL.md", "코덱스"));
+	}
+
 }

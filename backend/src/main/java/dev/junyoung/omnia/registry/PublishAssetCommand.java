@@ -1,14 +1,14 @@
 package dev.junyoung.omnia.registry;
 
+import java.util.List;
 import java.util.UUID;
 
-/** 이미 있는 자산의 새 버전 게시 요청. */
-public record PublishAssetCommand(UUID assetId, String body) {
+public record PublishAssetCommand(UUID assetId, List<AssetFile> files) {
 
 	public PublishAssetCommand {
 		if (assetId == null) {
 			throw new IllegalArgumentException("assetId must not be null");
 		}
-		body = AssetRules.body(body);
+		files = AssetRules.files(files);
 	}
 }

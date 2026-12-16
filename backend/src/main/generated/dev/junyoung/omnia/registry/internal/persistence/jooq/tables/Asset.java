@@ -91,6 +91,11 @@ public class Asset extends TableImpl<AssetRecord> {
      */
     public final TableField<AssetRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>registry.asset.target</code>.
+     */
+    public final TableField<AssetRecord, String> TARGET = createField(DSL.name("target"), SQLDataType.VARCHAR(30).nullable(false).defaultValue(DSL.field(DSL.raw("'COMMON'::character varying"), SQLDataType.VARCHAR)), this, "");
+
     private Asset(Name alias, Table<AssetRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -165,7 +170,7 @@ public class Asset extends TableImpl<AssetRecord> {
 
     @Override
     public List<UniqueKey<AssetRecord>> getUniqueKeys() {
-        return Arrays.asList(Keys.ASSET_TYPE_NAME_KEY);
+        return Arrays.asList(Keys.ASSET_TYPE_TARGET_NAME_KEY);
     }
 
     private transient AssetAccessPath _assetAccess;
@@ -198,7 +203,10 @@ public class Asset extends TableImpl<AssetRecord> {
     public List<Check<AssetRecord>> getChecks() {
         return Arrays.asList(
             Internal.createCheck(this, DSL.name("asset_check"), "((updated_at >= created_at))", true),
+            Internal.createCheck(this, DSL.name("asset_kind_check"), "(((type)::text = ANY ((ARRAY['SKILL'::character varying, 'INSTRUCTION'::character varying, 'MCP'::character varying, 'HOOK'::character varying, 'PLUGIN'::character varying])::text[])))", true),
             Internal.createCheck(this, DSL.name("asset_name_check"), "((btrim((name)::text) <> ''::text))", true),
+            Internal.createCheck(this, DSL.name("asset_target_check"), "(((target)::text = ANY ((ARRAY['COMMON'::character varying, 'CLAUDE_CODE'::character varying, 'CODEX'::character varying, 'HERMES'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("asset_target_required_check"), "((((type)::text <> ALL ((ARRAY['HOOK'::character varying, 'PLUGIN'::character varying])::text[])) OR ((target)::text <> 'COMMON'::text)))", true),
             Internal.createCheck(this, DSL.name("asset_type_check"), "((btrim((type)::text) <> ''::text))", true)
         );
     }

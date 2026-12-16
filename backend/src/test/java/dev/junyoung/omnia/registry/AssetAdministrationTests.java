@@ -28,8 +28,12 @@ class AssetAdministrationTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	private static List<AssetFile> files(String body) {
+		return List.of(new AssetFile("SKILL.md", body));
+	}
+
 	private UUID register(String name, String body) {
-		return administration.register(new RegisterAssetCommand(AssetType.PROMPT, name, "설명", body));
+		return administration.register(new RegisterAssetCommand(AssetType.SKILL, name, AssetTarget.COMMON, "설명", files(body)));
 	}
 
 	private int versionCount(UUID assetId) {
@@ -47,12 +51,12 @@ class AssetAdministrationTests {
 	void registerStoresFirstVersion() {
 		UUID assetId = register("reg-first", "첫 본문");
 
-		var row = jdbc.sql("select version, body from registry.asset_version where asset_id = :id")
+		var row = jdbc.sql("select version, content from registry.asset_file where asset_id = :id")
 			.param("id", assetId).query().singleRow();
-		assertThat(row).containsEntry("version", 1).containsEntry("body", "첫 본문");
+		assertThat(row).containsEntry("version", 1).containsEntry("content", "첫 본문");
 		var asset = jdbc.sql("select type, name, description from registry.asset where id = :id")
 			.param("id", assetId).query().singleRow();
-		assertThat(asset).containsEntry("type", "PROMPT")
+		assertThat(asset).containsEntry("type", "SKILL")
 			.containsEntry("name", "reg-first")
 			.containsEntry("description", "설명");
 	}
@@ -71,10 +75,10 @@ class AssetAdministrationTests {
 	void publishAddsVersion() {
 		UUID assetId = register("pub-add", "v1");
 
-		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, "v2"));
+		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, files("v2")));
 
 		assertThat(result).isEqualTo(new AssetPublishResult(2, true));
-		List<String> bodies = jdbc.sql("select body from registry.asset_version where asset_id = :id order by version")
+		List<String> bodies = jdbc.sql("select content from registry.asset_file where asset_id = :id order by version")
 			.param("id", assetId).query(String.class).list();
 		assertThat(bodies).containsExactly("v1", "v2");
 	}
@@ -83,9 +87,9 @@ class AssetAdministrationTests {
 	@DisplayName("최신 버전과 본문이 같으면 새 버전을 만들지 않는다")
 	void publishSameBodyKeepsVersion() {
 		UUID assetId = register("pub-same", "v1");
-		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
 
-		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, "v2"));
+		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, files("v2")));
 
 		assertThat(result).isEqualTo(new AssetPublishResult(2, false));
 		assertThat(versionCount(assetId)).isEqualTo(2);
@@ -95,9 +99,9 @@ class AssetAdministrationTests {
 	@DisplayName("이전 버전 본문으로 되돌려 게시하면 새 버전이 된다")
 	void publishOldBodyCreatesNewVersion() {
 		UUID assetId = register("pub-back", "v1");
-		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
 
-		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, "v1"));
+		AssetPublishResult result = administration.publish(new PublishAssetCommand(assetId, files("v1")));
 
 		assertThat(result).isEqualTo(new AssetPublishResult(3, true));
 	}
@@ -109,10 +113,10 @@ class AssetAdministrationTests {
 		jdbc.sql("update registry.asset set created_at = created_at - interval '1 day', updated_at = updated_at - interval '1 day' where id = :id")
 			.param("id", assetId).update();
 
-		administration.publish(new PublishAssetCommand(assetId, "v1"));
+		administration.publish(new PublishAssetCommand(assetId, files("v1")));
 		assertThat(updatedAfterCreated(assetId)).isFalse();
 
-		administration.publish(new PublishAssetCommand(assetId, "v2"));
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
 		assertThat(updatedAfterCreated(assetId)).isTrue();
 	}
 
@@ -124,7 +128,7 @@ class AssetAdministrationTests {
 	@Test
 	@DisplayName("없는 자산에 게시하면 거부한다")
 	void publishRejectsUnknownAsset() {
-		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(UUID.randomUUID(), "본문")))
+		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(UUID.randomUUID(), files("본문"))))
 			.isInstanceOf(AssetNotFoundException.class);
 	}
 
@@ -133,15 +137,15 @@ class AssetAdministrationTests {
 	void listReturnsLatestVersionsByName() {
 		UUID beta = register("list-beta", "b1");
 		UUID alpha = register("list-alpha", "a1");
-		administration.publish(new PublishAssetCommand(alpha, "a2"));
+		administration.publish(new PublishAssetCommand(alpha, files("a2")));
 
-		List<AssetSummary> summaries = administration.list(AssetType.PROMPT).stream()
+		List<AssetSummary> summaries = administration.list(AssetType.SKILL).stream()
 			.filter(s -> s.name().startsWith("list-"))
 			.toList();
 
 		assertThat(summaries).containsExactly(
-			new AssetSummary(alpha, AssetType.PROMPT, "list-alpha", "설명", 2),
-			new AssetSummary(beta, AssetType.PROMPT, "list-beta", "설명", 1));
+			new AssetSummary(alpha, AssetType.SKILL, "list-alpha", AssetTarget.COMMON, "설명", 2),
+			new AssetSummary(beta, AssetType.SKILL, "list-beta", AssetTarget.COMMON, "설명", 1));
 	}
 
 	@Test

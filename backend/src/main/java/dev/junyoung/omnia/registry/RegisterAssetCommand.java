@@ -1,12 +1,16 @@
 package dev.junyoung.omnia.registry;
 
-/** 새 자산 등록 요청. 본문은 1번 버전이 된다. description은 없어도 된다. */
-public record RegisterAssetCommand(AssetType type, String name, String description, String body) {
+import java.util.List;
+
+public record RegisterAssetCommand(AssetType type, String name, AssetTarget target, String description, List<AssetFile> files) {
 
 	public RegisterAssetCommand {
 		type = AssetRules.type(type);
 		name = AssetRules.name(name);
+		if (target == null || (target == AssetTarget.COMMON && (type == AssetType.HOOK || type == AssetType.PLUGIN))) {
+			throw new IllegalArgumentException("target must be specified for hooks and plugins");
+		}
 		description = AssetRules.description(description);
-		body = AssetRules.body(body);
+		files = AssetRules.files(files);
 	}
 }

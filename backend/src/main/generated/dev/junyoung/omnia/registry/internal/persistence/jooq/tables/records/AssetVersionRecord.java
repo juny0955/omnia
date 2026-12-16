@@ -50,31 +50,17 @@ public class AssetVersionRecord extends UpdatableRecordImpl<AssetVersionRecord> 
     }
 
     /**
-     * Setter for <code>registry.asset_version.body</code>.
-     */
-    public void setBody(String value) {
-        set(2, value);
-    }
-
-    /**
-     * Getter for <code>registry.asset_version.body</code>.
-     */
-    public String getBody() {
-        return (String) get(2);
-    }
-
-    /**
      * Setter for <code>registry.asset_version.created_at</code>.
      */
     public void setCreatedAt(OffsetDateTime value) {
-        set(3, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>registry.asset_version.created_at</code>.
      */
     public OffsetDateTime getCreatedAt() {
-        return (OffsetDateTime) get(3);
+        return (OffsetDateTime) get(2);
     }
 
     // -------------------------------------------------------------------------
@@ -100,12 +86,11 @@ public class AssetVersionRecord extends UpdatableRecordImpl<AssetVersionRecord> 
     /**
      * Create a detached, initialised AssetVersionRecord
      */
-    public AssetVersionRecord(UUID assetId, Integer version, String body, OffsetDateTime createdAt) {
+    public AssetVersionRecord(UUID assetId, Integer version, OffsetDateTime createdAt) {
         super(AssetVersion.ASSET_VERSION);
 
         setAssetId(assetId);
         setVersion(version);
-        setBody(body);
         setCreatedAt(createdAt);
         resetTouchedOnNotNull();
     }

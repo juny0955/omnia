@@ -6,6 +6,7 @@ package dev.junyoung.omnia.registry.internal.persistence.jooq;
 
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.Asset;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetAccess;
+import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetFile;
 import dev.junyoung.omnia.registry.internal.persistence.jooq.tables.AssetVersion;
 
 import java.util.Arrays;
@@ -41,6 +42,11 @@ public class Registry extends SchemaImpl {
     public final AssetAccess ASSET_ACCESS = AssetAccess.ASSET_ACCESS;
 
     /**
+     * The table <code>registry.asset_file</code>.
+     */
+    public final AssetFile ASSET_FILE = AssetFile.ASSET_FILE;
+
+    /**
      * The table <code>registry.asset_version</code>.
      */
     public final AssetVersion ASSET_VERSION = AssetVersion.ASSET_VERSION;
@@ -63,6 +69,7 @@ public class Registry extends SchemaImpl {
         return Arrays.asList(
             Asset.ASSET,
             AssetAccess.ASSET_ACCESS,
+            AssetFile.ASSET_FILE,
             AssetVersion.ASSET_VERSION
         );
     }

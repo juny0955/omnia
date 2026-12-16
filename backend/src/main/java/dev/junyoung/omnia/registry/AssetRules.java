@@ -6,7 +6,6 @@ final class AssetRules {
 
 	static final int NAME_MAX = 100;
 	static final int DESCRIPTION_MAX = 500;
-	static final int BODY_MAX = 50_000;
 
 	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
@@ -40,13 +39,13 @@ final class AssetRules {
 		return trimmed;
 	}
 
-	static String body(String body) {
-		if (body == null || body.isBlank()) {
-			throw new IllegalArgumentException("body must not be blank");
+	static java.util.List<AssetFile> files(java.util.List<AssetFile> files) {
+		if (files == null || files.isEmpty() || files.stream().anyMatch(java.util.Objects::isNull)) {
+			throw new IllegalArgumentException("files must not be empty");
 		}
-		if (body.length() > BODY_MAX) {
-			throw new IllegalArgumentException("body must be at most " + BODY_MAX + " characters");
+		if (files.stream().map(AssetFile::path).distinct().count() != files.size()) {
+			throw new IllegalArgumentException("duplicate file path");
 		}
-		return body;
+		return files.stream().sorted(java.util.Comparator.comparing(AssetFile::path)).toList();
 	}
 }

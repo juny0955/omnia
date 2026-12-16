@@ -1,5 +1,5 @@
 package dev.junyoung.omnia.registry;
 
 public enum AssetType {
-	PROMPT
+	SKILL, INSTRUCTION, MCP, HOOK, PLUGIN
 }

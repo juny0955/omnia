@@ -88,7 +88,7 @@ public class Profile extends TableImpl<ProfileRecord> {
     /**
      * The column <code>runtime.profile.prompt_asset_id</code>.
      */
-    public final TableField<ProfileRecord, UUID> PROMPT_ASSET_ID = createField(DSL.name("prompt_asset_id"), SQLDataType.UUID.nullable(false), this, "");
+    public final TableField<ProfileRecord, UUID> PROMPT_ASSET_ID = createField(DSL.name("prompt_asset_id"), SQLDataType.UUID, this, "");
 
     /**
      * The column <code>runtime.profile.max_items_per_run</code>.

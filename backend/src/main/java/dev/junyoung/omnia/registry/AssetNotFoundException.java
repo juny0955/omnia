@@ -4,8 +4,8 @@ import java.util.UUID;
 
 public class AssetNotFoundException extends RuntimeException {
 
-	public AssetNotFoundException(AssetType type, String name) {
-		super("unknown asset: " + type + "/" + name);
+	public AssetNotFoundException(AssetType type, String name, AssetTarget target) {
+		super("unknown asset: " + type + "/" + target + "/" + name);
 	}
 
 	public AssetNotFoundException(UUID assetId, int version) {
