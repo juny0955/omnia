@@ -2,6 +2,7 @@
 .project-list-page .project-item { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr) auto; gap: 12px; }
 .project-list-page .project-item-main { min-width: 0; gap: 12px; }
 .project-list-page .project-item .preview, .project-list-page .project-item .note { margin: 0; }
+.project-overview .progress { margin-top: 16px; }
 .project-overview-content { align-items: start; margin-top: 24px; }
 .project-overview-main { min-width: 0; }
 .project-info { min-width: 0; }
