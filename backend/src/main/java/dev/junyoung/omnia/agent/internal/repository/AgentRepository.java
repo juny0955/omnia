@@ -62,6 +62,10 @@ public class AgentRepository {
 			.execute() > 0;
 	}
 
+	public void setMachine(UUID agentId, UUID machineId) {
+		dsl.update(AGENT_).set(AGENT_.MACHINE_ID, machineId).where(AGENT_.ID.eq(agentId)).execute();
+	}
+
 	public void deletePermissions(UUID agentId) {
 		dsl.deleteFrom(PERMISSION)
 			.where(PERMISSION.AGENT_ID.eq(agentId))
@@ -75,11 +79,11 @@ public class AgentRepository {
 			.flatMap(r -> Permission.from(r.value2()).map(p -> Map.entry(r.value1(), p)).stream())
 			.collect(Collectors.groupingBy(Map.Entry::getKey,
 				Collectors.mapping(Map.Entry::getValue, Collectors.toSet())));
-		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.TYPE, AGENT_.STATUS, AGENT_.CREATED_AT)
+		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.DESCRIPTION, AGENT_.TYPE, AGENT_.STATUS, AGENT_.CREATED_AT, AGENT_.MACHINE_ID)
 			.from(AGENT_)
 			.orderBy(AGENT_.NAME)
 			.fetch(r -> new AgentSummary(r.value1(), r.value2(), r.value3(), AgentType.valueOf(r.value4()), AgentStatus.valueOf(r.value5()),
-				permissions.getOrDefault(r.value1(), Set.of()), r.value6()));
+				permissions.getOrDefault(r.value1(), Set.of()), r.value6(), r.value7()));
 	}
 
 	public Optional<AgentProfile> findProfile(UUID agentId) {

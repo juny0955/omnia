@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
+import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,6 +25,7 @@ class BearerTokenFilter extends OncePerRequestFilter {
 
 	private final AgentAuthentication agentAuthentication;
 	private final AdminTokenStore adminTokens;
+	private final Machines machines;
 
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -37,6 +39,10 @@ class BearerTokenFilter extends OncePerRequestFilter {
 
 	// 접두사로 관리자와 에이전트를 가른다. 관리자 토큰은 에이전트 검증으로 넘기지 않는다.
 	private void authenticate(String token) {
+		if (token.startsWith("omnm_")) {
+			machines.authenticate(token).ifPresent(machine -> setAuthentication(new MachineAuthenticationToken(machine)));
+			return;
+		}
 		if (token.startsWith(AdminTokenStore.PREFIX)) {
 			if (adminTokens.isValid(token)) {
 				setAuthentication(new AdminAuthenticationToken());

@@ -15,7 +15,8 @@ public record AgentSummary(
 	AgentType type,
 	AgentStatus status,
 	Set<Permission> permissions,
-	OffsetDateTime createdAt
+	OffsetDateTime createdAt,
+	UUID machineId
 ) {
 
 	public AgentSummary {

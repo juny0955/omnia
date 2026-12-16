@@ -37,3 +37,10 @@ npm run dev
 ```
 
 `http://localhost:5173`에서 열리며 `/api` 요청은 8080 포트의 앱으로 전달됩니다. 새 화면 경로를 추가하면 `SecurityConfig`의 `DASHBOARD_PATHS`에도 추가합니다.
+
+### 머신 동기화 읽기 API
+
+머신 Bearer 토큰으로 `GET /api/machine/me`에서 `{id, name}`을 조회한다.
+`GET /api/machine/assets`는 접근 가능한 자산의 `{id, type, name, target, version}` 배열을 반환하고,
+`GET /api/machine/assets/{id}`는 최신 버전의 `{type, name, target, version, files}`를 반환한다.
+접근할 수 없거나 존재하지 않는 자산은 404를 반환한다.

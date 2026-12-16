@@ -8,6 +8,7 @@ import {
   Inbox,
   LayoutDashboard,
   Library,
+  Monitor,
   Settings,
   Sparkles,
   Tags,
@@ -33,6 +34,7 @@ export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[
     label: 'AI Platform',
     pages: [
       { path: '/registry', title: 'Registry', icon: Library },
+      { path: '/machines', title: 'Machines', icon: Monitor },
       { path: '/agents', title: 'Agents', icon: Bot },
       { path: '/runtime', title: 'Runtime', icon: Workflow },
       { path: '/executions', title: 'Executions', icon: History },

@@ -23,36 +23,36 @@ public class AssetReaderService implements AssetReader {
 	private final AssetRepository repository;
 
 	@Override
-	public List<AssetSummary> list(UUID agentId, AssetType type) {
-		requireArguments(agentId, type);
-		return repository.listAccessibleSummaries(agentId, type);
+	public List<AssetSummary> list(UUID machineId, AssetType type) {
+		requireArguments(machineId, type);
+		return repository.listAccessibleSummaries(machineId, type);
 	}
 
 	@Override
-	public AssetContent get(UUID agentId, AssetType type, String name, AssetTarget target) {
-		requireArguments(agentId, type);
+	public AssetContent get(UUID machineId, AssetType type, String name, AssetTarget target) {
+		requireArguments(machineId, type);
 		if (name == null || target == null) {
 			throw new IllegalArgumentException("name and target must not be null");
 		}
-		return repository.findAccessibleContent(agentId, type, name, target)
+		return repository.findAccessibleContent(machineId, type, name, target)
 			.orElseThrow(() -> new AssetNotFoundException(type, name, target));
 	}
 
 	@Override
-	public AssetContent getById(UUID agentId, UUID assetId) {
-		if (agentId == null) {
-			throw new IllegalArgumentException("agentId must not be null");
+	public AssetContent getById(UUID machineId, UUID assetId) {
+		if (machineId == null) {
+			throw new IllegalArgumentException("machineId must not be null");
 		}
 		if (assetId == null) {
 			throw new IllegalArgumentException("assetId must not be null");
 		}
-		return repository.findAccessibleContentById(agentId, assetId)
+		return repository.findAccessibleContentById(machineId, assetId)
 			.orElseThrow(() -> new AssetNotFoundException(assetId));
 	}
 
-	private static void requireArguments(UUID agentId, AssetType type) {
-		if (agentId == null) {
-			throw new IllegalArgumentException("agentId must not be null");
+	private static void requireArguments(UUID machineId, AssetType type) {
+		if (machineId == null) {
+			throw new IllegalArgumentException("machineId must not be null");
 		}
 		if (type == null) {
 			throw new IllegalArgumentException("type must not be null");

@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
-import type { Agent } from '../agents/types.ts'
+import type { Machine } from '../machines/MachinesPage.tsx'
 import { targetLabels, typeLabels, type Asset } from './RegistryPage.tsx'
 
-export function AgentAssetsDialog({ agent, onClose }: { agent: Agent; onClose: () => void }) {
+export function MachineAssetsDialog({ agent, onClose }: { agent: Machine; onClose: () => void }) {
   const assets = useResource<Asset[]>('/api/admin/assets')
   const [granted, setGranted] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
@@ -14,8 +14,8 @@ export function AgentAssetsDialog({ agent, onClose }: { agent: Agent; onClose: (
   useEffect(() => {
     if (!assets.data) return
     let active = true
-    Promise.all(assets.data.map(async asset => ({ id: asset.id, grants: await api<{ agentId: string }[]>(`/api/admin/assets/${asset.id}/access`) }))).then(results => {
-      if (active) { setGranted(new Set(results.filter(r => r.grants.some(g => g.agentId === agent.id)).map(r => r.id))); setLoading(false) }
+    Promise.all(assets.data.map(async asset => ({ id: asset.id, grants: await api<{ machineId: string }[]>(`/api/admin/assets/${asset.id}/access`) }))).then(results => {
+      if (active) { setGranted(new Set(results.filter(r => r.grants.some(g => g.machineId === agent.id)).map(r => r.id))); setLoading(false) }
     }).catch((e: Error) => { if (active) { setError(e.message); setLoading(false) } })
     return () => { active = false }
   }, [assets.data, agent.id])

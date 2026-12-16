@@ -4,6 +4,7 @@ export type Agent = {
   description: string | null
   type: 'INTERNAL' | 'EXTERNAL'
   status: 'ACTIVE' | 'DISABLED'
+  machineId: string | null
   permissions: string[]
 }
 

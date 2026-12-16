@@ -90,16 +90,16 @@ public class AssetAdministrationService implements AssetAdministration {
 
 	@Override
 	@Transactional
-	public void grantAccess(UUID agentId, UUID assetId) {
+	public void grantAccess(UUID machineId, UUID assetId) {
 		requireAsset(assetId);
-		repository.insertAccess(requireAgent(agentId), assetId);
+		repository.insertAccess(requireAgent(machineId), assetId);
 	}
 
 	@Override
 	@Transactional
-	public void revokeAccess(UUID agentId, UUID assetId) {
+	public void revokeAccess(UUID machineId, UUID assetId) {
 		requireAsset(assetId);
-		repository.deleteAccess(requireAgent(agentId), assetId);
+		repository.deleteAccess(requireAgent(machineId), assetId);
 	}
 
 	private void requireAsset(UUID assetId) {
@@ -108,10 +108,10 @@ public class AssetAdministrationService implements AssetAdministration {
 		}
 	}
 
-	private static UUID requireAgent(UUID agentId) {
-		if (agentId == null) {
-			throw new IllegalArgumentException("agentId must not be null");
+	private static UUID requireAgent(UUID machineId) {
+		if (machineId == null) {
+			throw new IllegalArgumentException("machineId must not be null");
 		}
-		return agentId;
+		return machineId;
 	}
 }

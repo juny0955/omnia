@@ -9,8 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import dev.junyoung.omnia.registry.*;
-import dev.junyoung.omnia.agent.directory.AgentDirectory;
-import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
+import dev.junyoung.omnia.agent.machine.Machines;
+import dev.junyoung.omnia.agent.machine.MachineNotFoundException;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -18,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class AssetAdminController {
 	private final AssetAdministration administration;
-	private final AgentDirectory agentDirectory;
+	private final Machines machines;
 
 	record RegisterRequest(AssetType type, String name, AssetTarget target, String description, List<AssetFile> files) { }
 	record FilesRequest(List<AssetFile> files) { }
@@ -57,18 +57,18 @@ class AssetAdminController {
 		return administration.listAccess(assetId);
 	}
 
-	@PutMapping("/{assetId}/access/{agentId}")
-	ResponseEntity<Void> grant(@PathVariable UUID assetId, @PathVariable UUID agentId) {
-		if (agentDirectory.find(agentId).isEmpty()) {
-			throw new AgentNotFoundException(agentId);
+	@PutMapping("/{assetId}/access/{machineId}")
+	ResponseEntity<Void> grant(@PathVariable UUID assetId, @PathVariable UUID machineId) {
+		if (machines.find(machineId).isEmpty()) {
+			throw new MachineNotFoundException(machineId);
 		}
-		administration.grantAccess(agentId, assetId);
+		administration.grantAccess(machineId, assetId);
 		return ResponseEntity.noContent().build();
 	}
 
-	@DeleteMapping("/{assetId}/access/{agentId}")
-	ResponseEntity<Void> revoke(@PathVariable UUID assetId, @PathVariable UUID agentId) {
-		administration.revokeAccess(agentId, assetId);
+	@DeleteMapping("/{assetId}/access/{machineId}")
+	ResponseEntity<Void> revoke(@PathVariable UUID assetId, @PathVariable UUID machineId) {
+		administration.revokeAccess(machineId, assetId);
 		return ResponseEntity.noContent().build();
 	}
 }

@@ -5,6 +5,7 @@ package dev.junyoung.omnia.agent.internal.persistence.jooq;
 
 
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Credential;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.MachineCredential;
 
 import org.jooq.Index;
 import org.jooq.OrderField;
@@ -23,4 +24,5 @@ public class Indexes {
     // -------------------------------------------------------------------------
 
     public static final Index IDX_CREDENTIAL_AGENT = Internal.createIndex(DSL.name("idx_credential_agent"), Credential.CREDENTIAL, new OrderField[] { Credential.CREDENTIAL.AGENT_ID }, false);
+    public static final Index IDX_MACHINE_CREDENTIAL_MACHINE = Internal.createIndex(DSL.name("idx_machine_credential_machine"), MachineCredential.MACHINE_CREDENTIAL, new OrderField[] { MachineCredential.MACHINE_CREDENTIAL.MACHINE_ID }, false);
 }

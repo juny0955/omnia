@@ -42,7 +42,7 @@ class AssetAdministrationTests {
 	}
 
 	private int accessCount(UUID agentId, UUID assetId) {
-		return jdbc.sql("select count(*) from registry.asset_access where agent_id = :agent and asset_id = :asset")
+		return jdbc.sql("select count(*) from registry.asset_access where machine_id = :agent and asset_id = :asset")
 			.param("agent", agentId).param("asset", assetId).query(Integer.class).single();
 	}
 
@@ -213,7 +213,7 @@ class AssetAdministrationTests {
 
 		var grants = administration.listAccess(assetId);
 
-		assertThat(grants).extracting(AssetAccessGrant::agentId).containsExactly(first, second);
+		assertThat(grants).extracting(AssetAccessGrant::machineId).containsExactly(first, second);
 		assertThat(grants).allSatisfy(grant -> assertThat(grant.grantedAt()).isNotNull());
 	}
 

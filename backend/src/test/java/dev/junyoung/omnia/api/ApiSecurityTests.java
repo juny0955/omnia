@@ -56,6 +56,19 @@ class ApiSecurityTests {
 	}
 
 	@Test
+	@DisplayName("대시보드 화면은 토큰 없이 접근한다")
+	void dashboardPathsArePublic() throws Exception {
+		String[] paths = {
+			"/", "/index.html", "/projects", "/projects/123", "/inbox", "/curation",
+			"/knowledge", "/knowledge/123", "/tags", "/registry", "/machines", "/agents",
+			"/runtime", "/executions", "/models", "/monitoring", "/settings"
+		};
+		for (String path : paths) {
+			mvc.perform(get(path)).andExpect(status().is(org.hamcrest.Matchers.not(401)));
+		}
+	}
+
+	@Test
 	@DisplayName("토큰이 없으면 401")
 	void rejectsMissingToken() throws Exception {
 		mvc.perform(get("/probe")).andExpect(status().isUnauthorized());

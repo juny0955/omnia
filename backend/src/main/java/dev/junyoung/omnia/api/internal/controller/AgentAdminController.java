@@ -34,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@org.springframework.transaction.annotation.Transactional
 class AgentAdminController {
 
 	private final AgentAdministration administration;
@@ -57,6 +58,7 @@ class AgentAdminController {
 		}
 		administration.updateAgent(agentId, request.name(), request.description(),
 			toPermissions(request.permissions()), toStatus(request.status()));
+		administration.setMachine(agentId, request.machineId());
 		return ResponseEntity.noContent().build();
 	}
 

@@ -6,6 +6,7 @@ package dev.junyoung.omnia.agent.internal.persistence.jooq.tables;
 
 import dev.junyoung.omnia.agent.internal.persistence.jooq.Keys;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Credential.CredentialPath;
+import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Machine.MachinePath;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.Permission.PermissionPath;
 import dev.junyoung.omnia.agent.internal.persistence.jooq.tables.records.AgentRecord;
 
@@ -95,6 +96,11 @@ public class Agent extends TableImpl<AgentRecord> {
      */
     public final TableField<AgentRecord, String> TYPE = createField(DSL.name("type"), SQLDataType.VARCHAR(20).nullable(false).defaultValue(DSL.field(DSL.raw("'EXTERNAL'::character varying"), SQLDataType.VARCHAR)), this, "");
 
+    /**
+     * The column <code>agent.agent.machine_id</code>.
+     */
+    public final TableField<AgentRecord, UUID> MACHINE_ID = createField(DSL.name("machine_id"), SQLDataType.UUID, this, "");
+
     private Agent(Name alias, Table<AgentRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -170,6 +176,23 @@ public class Agent extends TableImpl<AgentRecord> {
     @Override
     public List<UniqueKey<AgentRecord>> getUniqueKeys() {
         return Arrays.asList(Keys.AGENT_NAME_KEY);
+    }
+
+    @Override
+    public List<ForeignKey<AgentRecord, ?>> getReferences() {
+        return Arrays.asList(Keys.AGENT__AGENT_MACHINE_ID_FKEY);
+    }
+
+    private transient MachinePath _machine;
+
+    /**
+     * Get the implicit join path to the <code>agent.machine</code> table.
+     */
+    public MachinePath machine() {
+        if (_machine == null)
+            _machine = new MachinePath(this, Keys.AGENT__AGENT_MACHINE_ID_FKEY, null);
+
+        return _machine;
     }
 
     private transient CredentialPath _credential;

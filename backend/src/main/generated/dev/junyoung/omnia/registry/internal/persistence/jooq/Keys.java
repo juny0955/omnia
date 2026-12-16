@@ -34,7 +34,7 @@ public class Keys {
 
     public static final UniqueKey<AssetRecord> ASSET_PKEY = Internal.createUniqueKey(Asset.ASSET, DSL.name("asset_pkey"), new TableField[] { Asset.ASSET.ID }, true);
     public static final UniqueKey<AssetRecord> ASSET_TYPE_TARGET_NAME_KEY = Internal.createUniqueKey(Asset.ASSET, DSL.name("asset_type_target_name_key"), new TableField[] { Asset.ASSET.TYPE, Asset.ASSET.TARGET, Asset.ASSET.NAME }, true);
-    public static final UniqueKey<AssetAccessRecord> ASSET_ACCESS_PKEY = Internal.createUniqueKey(AssetAccess.ASSET_ACCESS, DSL.name("asset_access_pkey"), new TableField[] { AssetAccess.ASSET_ACCESS.AGENT_ID, AssetAccess.ASSET_ACCESS.ASSET_ID }, true);
+    public static final UniqueKey<AssetAccessRecord> ASSET_ACCESS_PKEY = Internal.createUniqueKey(AssetAccess.ASSET_ACCESS, DSL.name("asset_access_pkey"), new TableField[] { AssetAccess.ASSET_ACCESS.MACHINE_ID, AssetAccess.ASSET_ACCESS.ASSET_ID }, true);
     public static final UniqueKey<AssetFileRecord> ASSET_FILE_PKEY = Internal.createUniqueKey(AssetFile.ASSET_FILE, DSL.name("asset_file_pkey"), new TableField[] { AssetFile.ASSET_FILE.ASSET_ID, AssetFile.ASSET_FILE.VERSION, AssetFile.ASSET_FILE.PATH }, true);
     public static final UniqueKey<AssetVersionRecord> ASSET_VERSION_PKEY = Internal.createUniqueKey(AssetVersion.ASSET_VERSION, DSL.name("asset_version_pkey"), new TableField[] { AssetVersion.ASSET_VERSION.ASSET_ID, AssetVersion.ASSET_VERSION.VERSION }, true);
 

@@ -14,6 +14,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 import dev.junyoung.omnia.agent.authentication.AgentAuthentication;
+import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 import jakarta.servlet.DispatcherType;
 
@@ -25,25 +26,27 @@ class SecurityConfig {
 	// 화면 경로는 frontend/src/layout/pages.ts와 맞춘다.
 	private static final String[] DASHBOARD_PATHS = {
 		"/", "/index.html", "/assets/**",
-		"/inbox", "/knowledge", "/knowledge/*", "/tags", "/agents", "/runtime",
+		"/machines", "/inbox", "/curation", "/knowledge", "/knowledge/*", "/projects", "/projects/*",
+		"/tags", "/agents", "/registry", "/runtime",
 		"/executions", "/models", "/monitoring", "/settings"
 	};
 
 	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.
 	@Bean
-	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens) {
+	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens, Machines machines) {
 		return http
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(requests -> requests
 				.requestMatchers(HttpMethod.POST, "/api/admin/login").permitAll()
+				.requestMatchers("/api/machine/**").hasRole("MACHINE")
 				.requestMatchers("/mcp/**").hasRole(AgentAuthenticationToken.ROLE)
 				.requestMatchers("/api/admin/**").hasRole(AdminAuthenticationToken.ROLE)
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.GET, DASHBOARD_PATHS).permitAll()
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
-			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens), AuthorizationFilter.class)
+			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens, machines), AuthorizationFilter.class)
 			.build();
 	}
 }

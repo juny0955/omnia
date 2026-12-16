@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
+import dev.junyoung.omnia.agent.machine.MachineNotFoundException;
 import dev.junyoung.omnia.agent.administration.CredentialNotFoundException;
 import dev.junyoung.omnia.agent.administration.DuplicateAgentNameException;
 import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
@@ -38,7 +39,7 @@ class AdminExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
 	}
 
-	@ExceptionHandler({AgentNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
+	@ExceptionHandler({AgentNotFoundException.class, MachineNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
 		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
 		TriggerNotFoundException.class, RunNotFoundException.class, CurationRunNotFoundException.class, InboxNotFoundException.class,
 		DocumentNotFoundException.class, ProjectNotFoundException.class, ProjectDocumentNotFoundException.class,
