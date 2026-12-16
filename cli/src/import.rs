@@ -35,12 +35,30 @@ fn description(content: &str) -> Option<String> {
     if lines.next()?.trim() != "---" {
         return None;
     }
-    for line in lines {
+    while let Some(line) = lines.next() {
         if line.trim() == "---" {
             break;
         }
         if let Some(value) = line.strip_prefix("description:") {
-            let value = value.trim().trim_matches(['\'', '"']).trim();
+            let value = value.trim();
+            let value = if value.starts_with('>') || value.starts_with('|') {
+                let separator = if value.starts_with('>') { " " } else { "\n" };
+                lines
+                    .take_while(|line| {
+                        line.starts_with(' ') || line.starts_with('\t') || line.is_empty()
+                    })
+                    .map(str::trim)
+                    .collect::<Vec<_>>()
+                    .join(separator)
+            } else if value.starts_with('"') {
+                serde_json::from_str::<String>(value)
+                    .unwrap_or_else(|_| value.trim_matches('"').to_string())
+            } else if value.starts_with('\'') && value.ends_with('\'') && value.len() >= 2 {
+                value[1..value.len() - 1].replace("''", "'")
+            } else {
+                value.split(" #").next().unwrap_or("").trim().to_string()
+            };
+            let value = value.trim();
             if value.is_empty() {
                 return None;
             }
@@ -206,6 +224,13 @@ mod tests {
         assert_eq!(s.description.as_deref(), Some("hello"));
         fs::write(dir.join("sub/.env.local"), "x").unwrap();
         assert!(inspect(&dir).unwrap_err().contains(".env.local"));
+    }
+    #[test]
+    fn reads_folded_description() {
+        assert_eq!(
+            description("---\ndescription: >-\n  first line\n  second line\nname: test\n---"),
+            Some("first line second line".into())
+        );
     }
     #[test]
     fn rejects_binary_and_invalid_names() {
