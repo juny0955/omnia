@@ -14,6 +14,7 @@ import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { ModelsPage } from './models/ModelsPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
+import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 import { RuntimePage } from './runtime/RuntimePage.tsx'
 
@@ -23,6 +24,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/inbox': <InboxPage />,
   '/knowledge': <KnowledgePage />,
   '/tags': <TagsPage />,
+  '/projects': <ProjectsPage />,
   '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/registry': <RegistryPage />,
