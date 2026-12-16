@@ -17,4 +17,4 @@ CREATE TABLE registry.asset_file (
     FOREIGN KEY (asset_id, version) REFERENCES registry.asset_version (asset_id, version) ON DELETE CASCADE
 );
 
-ALTER TABLE runtime.profile ALTER COLUMN prompt_asset_id DROP NOT NULL;
+ALTER TABLE runtime.profile DROP COLUMN prompt_asset_id;

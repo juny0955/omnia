@@ -19,7 +19,6 @@ export function ProfileForm({ profile, options, onSaved, onClose }: Props) {
           name: form.get('name'),
           kind: profile?.kind ?? 'CURATOR',
           llmModelId: form.get('llmModelId'),
-          promptAssetId: profile?.promptAssetId ?? null,
           maxItemsPerRun: Number(form.get('maxItemsPerRun')),
           itemTimeoutSeconds: Number(form.get('itemTimeoutSeconds')),
           enabled: form.has('enabled'),

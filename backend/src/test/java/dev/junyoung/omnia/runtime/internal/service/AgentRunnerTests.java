@@ -118,11 +118,11 @@ class AgentRunnerTests {
 	private UUID profile(UUID agentId, String kind, boolean enabled) {
 		UUID id = UUID.randomUUID();
 		jdbc.sql("""
-			INSERT INTO runtime.profile (id, agent_id, name, kind, llm_model_id, prompt_asset_id, max_items_per_run,
+			INSERT INTO runtime.profile (id, agent_id, name, kind, llm_model_id, max_items_per_run,
 			                             item_timeout_seconds, enabled)
-			VALUES (?, ?, ?, ?, ?, ?, 10, 60, ?)
+			VALUES (?, ?, ?, ?, ?, 10, 60, ?)
 			""")
-			.params(id, agentId, "p-" + id, kind, modelId, UUID.randomUUID(), enabled)
+			.params(id, agentId, "p-" + id, kind, modelId, enabled)
 			.update();
 		profileIds.add(id);
 		return id;

@@ -14,7 +14,7 @@ import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundExcept
 import dev.junyoung.omnia.runtime.administration.summary.ProfileSummary;
 import dev.junyoung.omnia.runtime.administration.summary.TriggerSummary;
 
-/** 내부 에이전트 실행 프로필과 트리거를 관리한다. 모델과 프롬프트가 실제로 있는지는 실행할 때 확인한다. */
+/** 내부 에이전트 실행 프로필과 트리거를 관리한다. 모델이 실제로 있는지는 실행할 때 확인한다. */
 public interface RuntimeAdministration {
 
 	/**

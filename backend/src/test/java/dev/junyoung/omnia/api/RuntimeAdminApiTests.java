@@ -68,9 +68,9 @@ class RuntimeAdminApiTests {
 
 	private String profileBody(UUID agentId, String name) {
 		return """
-			{"agentId":"%s","name":"%s","kind":"STUB","llmModelId":"%s","promptAssetId":"%s",
+			{"agentId":"%s","name":"%s","kind":"STUB","llmModelId":"%s",
 			 "maxItemsPerRun":20,"itemTimeoutSeconds":120}
-			""".formatted(agentId, name, UUID.randomUUID(), UUID.randomUUID());
+			""".formatted(agentId, name, UUID.randomUUID());
 	}
 
 	private String registerProfile(UUID agentId, String name) throws Exception {
@@ -90,12 +90,12 @@ class RuntimeAdminApiTests {
 		List<Map<String, Object>> found = JsonPath.read(list, "$");
 		assertThat(found).singleElement().satisfies(p -> assertThat(p)
 			.containsEntry("id", profileId).containsEntry("name", "기본").containsEntry("enabled", true)
-			.containsEntry("maxItemsPerRun", 20));
+			.containsEntry("maxItemsPerRun", 20).doesNotContainKey("promptAssetId"));
 
 		json(put("/api/admin/runtime/profiles/" + profileId), """
-			{"name":"수정","kind":"STUB","llmModelId":"%s","promptAssetId":"%s","maxItemsPerRun":5,
+			{"name":"수정","kind":"STUB","llmModelId":"%s","maxItemsPerRun":5,
 			 "itemTimeoutSeconds":30,"enabled":false}
-			""".formatted(UUID.randomUUID(), UUID.randomUUID())).andExpect(status().isNoContent());
+			""".formatted(UUID.randomUUID())).andExpect(status().isNoContent());
 		String updated = getJson("/api/admin/runtime/profiles?agentId=" + agentId).andReturn().getResponse()
 			.getContentAsString();
 		assertThat(JsonPath.<List<Boolean>>read(updated, "$[*].enabled")).containsExactly(false);
@@ -117,8 +117,8 @@ class RuntimeAdminApiTests {
 		UUID internal = agents.createAgent(AgentType.INTERNAL, "runtime-api-dup", null, Set.of());
 		json(post("/api/admin/runtime/profiles"), profileBody(internal, " ")).andExpect(status().isBadRequest());
 		json(post("/api/admin/runtime/profiles"), """
-			{"agentId":"%s","name":"p","kind":"STUB","llmModelId":"%s","promptAssetId":"%s"}
-			""".formatted(internal, UUID.randomUUID(), UUID.randomUUID())).andExpect(status().isBadRequest());
+			{"agentId":"%s","name":"p","kind":"STUB","llmModelId":"%s"}
+			""".formatted(internal, UUID.randomUUID())).andExpect(status().isBadRequest());
 
 		json(post("/api/admin/runtime/profiles"), profileBody(internal, "x").replace("STUB", "UNKNOWN"))
 			.andExpect(status().isBadRequest());

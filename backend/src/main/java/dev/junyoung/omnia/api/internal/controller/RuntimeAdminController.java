@@ -46,7 +46,7 @@ class RuntimeAdminController {
 	@PostMapping("/profiles")
 	ResponseEntity<RuntimeCreatedResponse> registerProfile(@RequestBody RegisterProfileRequest request) {
 		UUID id = administration.registerProfile(new RegisterProfileCommand(request.agentId(), request.name(),
-			request.kind(), request.llmModelId(), request.promptAssetId(), required(request.maxItemsPerRun(),
+			request.kind(), request.llmModelId(), required(request.maxItemsPerRun(),
 			"maxItemsPerRun"), required(request.itemTimeoutSeconds(), "itemTimeoutSeconds"),
 			request.enabled() == null || request.enabled()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(new RuntimeCreatedResponse(id));
@@ -60,7 +60,7 @@ class RuntimeAdminController {
 	@PutMapping("/profiles/{profileId}")
 	ResponseEntity<Void> updateProfile(@PathVariable UUID profileId, @RequestBody UpdateProfileRequest request) {
 		administration.updateProfile(new UpdateProfileCommand(profileId, request.name(), request.kind(),
-			request.llmModelId(), request.promptAssetId(), required(request.maxItemsPerRun(), "maxItemsPerRun"),
+			request.llmModelId(), required(request.maxItemsPerRun(), "maxItemsPerRun"),
 			required(request.itemTimeoutSeconds(), "itemTimeoutSeconds"), required(request.enabled(), "enabled")));
 		return ResponseEntity.noContent().build();
 	}

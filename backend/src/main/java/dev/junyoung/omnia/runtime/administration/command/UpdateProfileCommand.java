@@ -2,7 +2,7 @@ package dev.junyoung.omnia.runtime.administration.command;
 
 import java.util.UUID;
 
-public record UpdateProfileCommand(UUID profileId, String name, String kind, UUID llmModelId, UUID promptAssetId,
+public record UpdateProfileCommand(UUID profileId, String name, String kind, UUID llmModelId,
 	int maxItemsPerRun, int itemTimeoutSeconds, boolean enabled) {
 
 	public UpdateProfileCommand {

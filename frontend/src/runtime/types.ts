@@ -4,7 +4,6 @@ export type Profile = {
   name: string
   kind: string
   llmModelId: string
-  promptAssetId: string | null
   maxItemsPerRun: number
   itemTimeoutSeconds: number
   enabled: boolean
