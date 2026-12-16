@@ -42,3 +42,7 @@
 .dialog p.curation-run-notice {
   color: var(--ink-subtle);
 }
+
+.input.curation-domain {
+  width: auto;
+}

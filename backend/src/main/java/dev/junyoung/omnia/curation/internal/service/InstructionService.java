@@ -1,6 +1,10 @@
 package dev.junyoung.omnia.curation.internal.service;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.curation.administration.InstructionDomain;
@@ -22,6 +26,15 @@ public class InstructionService {
 	@Transactional(readOnly = true)
 	public InstructionView current(InstructionDomain domain) {
 		return instructions.latest(domain).map(v -> view(domain, v)).orElseGet(() -> defaultView(domain, null));
+	}
+
+	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+	public Map<InstructionDomain, InstructionView> snapshot() {
+		var snapshot = new EnumMap<InstructionDomain, InstructionView>(InstructionDomain.class);
+		for (InstructionDomain domain : InstructionDomain.values()) {
+			snapshot.put(domain, current(domain));
+		}
+		return Map.copyOf(snapshot);
 	}
 
 	@Transactional

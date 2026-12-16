@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -67,9 +68,9 @@ class CurationRunnerTests {
 		when(recorder.recordModel(any(), any())).thenReturn(true);
 		when(executor.open(modelId)).thenReturn(session);
 		when(session.model()).thenReturn("test-model");
-		when(instructions.current(InstructionDomain.KNOWLEDGE))
-			.thenReturn(new InstructionView(InstructionDomain.KNOWLEDGE, 4, "지침 본문", false, OffsetDateTime.now()));
-		when(templates.compose("지침 본문")).thenReturn("합친 프롬프트");
+		when(instructions.snapshot()).thenReturn(Map.of(InstructionDomain.KNOWLEDGE,
+			new InstructionView(InstructionDomain.KNOWLEDGE, 4, "지침 본문", false, OffsetDateTime.now())));
+		when(templates.compose(InstructionDomain.KNOWLEDGE, "지침 본문", false)).thenReturn("합친 프롬프트");
 		when(settings.get()).thenReturn(setting(true, modelId, null, 10));
 		systemAgent(AgentStatus.ACTIVE, Set.of(Permission.CURATION_PROCESS));
 	}
@@ -148,7 +149,11 @@ class CurationRunnerTests {
 	void processesUntilQueueEmpty() {
 		ItemRecord first = record(ItemOutcome.SUCCEEDED);
 		ItemRecord second = record(ItemOutcome.SUCCEEDED);
-		when(processor.processNext(any())).thenReturn(Optional.of(first), Optional.of(second), Optional.empty());
+		when(processor.processNext(any())).thenAnswer(invocation -> {
+			RunContext context = invocation.getArgument(0);
+			assertThat(context.prompt().apply(InstructionDomain.KNOWLEDGE, false)).isEqualTo("합친 프롬프트");
+			return Optional.of(first);
+		}).thenReturn(Optional.of(second), Optional.empty());
 
 		RunResult result = runner.run(TriggerType.MANUAL);
 
@@ -161,7 +166,6 @@ class CurationRunnerTests {
 		verify(processor, times(3)).processNext(context.capture());
 		assertThat(context.getValue().agentId()).isEqualTo(SystemAgent.ID);
 		assertThat(context.getValue().session()).isSameAs(session);
-		assertThat(context.getValue().systemPrompt()).isEqualTo("합친 프롬프트");
 		assertThat(context.getValue().itemTimeout()).isEqualTo(Duration.ofSeconds(90));
 		verify(recorder).recordInstruction(runId, InstructionDomain.KNOWLEDGE, 4);
 		verify(recorder).recordItem(runId, first);
@@ -218,9 +222,13 @@ class CurationRunnerTests {
 	@Test
 	@DisplayName("기본 지침을 썼으면 버전 없이 기록한다")
 	void recordsDefaultInstruction() {
-		when(instructions.current(InstructionDomain.KNOWLEDGE))
-			.thenReturn(new InstructionView(InstructionDomain.KNOWLEDGE, null, "기본", true, null));
-		when(processor.processNext(any())).thenReturn(Optional.empty());
+		when(instructions.snapshot()).thenReturn(Map.of(InstructionDomain.KNOWLEDGE,
+			new InstructionView(InstructionDomain.KNOWLEDGE, null, "기본", true, null)));
+		when(processor.processNext(any())).thenAnswer(invocation -> {
+			RunContext context = invocation.getArgument(0);
+			context.prompt().apply(InstructionDomain.KNOWLEDGE, false);
+			return Optional.empty();
+		});
 
 		runner.run(TriggerType.MANUAL);
 
