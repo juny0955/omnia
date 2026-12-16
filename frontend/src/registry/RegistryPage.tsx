@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { api } from '../api/client.ts'
+import { useResource } from '../api/useResource.ts'
+import { Dialog } from '../components/Dialog.tsx'
+import { FormDialog } from '../components/FormDialog.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
+
+export type Asset = { id: string; type: string; name: string; target: string; description: string | null; version: number }
+type FileEntry = { path: string; content: string }
+type Version = { version: number; createdAt: string }
+type Content = Version & { files: FileEntry[] }
+const path = '/api/admin/assets'
+const types = ['SKILL', 'INSTRUCTION', 'MCP', 'HOOK', 'PLUGIN']
+const targets = ['COMMON', 'CLAUDE_CODE', 'CODEX', 'HERMES']
+
+function validate(files: FileEntry[]) {
+  if (!files.length || files.length > 50) throw new Error('파일은 1개 이상 50개 이하여야 합니다.')
+  const paths = new Set<string>()
+  for (const file of files) {
+    if (!file.path.trim() || file.path.startsWith('/') || file.path.includes('\\') || file.path.includes('\0') || /^[a-z]:/i.test(file.path) || file.path.split('/').some(p => !p || p === '.' || p === '..')) throw new Error(`잘못된 상대 경로: ${file.path}`)
+    if (paths.has(file.path)) throw new Error(`중복된 경로: ${file.path}`)
+    if (Array.from(file.content).length > 100000) throw new Error(`${file.path}: 파일당 100,000자까지 허용됩니다.`)
+    paths.add(file.path)
+  }
+}
+
+function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: FileEntry[]; onClose: () => void; onSaved: () => void }) {
+  const [files, setFiles] = useState(initial)
+  const [type, setType] = useState('SKILL')
+  function update(index: number, patch: Partial<FileEntry>) { setFiles(files.map((f, i) => i === index ? { ...f, ...patch } : f)) }
+  return <FormDialog title={asset ? `${asset.name} 새 버전` : '자산 등록'} wide submitLabel={asset ? '게시' : '등록'} onClose={onClose} onSubmit={async form => {
+    validate(files)
+    if (asset) await api(`${path}/${asset.id}/versions`, { method: 'POST', body: { files } })
+    else await api(path, { method: 'POST', body: { type, name: form.get('name'), target: form.get('target'), description: form.get('description') || null, files } })
+    onSaved()
+  }}>
+    {!asset && <>
+      <label className="field">이름<input className="input" name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
+      <label className="field">유형<select className="input" value={type} onChange={e => setType(e.target.value)}>{types.map(t => <option key={t}>{t}</option>)}</select></label>
+      <label className="field">대상 도구<select className="input" name="target" key={type}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t}>{t}</option>)}</select></label>
+      <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
+    </>}
+    <p className="note">상대 경로를 사용하세요. 최대 50개, 파일당 100,000자입니다.</p>
+    {files.map((file, i) => <div key={i} className="field">
+      <label>경로<input className="input" value={file.path} onChange={e => update(i, { path: e.target.value })} /></label>
+      <label>내용<textarea className="input mono" rows={8} value={file.content} onChange={e => update(i, { content: e.target.value })} /></label>
+      <button type="button" className="button button-secondary" onClick={() => setFiles(files.filter((_, n) => n !== i))}>파일 삭제</button>
+    </div>)}
+    <div className="actions"><button type="button" className="button button-secondary" onClick={() => setFiles([...files, { path: '', content: '' }])}>파일 추가</button>
+      <label className="button button-secondary">텍스트 파일 업로드<input type="file" multiple hidden onChange={async e => { const selected = Array.from(e.target.files ?? []); const added = await Promise.all(selected.map(async f => ({ path: f.name, content: await f.text() }))); setFiles(current => [...current, ...added]); e.target.value = '' }} /></label></div>
+  </FormDialog>
+}
+
+function Details({ asset, onClose, onSaved }: { asset: Asset; onClose: () => void; onSaved: () => void }) {
+  const versions = useResource<Version[]>(`${path}/${asset.id}/versions`)
+  const [content, setContent] = useState<Content | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [error, setError] = useState('')
+  async function load(version: number, edit = false) { try { const result = await api<Content>(`${path}/${asset.id}/versions/${version}`); setContent(result); setEditing(edit); setError('') } catch (e) { setError((e as Error).message) } }
+  if (editing && content) return <Editor asset={asset} initial={content.files} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); versions.reload(); onSaved() }} />
+  return <Dialog title={`${asset.name} · 버전`} wide onClose={onClose}>
+    {versions.error && <p className="error">{versions.error}</p>}{error && <p className="error" role="alert">{error}</p>}
+    <div className="actions"><button className="button button-primary" onClick={() => load(asset.version, true)}>새 버전 게시</button><button className="button button-secondary" onClick={onClose}>닫기</button></div>
+    <ul>{versions.data?.map(v => <li key={v.version}><button className="button button-secondary" onClick={() => load(v.version)}>v{v.version}</button> {new Date(v.createdAt).toLocaleString()}</li>)}</ul>
+    {content && <><h3>v{content.version}</h3>{content.files.map(f => <div key={f.path}><h4 className="mono">{f.path}</h4><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{f.content}</pre></div>)}</>}
+  </Dialog>
+}
+
+export function RegistryPage() {
+  const assets = useResource<Asset[]>(path)
+  const [create, setCreate] = useState(false)
+  const [selected, setSelected] = useState<Asset | null>(null)
+  return <><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
+    {assets.loading && <p className="note">불러오는 중…</p>}{assets.error && <p className="error" role="alert">{assets.error}</p>}
+    {assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
+    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td>{a.type}</td><td>{a.target}</td><td>v{a.version}</td><td><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
+    {create && <Editor initial={[{ path: '', content: '' }]} onClose={() => setCreate(false)} onSaved={assets.reload} />}
+    {selected && <Details asset={assets.data?.find(a => a.id === selected.id) ?? selected} onClose={() => setSelected(null)} onSaved={assets.reload} />}
+  </>
+}
