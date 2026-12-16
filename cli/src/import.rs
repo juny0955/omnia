@@ -146,12 +146,17 @@ pub fn inspect(path: &Path) -> Result<Skill, String> {
             let relative = path
                 .strip_prefix(base)
                 .map_err(|e| e.to_string())?
-                .to_str()
-                .ok_or_else(|| format!("{}: non UTF-8 path", path.display()))?;
-            if ignored(relative) {
+                .iter()
+                .map(|part| {
+                    part.to_str()
+                        .ok_or_else(|| format!("{}: non UTF-8 path", path.display()))
+                })
+                .collect::<Result<Vec<_>, _>>()?
+                .join("/");
+            if ignored(&relative) {
                 continue;
             }
-            if !valid_path(relative) || relative.contains('\\') {
+            if !valid_path(&relative) || relative.contains('\\') {
                 return Err(format!("{relative}: invalid path"));
             }
             if relative.split('/').any(secret) {
@@ -173,7 +178,10 @@ pub fn inspect(path: &Path) -> Result<Skill, String> {
                 let bytes = fs::read(&path).map_err(|e| format!("{relative}: {e}"))?;
                 let content =
                     String::from_utf8(bytes).map_err(|_| format!("{relative}: not UTF-8 text"))?;
-                if content.contains('\0') {
+                if content
+                    .chars()
+                    .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+                {
                     return Err(format!("{relative}: not UTF-8 text"));
                 }
                 if content.chars().count() > 100_000 {
