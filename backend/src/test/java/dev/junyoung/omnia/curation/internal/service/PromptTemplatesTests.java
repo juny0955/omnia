@@ -45,7 +45,7 @@ class PromptTemplatesTests {
 		String prompt = templates.compose(InstructionDomain.PROJECT,
 			templates.defaultInstruction(InstructionDomain.PROJECT), false);
 		assertThat(prompt).contains("본문 전체를 바꾼다", "유지할 기존 내용", "유형으로 좁혀", "changes`를 비워",
-			"확신이 없으면", "123자", "항목에 없는 사실", "원문 그대로", "대체한 결정의 제목", "범용 지식은 제외");
+			"확신이 없으면", "123자", "항목에 없는 사실", "바꾸지 않고 그대로", "대체되었다", "일부가", "범용 지식은 제외");
 	}
 
 	@Test

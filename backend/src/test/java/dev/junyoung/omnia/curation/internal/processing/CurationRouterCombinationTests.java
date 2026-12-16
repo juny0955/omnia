@@ -47,7 +47,7 @@ class CurationRouterCombinationTests {
 	@Test
 	@DisplayName("두 도메인과 유효한 힌트를 선택한다")
 	void bothAndHint() {
-		answers(0.6, 0.6, "해당 없음", 1);
+		answers(0.8, 0.8, "해당 없음", 1);
 		when(projects.get(id)).thenReturn(Optional.of(project));
 		assertThat(router.route(item(Map.of("projectId", id.toString())), null).targets())
 			.containsExactly(CurationRouter.Target.knowledge(), CurationRouter.Target.project(id));
