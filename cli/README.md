@@ -17,3 +17,9 @@ Run `omnia import <skill-folder>... [--target common|claude-code|codex|hermes]` 
 After import, sync can register an identical existing local folder as managed without rewriting it. If access is later revoked, sync removes its unchanged managed files, which can delete that folder.
 
 Import follows symbolic links to skill folders and parent folders, and shows the real path in the preview. When the skill folder itself is a symbolic link, sync does not manage it and reports a conflict at that location. If only a parent folder is linked, sync can manage the skill folder and may delete it when access is revoked. Links inside a skill cause it to be skipped.
+
+## Install, update, and remove
+
+On macOS ARM and Linux x86_64 or ARM64, run `sh cli/install.sh`. On Windows x86_64, run `powershell -ExecutionPolicy Bypass -File cli/install.ps1`. Download these scripts from the repository first. Both scripts install the latest stable GitHub release and verify SHA256SUMS before replacing an existing binary. Run the same command again to update.
+
+Set `OMNIA_VERSION` to a release tag to select a specific release, including a pre-release. Set `OMNIA_INSTALL_DIR` to change the installation directory. Defaults are `~/.local/bin` and `%LOCALAPPDATA%\Omnia\bin`. Add the directory to PATH yourself if needed. Remove the `omnia` or `omnia.exe` file from that directory to uninstall; credentials and synced skills are separate.

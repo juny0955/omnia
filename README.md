@@ -112,3 +112,5 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 관리자 대시보드의 Registry에서 SKILL, INSTRUCTION, MCP, HOOK, PLUGIN 자산을 등록하고 파일 묶음의 버전을 게시·조회할 수 있다. 대상은 COMMON, CLAUDE_CODE, CODEX, HERMES이며 HOOK과 PLUGIN은 도구별 대상으로만 등록한다. 파일 경로는 상대 경로이며 버전당 최대 50개, 파일당 최대 100,000자다. Machines 화면에서 머신별 자산 접근을 허용하거나 회수한다. 에이전트는 선택적으로 머신에 소속된다. 로컬 텍스트 파일을 업로드하거나 화면에서 직접 파일을 편집할 수 있다.
 
 관리자 인증 후 `/api/admin/assets`에서 목록 조회와 등록을, `/api/admin/assets/{id}/versions`에서 버전 목록과 게시를, `/api/admin/assets/{id}/versions/{version}`에서 내용을 조회한다. `/api/admin/assets/{id}/access`는 접근 목록을 반환하며 `/api/admin/assets/{id}/access/{machineId}`에 PUT 또는 DELETE로 접근을 허용하거나 회수한다. 머신 토큰으로 GET /api/machine/me, /api/machine/assets, /api/machine/assets/{id}에서 신원과 허용된 최신 자산을 읽는다.
+
+Omnia also provides a [CLI](cli/README.md) for machine login, skill synchronization, and importing local skills.

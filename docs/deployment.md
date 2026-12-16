@@ -62,3 +62,5 @@ rclone copy omnia-backup:<파일> /tmp/
 pg_restore --no-owner -h 127.0.0.1 -U <DB계정> -d omnia_restore /tmp/<파일>
 rm /tmp/<파일>
 ```
+
+CLI binaries are uploaded to the same GitHub Release and carry its tag as their version. Publishing a pre-release builds and uploads CLI assets without deploying the server, so it can be used to test the CLI release process. Install a pre-release by setting `OMNIA_VERSION` to its tag; see `cli/README.md`.
