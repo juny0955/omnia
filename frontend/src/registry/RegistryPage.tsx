@@ -12,6 +12,8 @@ type Content = Version & { files: FileEntry[] }
 const path = '/api/admin/assets'
 const types = ['SKILL', 'INSTRUCTION', 'MCP', 'HOOK', 'PLUGIN']
 const targets = ['COMMON', 'CLAUDE_CODE', 'CODEX', 'HERMES']
+export const typeLabels: Record<string, string> = { SKILL: '스킬', INSTRUCTION: '지침', MCP: 'MCP', HOOK: '훅', PLUGIN: '플러그인' }
+export const targetLabels: Record<string, string> = { COMMON: '공통', CLAUDE_CODE: 'Claude Code', CODEX: 'Codex', HERMES: 'Hermes' }
 
 function validate(files: FileEntry[]) {
   if (!files.length || files.length > 50) throw new Error('파일은 1개 이상 50개 이하여야 합니다.')
@@ -36,15 +38,15 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
   }}>
     {!asset && <>
       <label className="field">이름<input className="input" name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
-      <label className="field">유형<select className="input" value={type} onChange={e => setType(e.target.value)}>{types.map(t => <option key={t}>{t}</option>)}</select></label>
-      <label className="field">대상 도구<select className="input" name="target" key={type}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t}>{t}</option>)}</select></label>
+      <label className="field">유형<select className="input" value={type} onChange={e => setType(e.target.value)}>{types.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></label>
+      <label className="field">대상 도구<select className="input" name="target" key={type}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
       <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
     </>}
     <p className="note">상대 경로를 사용하세요. 최대 50개, 파일당 100,000자입니다.</p>
     {files.map((file, i) => <div key={i} className="field">
       <label>경로<input className="input" value={file.path} onChange={e => update(i, { path: e.target.value })} /></label>
       <label>내용<textarea className="input mono" rows={8} value={file.content} onChange={e => update(i, { content: e.target.value })} /></label>
-      <button type="button" className="button button-secondary" onClick={() => setFiles(files.filter((_, n) => n !== i))}>파일 삭제</button>
+      <div className="actions"><button type="button" className="button button-secondary" onClick={() => setFiles(files.filter((_, n) => n !== i))}>파일 삭제</button></div>
     </div>)}
     <div className="actions"><button type="button" className="button button-secondary" onClick={() => setFiles([...files, { path: '', content: '' }])}>파일 추가</button>
       <label className="button button-secondary">텍스트 파일 업로드<input type="file" multiple hidden onChange={async e => { const selected = Array.from(e.target.files ?? []); const added = await Promise.all(selected.map(async f => ({ path: f.name, content: await f.text() }))); if (added.length) setFiles(current => [...current.filter(file => file.path !== '' || file.content !== ''), ...added]); e.target.value = '' }} /></label></div>
@@ -61,7 +63,7 @@ function Details({ asset, onClose, onSaved }: { asset: Asset; onClose: () => voi
   return <Dialog title={`${asset.name} · 버전`} wide onClose={onClose}>
     {versions.error && <p className="error">{versions.error}</p>}{error && <p className="error" role="alert">{error}</p>}
     <div className="actions"><button className="button button-primary" onClick={() => load(asset.version, true)}>새 버전 게시</button><button className="button button-secondary" onClick={onClose}>닫기</button></div>
-    <ul>{versions.data?.map(v => <li key={v.version}><button className="button button-secondary" onClick={() => load(v.version)}>v{v.version}</button> {new Date(v.createdAt).toLocaleString()}</li>)}</ul>
+    <ul className="card-list">{versions.data?.map(v => <li key={v.version}><button className="button button-secondary" onClick={() => load(v.version)}>v{v.version}</button> {new Date(v.createdAt).toLocaleString()}</li>)}</ul>
     {content && <><h3>v{content.version}</h3>{content.files.map(f => <div key={f.path}><h4 className="mono">{f.path}</h4><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{f.content}</pre></div>)}</>}
   </Dialog>
 }
@@ -73,7 +75,7 @@ export function RegistryPage() {
   return <><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
     {assets.loading && <p className="note">불러오는 중…</p>}{assets.error && <p className="error" role="alert">{assets.error}</p>}
     {assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
-    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td>{a.type}</td><td>{a.target}</td><td>v{a.version}</td><td><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
+    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td>{typeLabels[a.type] ?? a.type}</td><td>{targetLabels[a.target] ?? a.target}</td><td>v{a.version}</td><td><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
     {create && <Editor initial={[{ path: '', content: '' }]} onClose={() => setCreate(false)} onSaved={assets.reload} />}
     {selected && <Details asset={assets.data?.find(a => a.id === selected.id) ?? selected} onClose={() => setSelected(null)} onSaved={assets.reload} />}
   </>

@@ -3,7 +3,7 @@ import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import type { Agent } from '../agents/types.ts'
-import type { Asset } from './RegistryPage.tsx'
+import { targetLabels, typeLabels, type Asset } from './RegistryPage.tsx'
 
 export function AgentAssetsDialog({ agent, onClose }: { agent: Agent; onClose: () => void }) {
   const assets = useResource<Asset[]>('/api/admin/assets')
@@ -26,7 +26,7 @@ export function AgentAssetsDialog({ agent, onClose }: { agent: Agent; onClose: (
   return <Dialog title={`${agent.name} · 접근 허용 자산`} wide onClose={onClose}>
     {(loading && !assets.error) && <p className="note">불러오는 중…</p>}{(error || assets.error) && <p className="error" role="alert">{error || assets.error}</p>}
     {!loading && assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
-    {!loading && assets.data?.map(asset => <label className="field" key={asset.id}><span><input type="checkbox" checked={granted.has(asset.id)} disabled={pending !== null} onChange={() => toggle(asset)} /> {asset.name} · {asset.type} · {asset.target}</span></label>)}
-    <button className="button button-secondary" onClick={onClose}>닫기</button>
+    {!loading && assets.data?.map(asset => <label className="field" key={asset.id}><span><input type="checkbox" checked={granted.has(asset.id)} disabled={pending !== null} onChange={() => toggle(asset)} /> {asset.name} · {typeLabels[asset.type] ?? asset.type} · {targetLabels[asset.target] ?? asset.target}</span></label>)}
+    <div className="actions"><button className="button button-secondary" onClick={onClose}>닫기</button></div>
   </Dialog>
 }
