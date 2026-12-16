@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.processing;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,10 +13,11 @@ import org.junit.jupiter.api.Test;
 import dev.junyoung.omnia.curation.CreateChange;
 import dev.junyoung.omnia.curation.LinkChange;
 import dev.junyoung.omnia.curation.UpdateChange;
+import dev.junyoung.omnia.curation.internal.executor.CurationDecision;
 import dev.junyoung.omnia.knowledge.LinkRelation;
-import dev.junyoung.omnia.runtime.internal.curator.CurationDecision.Action;
-import dev.junyoung.omnia.runtime.internal.curator.CurationDecision.Change;
-import dev.junyoung.omnia.runtime.internal.curator.CurationDecision.ChangeType;
+import dev.junyoung.omnia.curation.internal.executor.CurationDecision.Action;
+import dev.junyoung.omnia.curation.internal.executor.CurationDecision.Change;
+import dev.junyoung.omnia.curation.internal.executor.CurationDecision.ChangeType;
 
 @DisplayName("큐레이션 결정 검증")
 class DecisionValidatorTests {

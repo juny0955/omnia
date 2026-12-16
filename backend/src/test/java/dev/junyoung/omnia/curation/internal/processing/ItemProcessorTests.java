@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.processing;
 
 import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import static org.mockito.ArgumentMatchers.contains;
@@ -47,11 +47,15 @@ import dev.junyoung.omnia.decision.Subject;
 import dev.junyoung.omnia.ingestion.InboxStatus;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
-import dev.junyoung.omnia.runtime.internal.model.ItemOutcome;
-import dev.junyoung.omnia.runtime.internal.model.ItemRecord;
+import dev.junyoung.omnia.curation.internal.CurationProperties;
+import dev.junyoung.omnia.curation.internal.DecisionProperties;
+import dev.junyoung.omnia.curation.internal.executor.BuiltinExecutor;
+import dev.junyoung.omnia.curation.internal.model.ItemOutcome;
+import dev.junyoung.omnia.curation.internal.model.ItemRecord;
+import dev.junyoung.omnia.llm.models.LlmModels;
 
 @DisplayName("Inbox 항목 처리기")
-class InboxItemProcessorTests {
+class ItemProcessorTests {
 
 	static class FakeChatModel implements ChatModel {
 
@@ -80,15 +84,18 @@ class InboxItemProcessorTests {
 	FakeChatModel model = new FakeChatModel();
 	UUID agentId = UUID.randomUUID();
 	ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "원문 내용", Map.of(), 1);
-	CuratorProperties props = CuratorProperties.defaults();
+	CurationProperties props = CurationProperties.defaults();
+	LlmModels llmModels = mock(LlmModels.class);
+	UUID modelId = UUID.randomUUID();
 	ExecutorService itemExecutor = Executors.newVirtualThreadPerTaskExecutor();
-	InboxItemProcessor processor;
+	ItemProcessor processor;
 
 	@BeforeEach
 	void setUp() {
-		processor = new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor,
-			decisions, CuratorDecisionProperties.defaults());
+		processor = processorWith(DecisionProperties.defaults());
 		when(curation.claim()).thenReturn(Optional.of(item));
+		when(llmModels.chatClient(modelId)).thenReturn(ChatClient.builder(model).build());
+		when(llmModels.modelIdentifier(modelId)).thenReturn("test-model");
 		doReturn(new BooleanDecision(0.9)).when(decisions).decide(any(), anyString(), any(), any());
 	}
 
@@ -97,8 +104,17 @@ class InboxItemProcessorTests {
 		itemExecutor.shutdownNow();
 	}
 
-	private CuratorContext context(Duration timeout) {
-		return new CuratorContext(agentId, ChatClient.builder(model).build(), "당신은 큐레이터다.", timeout);
+	private RunContext context(Duration timeout) {
+		return context("당신은 큐레이터다.", timeout);
+	}
+
+	private RunContext context(String systemPrompt, Duration timeout) {
+		try {
+			var session = new BuiltinExecutor(llmModels, knowledge, props.toolLimits(), itemExecutor).open(modelId);
+			return new RunContext(agentId, session, systemPrompt, timeout);
+		} catch (Exception e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private ItemRecord run() {
@@ -126,8 +142,8 @@ class InboxItemProcessorTests {
 		assertThat(changes.getValue()).singleElement().isInstanceOf(CreateChange.class);
 		assertThat(record.outcome()).isEqualTo(ItemOutcome.SUCCEEDED);
 		assertThat(record.result()).isEqualTo("COMPLETED");
-		assertThat(record.subjectType()).isEqualTo("INBOX_ITEM");
-		assertThat(record.subjectId()).isEqualTo(item.id());
+		assertThat(record.inboxId()).isEqualTo(item.id());
+		assertThat(record.model()).isEqualTo("test-model");
 		assertThat(record.inputTokens()).isEqualTo(120);
 		assertThat(record.outputTokens()).isEqualTo(45);
 		verify(curation, never()).fail(any(), any(), anyString());
@@ -239,8 +255,7 @@ class InboxItemProcessorTests {
 		item = new ClaimedInbox(UUID.randomUUID(), "설정", "{\"key\": \"{value}\"} 그리고 {unknown}", Map.of(), 2);
 		when(curation.claim()).thenReturn(Optional.of(item));
 		model.answer = prompt -> COMPLETE_JSON;
-		var context = new CuratorContext(agentId, ChatClient.builder(model).build(), "예시: {\"action\": \"REJECT\"} {x}",
-			Duration.ofSeconds(5));
+		var context = context("예시: {\"action\": \"REJECT\"} {x}", Duration.ofSeconds(5));
 
 		ItemRecord record = processor.processNext(context).orElseThrow();
 
@@ -262,9 +277,8 @@ class InboxItemProcessorTests {
 			.contains("원문 내용");
 	}
 
-	private InboxItemProcessor processorWith(CuratorDecisionProperties decisionProperties) {
-		return new InboxItemProcessor(curation, knowledge, props.toolLimits(), props.decisionValidator(), itemExecutor,
-			decisions, decisionProperties);
+	private ItemProcessor processorWith(DecisionProperties decisionProperties) {
+		return new ItemProcessor(curation, props.decisionValidator(), decisions, decisionProperties);
 	}
 
 	private void score(double probability) {
@@ -333,7 +347,7 @@ class InboxItemProcessorTests {
 	@Test
 	@DisplayName("판단을 끄면 판단을 호출하지 않고 항상 LLM이 처리한다")
 	void disabledSkipsDecision() {
-		processor = processorWith(new CuratorDecisionProperties(false, null));
+		processor = processorWith(new DecisionProperties(false, null));
 		score(0.01);
 		model.answer = prompt -> COMPLETE_JSON;
 
@@ -346,7 +360,7 @@ class InboxItemProcessorTests {
 	@Test
 	@DisplayName("임계값은 설정으로 바꿀 수 있다")
 	void customThreshold() {
-		processor = processorWith(new CuratorDecisionProperties(true, 0.5));
+		processor = processorWith(new DecisionProperties(true, 0.5));
 		score(0.45);
 
 		run();

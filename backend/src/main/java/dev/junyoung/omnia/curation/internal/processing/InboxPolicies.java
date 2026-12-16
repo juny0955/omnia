@@ -1,10 +1,10 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.processing;
 
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.BooleanQuestion;
 import dev.junyoung.omnia.decision.Policy;
 
-/** 큐레이터가 Inbox 항목에 쓰는 판단 기준. id는 판단 이력의 purpose라서, 질문을 바꾸면 이력이 섞이지 않게 id를 새로 짓는다. */
+/** 큐레이션이 Inbox 항목에 쓰는 판단 기준. id는 판단 이력의 purpose라서, 질문을 바꾸면 이력이 섞이지 않게 id를 새로 짓는다. */
 final class InboxPolicies {
 
 	/** 참일 확률이 낮을수록 보존할 가치가 없는 항목이다. */

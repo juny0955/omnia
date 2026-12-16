@@ -1,15 +1,18 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import dev.junyoung.omnia.curation.internal.executor.ToolLimits;
+import dev.junyoung.omnia.curation.internal.processing.DecisionValidator;
+
 /**
- * 큐레이터의 운영 값. 지정하지 않으면 기본값을 쓰고, 0 이하의 값은 거부한다.
+ * 큐레이션의 운영 값. 지정하지 않으면 기본값을 쓰고, 0 이하의 값은 거부한다.
  *
  * @param maxConsecutiveFailures 항목 처리가 연속으로 이만큼 실패하면 Run을 실패로 끝낸다
  * @param maxChanges 항목 하나에 대해 LLM이 제안할 수 있는 변경의 최대 개수
  */
-@ConfigurationProperties("omnia.runtime.curator")
-public record CuratorProperties(Integer maxConsecutiveFailures, Integer maxChanges, Tools tools) {
+@ConfigurationProperties("omnia.curation")
+public record CurationProperties(Integer maxConsecutiveFailures, Integer maxChanges, Tools tools) {
 
 	public static final int DEFAULT_MAX_CONSECUTIVE_FAILURES = 3;
 	public static final int DEFAULT_MAX_CHANGES = 20;
@@ -31,15 +34,15 @@ public record CuratorProperties(Integer maxConsecutiveFailures, Integer maxChang
 		}
 	}
 
-	public CuratorProperties {
+	public CurationProperties {
 		maxConsecutiveFailures = positive(maxConsecutiveFailures, DEFAULT_MAX_CONSECUTIVE_FAILURES,
 			"max-consecutive-failures");
 		maxChanges = positive(maxChanges, DEFAULT_MAX_CHANGES, "max-changes");
 		tools = tools == null ? Tools.defaults() : tools;
 	}
 
-	public static CuratorProperties defaults() {
-		return new CuratorProperties(null, null, null);
+	public static CurationProperties defaults() {
+		return new CurationProperties(null, null, null);
 	}
 
 	public ToolLimits toolLimits() {

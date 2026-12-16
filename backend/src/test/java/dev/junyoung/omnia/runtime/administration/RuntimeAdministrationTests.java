@@ -18,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.runtime.StubInternalAgentConfig;
 import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
@@ -32,7 +33,7 @@ import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundExcept
 import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
 
 @ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.ALL_DEPENDENCIES)
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, StubInternalAgentConfig.class})
 @Transactional
 @DisplayName("런타임 프로필·트리거 관리")
 class RuntimeAdministrationTests {
@@ -54,7 +55,7 @@ class RuntimeAdministrationTests {
 	}
 
 	private RegisterProfileCommand register(UUID agentId, String name) {
-		return new RegisterProfileCommand(agentId, name, "CURATOR", UUID.randomUUID(), UUID.randomUUID(), 20, 120,
+		return new RegisterProfileCommand(agentId, name, "STUB", UUID.randomUUID(), UUID.randomUUID(), 20, 120,
 			true);
 	}
 
@@ -71,7 +72,7 @@ class RuntimeAdministrationTests {
 		assertThat(list).singleElement().satisfies(p -> {
 			assertThat(p.id()).isEqualTo(id);
 			assertThat(p.name()).isEqualTo("기본");
-			assertThat(p.kind()).isEqualTo("CURATOR");
+			assertThat(p.kind()).isEqualTo("STUB");
 			assertThat(p.maxItemsPerRun()).isEqualTo(20);
 			assertThat(p.itemTimeoutSeconds()).isEqualTo(120);
 			assertThat(p.enabled()).isTrue();
@@ -111,7 +112,7 @@ class RuntimeAdministrationTests {
 		UUID id = administration.registerProfile(register(agentId, "수정 전"));
 		UUID model = UUID.randomUUID();
 
-		administration.updateProfile(new UpdateProfileCommand(id, "수정 후", "CURATOR", model, UUID.randomUUID(), 5,
+		administration.updateProfile(new UpdateProfileCommand(id, "수정 후", "STUB", model, UUID.randomUUID(), 5,
 			30, false));
 
 		assertThat(administration.listProfiles(agentId)).singleElement().satisfies(p -> {
@@ -121,7 +122,7 @@ class RuntimeAdministrationTests {
 			assertThat(p.enabled()).isFalse();
 		});
 		assertThatThrownBy(() -> administration.updateProfile(new UpdateProfileCommand(UUID.randomUUID(), "x",
-			"CURATOR", model, UUID.randomUUID(), 5, 30, true))).isInstanceOf(ProfileNotFoundException.class);
+			"STUB", model, UUID.randomUUID(), 5, 30, true))).isInstanceOf(ProfileNotFoundException.class);
 	}
 
 	@Test
@@ -132,7 +133,7 @@ class RuntimeAdministrationTests {
 		UUID triggerId = administration.addSchedule(new AddScheduleCommand(profileId, "0 0 3 * * *", "Asia/Seoul",
 			true));
 		jdbc.sql("INSERT INTO runtime.run (agent_id, profile_id, kind, trigger_type, status, finished_at) "
-			+ "VALUES (?, ?, 'CURATOR', 'MANUAL', 'SUCCEEDED', now())").params(agentId, profileId).update();
+			+ "VALUES (?, ?, 'STUB', 'MANUAL', 'SUCCEEDED', now())").params(agentId, profileId).update();
 
 		administration.deleteProfile(profileId);
 
@@ -192,13 +193,13 @@ class RuntimeAdministrationTests {
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> new AddScheduleCommand(id, "0 0 3 * * *", "Nowhere/Land", true))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new RegisterProfileCommand(id, " ", "CURATOR", id, id, 1, 1, true))
+		assertThatThrownBy(() -> new RegisterProfileCommand(id, " ", "STUB", id, id, 1, 1, true))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "CURATOR", id, id, 0, 1, true))
+		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "STUB", id, id, 0, 1, true))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "CURATOR", id, id, 1, 0, true))
+		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "STUB", id, id, 1, 0, true))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "CURATOR", null, id, 1, 1, true))
+		assertThatThrownBy(() -> new RegisterProfileCommand(id, "p", "STUB", null, id, 1, 1, true))
 			.isInstanceOf(IllegalArgumentException.class);
 	}
 
@@ -210,8 +211,8 @@ class RuntimeAdministrationTests {
 
 		assertThatThrownBy(() -> administration.registerProfile(new RegisterProfileCommand(agentId, "다른 이름", "UNKNOWN",
 			UUID.randomUUID(), UUID.randomUUID(), 1, 1, true))).isInstanceOf(IllegalArgumentException.class)
-			.hasMessageContaining("UNKNOWN").hasMessageContaining("CURATOR");
-		assertThatThrownBy(() -> administration.updateProfile(new UpdateProfileCommand(id, "kind 검증", "curator",
+			.hasMessageContaining("UNKNOWN").hasMessageContaining("STUB");
+		assertThatThrownBy(() -> administration.updateProfile(new UpdateProfileCommand(id, "kind 검증", "stub",
 			UUID.randomUUID(), UUID.randomUUID(), 1, 1, true))).isInstanceOf(IllegalArgumentException.class);
 	}
 }

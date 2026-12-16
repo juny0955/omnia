@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.executor;
 
 import java.util.List;
 import java.util.Map;

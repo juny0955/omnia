@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.processing;
 
 import java.util.List;
 import java.util.Set;
@@ -9,6 +9,7 @@ import dev.junyoung.omnia.curation.CurationChange;
 import dev.junyoung.omnia.curation.DocumentTarget;
 import dev.junyoung.omnia.curation.LinkChange;
 import dev.junyoung.omnia.curation.UpdateChange;
+import dev.junyoung.omnia.curation.internal.executor.CurationDecision;
 
 /**
  * LLM의 결정을 반영 가능한 변경으로 바꾸며 규칙을 검증한다. 문서 내용 자체의 검증은 knowledge가 한다.

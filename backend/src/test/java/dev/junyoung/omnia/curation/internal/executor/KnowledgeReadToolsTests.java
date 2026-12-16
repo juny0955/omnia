@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.runtime.internal.curator;
+package dev.junyoung.omnia.curation.internal.executor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,7 +29,7 @@ import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import dev.junyoung.omnia.knowledge.read.TagCount;
 
-@DisplayName("큐레이터 지식 읽기 도구")
+@DisplayName("큐레이션 지식 읽기 도구")
 class KnowledgeReadToolsTests {
 
 	KnowledgeReader reader = mock(KnowledgeReader.class);

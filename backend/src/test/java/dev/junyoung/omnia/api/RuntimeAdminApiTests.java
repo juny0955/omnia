@@ -29,13 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
+import dev.junyoung.omnia.runtime.StubInternalAgentConfig;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, StubInternalAgentConfig.class})
 @Transactional
 @DisplayName("관리 API: 런타임 프로필·트리거·실행 이력")
 class RuntimeAdminApiTests {
@@ -67,7 +68,7 @@ class RuntimeAdminApiTests {
 
 	private String profileBody(UUID agentId, String name) {
 		return """
-			{"agentId":"%s","name":"%s","kind":"CURATOR","llmModelId":"%s","promptAssetId":"%s",
+			{"agentId":"%s","name":"%s","kind":"STUB","llmModelId":"%s","promptAssetId":"%s",
 			 "maxItemsPerRun":20,"itemTimeoutSeconds":120}
 			""".formatted(agentId, name, UUID.randomUUID(), UUID.randomUUID());
 	}
@@ -92,7 +93,7 @@ class RuntimeAdminApiTests {
 			.containsEntry("maxItemsPerRun", 20));
 
 		json(put("/api/admin/runtime/profiles/" + profileId), """
-			{"name":"수정","kind":"CURATOR","llmModelId":"%s","promptAssetId":"%s","maxItemsPerRun":5,
+			{"name":"수정","kind":"STUB","llmModelId":"%s","promptAssetId":"%s","maxItemsPerRun":5,
 			 "itemTimeoutSeconds":30,"enabled":false}
 			""".formatted(UUID.randomUUID(), UUID.randomUUID())).andExpect(status().isNoContent());
 		String updated = getJson("/api/admin/runtime/profiles?agentId=" + agentId).andReturn().getResponse()
@@ -116,10 +117,10 @@ class RuntimeAdminApiTests {
 		UUID internal = agents.createAgent(AgentType.INTERNAL, "runtime-api-dup", null, Set.of());
 		json(post("/api/admin/runtime/profiles"), profileBody(internal, " ")).andExpect(status().isBadRequest());
 		json(post("/api/admin/runtime/profiles"), """
-			{"agentId":"%s","name":"p","kind":"CURATOR","llmModelId":"%s","promptAssetId":"%s"}
+			{"agentId":"%s","name":"p","kind":"STUB","llmModelId":"%s","promptAssetId":"%s"}
 			""".formatted(internal, UUID.randomUUID(), UUID.randomUUID())).andExpect(status().isBadRequest());
 
-		json(post("/api/admin/runtime/profiles"), profileBody(internal, "x").replace("CURATOR", "UNKNOWN"))
+		json(post("/api/admin/runtime/profiles"), profileBody(internal, "x").replace("STUB", "UNKNOWN"))
 			.andExpect(status().isBadRequest());
 
 		registerProfile(internal, "중복");
@@ -180,7 +181,7 @@ class RuntimeAdminApiTests {
 		UUID runId = UUID.randomUUID();
 		jdbc.sql("""
 			INSERT INTO runtime.run (id, agent_id, profile_id, kind, trigger_type, status, finished_at)
-			VALUES (?, ?, ?, 'CURATOR', 'MANUAL', 'SUCCEEDED', now())
+			VALUES (?, ?, ?, 'STUB', 'MANUAL', 'SUCCEEDED', now())
 			""").params(runId, agentId, profileId).update();
 		jdbc.sql("""
 			INSERT INTO runtime.run_item (run_id, subject_type, subject_id, outcome, result, started_at, finished_at,
