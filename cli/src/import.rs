@@ -1,0 +1,221 @@
+use crate::sync::{ignored, valid_component, valid_path};
+use serde::Serialize;
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Debug, Serialize)]
+pub struct File {
+    pub path: String,
+    pub content: String,
+}
+#[derive(Debug)]
+pub struct Skill {
+    pub name: String,
+    pub description: Option<String>,
+    pub files: Vec<File>,
+}
+
+fn secret(name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    name == ".env"
+        || name.starts_with(".env.")
+        || name.ends_with(".pem")
+        || name.ends_with(".key")
+        || name == "id_rsa"
+        || name.starts_with("credentials")
+        || name == "id_ed25519"
+        || name == "id_dsa"
+        || name == "id_ecdsa"
+}
+fn description(content: &str) -> Option<String> {
+    let mut lines = content.lines();
+    if lines.next()?.trim() != "---" {
+        return None;
+    }
+    for line in lines {
+        if line.trim() == "---" {
+            break;
+        }
+        if let Some(value) = line.strip_prefix("description:") {
+            let value = value.trim().trim_matches(['\'', '"']).trim();
+            if value.is_empty() {
+                return None;
+            }
+            let mut n = 0;
+            return Some(
+                value
+                    .chars()
+                    .take_while(|c| {
+                        n += c.len_utf16();
+                        n <= 500
+                    })
+                    .collect(),
+            );
+        }
+    }
+    None
+}
+pub fn discover(paths: &[PathBuf]) -> Vec<Result<PathBuf, String>> {
+    let mut out = Vec::new();
+    for path in paths {
+        let meta = match fs::symlink_metadata(path) {
+            Ok(m) => m,
+            Err(e) => {
+                out.push(Err(format!("{}: {e}", path.display())));
+                continue;
+            }
+        };
+        if meta.file_type().is_symlink() || !meta.is_dir() {
+            out.push(Err(format!("{}: not a regular directory", path.display())));
+            continue;
+        }
+        if path.join("SKILL.md").exists() || fs::symlink_metadata(path.join("SKILL.md")).is_ok() {
+            out.push(Ok(path.clone()));
+            continue;
+        }
+        match fs::read_dir(path) {
+            Ok(entries) => {
+                for entry in entries {
+                    match entry {
+                        Ok(entry) => {
+                            let p = entry.path();
+                            if fs::symlink_metadata(p.join("SKILL.md")).is_ok() {
+                                out.push(Ok(p));
+                            }
+                        }
+                        Err(e) => out.push(Err(format!("{}: {e}", path.display()))),
+                    }
+                }
+            }
+            Err(e) => out.push(Err(format!("{}: {e}", path.display()))),
+        }
+    }
+    out
+}
+pub fn inspect(path: &Path) -> Result<Skill, String> {
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or("invalid folder name")?;
+    if name.len() > 100
+        || name.is_empty()
+        || !valid_component(name)
+        || name.split('-').any(|part| {
+            part.is_empty()
+                || !part
+                    .bytes()
+                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        })
+    {
+        return Err(format!(
+            "{name}: name must contain lowercase letters, digits and single hyphens, maximum 100 characters"
+        ));
+    }
+    let mut files = Vec::new();
+    let mut seen = BTreeSet::new();
+    fn walk(
+        base: &Path,
+        dir: &Path,
+        files: &mut Vec<File>,
+        seen: &mut BTreeSet<String>,
+    ) -> Result<(), String> {
+        for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            let relative = path
+                .strip_prefix(base)
+                .map_err(|e| e.to_string())?
+                .to_str()
+                .ok_or_else(|| format!("{}: non UTF-8 path", path.display()))?;
+            if ignored(relative) {
+                continue;
+            }
+            if !valid_path(relative) || relative.contains('\\') {
+                return Err(format!("{relative}: invalid path"));
+            }
+            if relative.split('/').any(secret) {
+                return Err(format!("{relative}: possible secret"));
+            }
+            let meta = fs::symlink_metadata(&path).map_err(|e| format!("{relative}: {e}"))?;
+            if meta.file_type().is_symlink() {
+                return Err(format!("{relative}: symbolic link"));
+            }
+            if meta.is_dir() {
+                walk(base, &path, files, seen)?;
+            } else if meta.is_file() {
+                if !seen.insert(relative.to_lowercase()) {
+                    return Err(format!("{relative}: duplicate path"));
+                }
+                if files.len() >= 50 {
+                    return Err(format!("{relative}: more than 50 files"));
+                }
+                let bytes = fs::read(&path).map_err(|e| format!("{relative}: {e}"))?;
+                let content =
+                    String::from_utf8(bytes).map_err(|_| format!("{relative}: not UTF-8 text"))?;
+                if content.contains('\0') {
+                    return Err(format!("{relative}: not UTF-8 text"));
+                }
+                if content.chars().count() > 100_000 {
+                    return Err(format!("{relative}: exceeds 100,000 characters"));
+                }
+                files.push(File {
+                    path: relative.to_string(),
+                    content,
+                });
+            } else {
+                return Err(format!("{relative}: unsupported file type"));
+            }
+        }
+        Ok(())
+    }
+    let meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if !meta.is_dir() || meta.file_type().is_symlink() {
+        return Err(format!("{}: not a regular directory", path.display()));
+    }
+    walk(path, path, &mut files, &mut seen)?;
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    let skill = files
+        .iter()
+        .find(|f| f.path == "SKILL.md")
+        .ok_or("SKILL.md missing")?;
+    Ok(Skill {
+        name: name.to_string(),
+        description: description(&skill.content),
+        files,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn discovers_and_validates_whole_skill() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("my-skill");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("SKILL.md"), "---\ndescription: hello\n---\nbody").unwrap();
+        fs::create_dir(dir.join("sub")).unwrap();
+        fs::write(dir.join("sub/file.txt"), "hi").unwrap();
+        fs::write(dir.join(".DS_Store"), [0]).unwrap();
+        assert_eq!(discover(&[tmp.path().into()]).len(), 1);
+        let s = inspect(&dir).unwrap();
+        assert_eq!(s.files.len(), 2);
+        assert_eq!(s.description.as_deref(), Some("hello"));
+        fs::write(dir.join("sub/.env.local"), "x").unwrap();
+        assert!(inspect(&dir).unwrap_err().contains(".env.local"));
+    }
+    #[test]
+    fn rejects_binary_and_invalid_names() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("good");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("SKILL.md"), [255]).unwrap();
+        assert!(inspect(&dir).unwrap_err().contains("UTF-8"));
+        let bad = tmp.path().join("Bad");
+        fs::create_dir(&bad).unwrap();
+        assert!(inspect(&bad).unwrap_err().contains("name"));
+    }
+}
