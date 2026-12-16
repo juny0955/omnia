@@ -6,6 +6,7 @@ package dev.junyoung.omnia.project.internal.persistence.jooq;
 
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Activity;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Document;
+import dev.junyoung.omnia.project.internal.persistence.jooq.tables.DocumentHistory;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Task;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.TaskNote;
@@ -26,6 +27,11 @@ public class Tables {
      * The table <code>project.document</code>.
      */
     public static final Document DOCUMENT = Document.DOCUMENT;
+
+    /**
+     * The table <code>project.document_history</code>.
+     */
+    public static final DocumentHistory DOCUMENT_HISTORY = DocumentHistory.DOCUMENT_HISTORY;
 
     /**
      * The table <code>project.project</code>.

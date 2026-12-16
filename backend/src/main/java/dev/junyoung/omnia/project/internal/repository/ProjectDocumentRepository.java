@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.project.internal.repository;
 
 import static dev.junyoung.omnia.project.internal.persistence.jooq.Tables.DOCUMENT;
+import static dev.junyoung.omnia.project.internal.persistence.jooq.Tables.DOCUMENT_HISTORY;
 import static dev.junyoung.omnia.project.internal.persistence.jooq.Tables.PROJECT_;
 
 import java.util.HashMap;
@@ -76,6 +77,16 @@ public class ProjectDocumentRepository {
 			.set(DOCUMENT.UPDATED_AT, DSL.currentOffsetDateTime())
 			.where(DOCUMENT.ID.eq(id).and(DOCUMENT.VERSION.eq(expectedVersion)))
 			.execute() == 1;
+	}
+
+	public void insertHistory(ProjectDocumentView document) {
+		dsl.insertInto(DOCUMENT_HISTORY)
+			.set(DOCUMENT_HISTORY.DOCUMENT_ID, document.id())
+			.set(DOCUMENT_HISTORY.VERSION, document.version())
+			.set(DOCUMENT_HISTORY.TITLE, document.title())
+			.set(DOCUMENT_HISTORY.BODY, document.body())
+			.set(DOCUMENT_HISTORY.TYPE, document.type().name())
+			.execute();
 	}
 
 	private static ProjectDocumentView toView(DocumentRecord r) {

@@ -6,6 +6,7 @@ package dev.junyoung.omnia.project.internal.persistence.jooq;
 
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Activity;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Document;
+import dev.junyoung.omnia.project.internal.persistence.jooq.tables.DocumentHistory;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.Task;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.TaskNote;
 
@@ -42,6 +43,11 @@ public class Project extends SchemaImpl {
     public final Document DOCUMENT = Document.DOCUMENT;
 
     /**
+     * The table <code>project.document_history</code>.
+     */
+    public final DocumentHistory DOCUMENT_HISTORY = DocumentHistory.DOCUMENT_HISTORY;
+
+    /**
      * The table <code>project.project</code>.
      */
     public final dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project PROJECT_ = dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project.PROJECT_;
@@ -74,6 +80,7 @@ public class Project extends SchemaImpl {
         return Arrays.asList(
             Activity.ACTIVITY,
             Document.DOCUMENT,
+            DocumentHistory.DOCUMENT_HISTORY,
             dev.junyoung.omnia.project.internal.persistence.jooq.tables.Project.PROJECT_,
             Task.TASK,
             TaskNote.TASK_NOTE
