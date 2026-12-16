@@ -13,12 +13,12 @@ export function ProjectOverview({ project, tasks, error }: Props) {
   ]
 
   return (
-    <>
+    <div className="project-overview">
       <dl className="stats stat-cards overview-stats">
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt>{stat.label}</dt>
-            <dd>{stat.value ?? '-'}</dd>
+            <dd className="summary-number">{stat.value ?? '-'}</dd>
           </div>
         ))}
       </dl>
@@ -40,6 +40,8 @@ export function ProjectOverview({ project, tasks, error }: Props) {
         </p>
       )}
 
+      <div className="content-with-aside project-overview-content">
+      <div className="project-overview-main">
       <section className="document-section">
         <h2>목표</h2>
         <p className={project.goal ? 'break' : 'note'}>{project.goal || '목표가 없습니다.'}</p>
@@ -48,7 +50,8 @@ export function ProjectOverview({ project, tasks, error }: Props) {
         <h2>설명</h2>
         <p className={project.description ? 'break' : 'note'}>{project.description || '설명이 없습니다.'}</p>
       </section>
-      <section className="document-section">
+      </div>
+      <section className="document-section project-info">
         <h2>정보</h2>
         <dl className="info-list">
           <dt>저장소</dt>
@@ -67,6 +70,7 @@ export function ProjectOverview({ project, tasks, error }: Props) {
           <dd>{formatDate(project.updatedAt)}</dd>
         </dl>
       </section>
-    </>
+      </div>
+    </div>
   )
 }
