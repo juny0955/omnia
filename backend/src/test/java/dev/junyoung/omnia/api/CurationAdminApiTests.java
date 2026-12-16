@@ -163,12 +163,18 @@ class CurationAdminApiTests {
 	}
 
 	@Test
-	@DisplayName("빈 본문은 400이고 아직 지원하지 않는 PROJECT 등 알 수 없는 도메인은 열지 않는다")
+	@DisplayName("PROJECT 지침을 조회하고 수정한 뒤 복원한다")
+	void projectInstructionLifecycle() throws Exception {
+		getJson(BASE + "/instructions/PROJECT").andExpect(status().isOk());
+		json(put(BASE + "/instructions/PROJECT"), "{\"body\":\"프로젝트 지침\"}")
+			.andExpect(status().isOk());
+		postEmpty(BASE + "/instructions/PROJECT/restore").andExpect(status().isOk());
+	}
+
+	@Test
+	@DisplayName("빈 본문과 알 수 없는 도메인은 거부한다")
 	void instructionErrors() throws Exception {
 		json(put(BASE + "/instructions/KNOWLEDGE"), "{\"body\":\" \"}").andExpect(status().isBadRequest());
-		json(put(BASE + "/instructions/PROJECT"), "{\"body\":\"지침\"}").andExpect(status().isBadRequest());
-		getJson(BASE + "/instructions/PROJECT").andExpect(status().isBadRequest());
-		postEmpty(BASE + "/instructions/PROJECT/restore").andExpect(status().isBadRequest());
 		getJson(BASE + "/instructions/unknown").andExpect(status().isBadRequest());
 	}
 
