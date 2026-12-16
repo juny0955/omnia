@@ -33,10 +33,13 @@ class DecisionPropertiesTests {
 	@DisplayName("application 설정으로 끄거나 임계값을 바꿀 수 있다")
 	void bindsConfiguredValues() {
 		runner.withPropertyValues("omnia.curation.decision.enabled=false",
-			"omnia.curation.decision.reject-below=0.15").run(context -> {
+			"omnia.curation.decision.reject-below=0.15", "omnia.curation.decision.domain-threshold=0.4",
+			"omnia.curation.decision.project-threshold=0.8").run(context -> {
 				DecisionProperties properties = context.getBean(DecisionProperties.class);
 				assertThat(properties.enabled()).isFalse();
 				assertThat(properties.rejectBelow()).isEqualTo(0.15);
+				assertThat(properties.domainThreshold()).isEqualTo(0.4);
+				assertThat(properties.projectThreshold()).isEqualTo(0.8);
 			});
 	}
 

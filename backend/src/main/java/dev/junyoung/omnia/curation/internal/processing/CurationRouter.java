@@ -79,7 +79,8 @@ public class CurationRouter {
 		if (hint instanceof String value) {
 			try {
 				UUID id = UUID.fromString(value);
-				if (projects.get(id).filter(p -> p.status() == ProjectStatus.ACTIVE).isPresent()) {
+				if (id.toString().equalsIgnoreCase(value)
+					&& projects.get(id).filter(p -> p.status() == ProjectStatus.ACTIVE).isPresent()) {
 					return id;
 				}
 			} catch (IllegalArgumentException ignored) {

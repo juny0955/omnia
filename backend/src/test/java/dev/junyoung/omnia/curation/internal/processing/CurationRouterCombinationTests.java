@@ -61,11 +61,21 @@ class CurationRouterCombinationTests {
 		when(projects.list(ProjectStatus.ACTIVE)).thenReturn(List.of(project));
 		when(projects.get(id)).thenReturn(Optional.empty());
 		when(projects.get(other)).thenReturn(Optional.of(new ProjectView(other, "이름", null, null, null, ProjectStatus.ARCHIVED, null, null)));
-		for (Map<String, Object> metadata : List.<Map<String, Object>>of(Map.of(), Map.of("projectId", "invalid"),
+		for (Map<String, Object> metadata : List.<Map<String, Object>>of(Map.of(), Map.of("projectId", "invalid"), Map.of("projectId", "1-1-1-1-1"),
 			Map.of("projectId", id.toString()), Map.of("projectId", other.toString()))) {
 			assertThat(router.route(item(metadata), null).targets()).containsExactly(CurationRouter.Target.project(id));
 		}
 		assertThat(router.route(item(null), null).targets()).containsExactly(CurationRouter.Target.project(id));
+	}
+
+	@Test
+	@DisplayName("Knowledge만 선택하거나 프로젝트가 빠져도 Knowledge를 남긴다")
+	void knowledgeOnly() {
+		answers(0.9, 0.1, "해당 없음", 1);
+		assertThat(router.route(item(null), null).targets()).containsExactly(CurationRouter.Target.knowledge());
+		answers(0.9, 0.9, "해당 없음", 1);
+		when(projects.list(ProjectStatus.ACTIVE)).thenReturn(List.of(project));
+		assertThat(router.route(item(null), null).targets()).containsExactly(CurationRouter.Target.knowledge());
 	}
 
 	@Test
