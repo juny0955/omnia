@@ -529,9 +529,10 @@ mod tests {
             version: 1,
             files: vec![],
         };
+        let tmp = tempfile::tempdir().unwrap();
         let tools = vec![Tool {
             target: "CODEX",
-            root: "/tmp/skills".into(),
+            root: tmp.path().join("skills"),
         }];
         let plan = plan(&[asset("COMMON"), asset("CODEX")], &tools).unwrap();
         assert_eq!(plan[0].asset.target, "CODEX");
