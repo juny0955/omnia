@@ -31,7 +31,7 @@ pub struct AssetFile {
     pub path: String,
     pub content: String,
 }
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct State {
     pub installs: BTreeMap<String, BTreeMap<String, String>>,
 }
@@ -119,17 +119,20 @@ pub fn validate(asset: &Asset) -> Result<()> {
     Ok(())
 }
 pub fn plan(assets: &[Asset], tools: &[Tool]) -> Result<Vec<Planned>> {
-    let mut selected: BTreeMap<String, (bool, Planned)> = BTreeMap::new();
-    for asset in assets {
+    let mut selected: BTreeMap<String, (bool, usize, Planned)> = BTreeMap::new();
+    for (index, asset) in assets.iter().enumerate() {
         validate(asset)?;
         for tool in tools {
             if asset.target != "COMMON" && asset.target != tool.target {
                 continue;
             }
-            let dir = tool.root.join(&asset.name);
+            let dir = resolve_root(&tool.root)?.join(&asset.name);
             let key = dir.to_string_lossy().to_lowercase();
             let specific = asset.target != "COMMON";
-            if let Some((old_specific, old)) = selected.get(&key) {
+            if let Some((old_specific, old_index, old)) = selected.get(&key) {
+                if *old_index == index {
+                    continue;
+                }
                 if old.dir != dir {
                     return Err("case-insensitive installation path collision".into());
                 }
@@ -144,6 +147,7 @@ pub fn plan(assets: &[Asset], tools: &[Tool]) -> Result<Vec<Planned>> {
                 key,
                 (
                     specific,
+                    index,
                     Planned {
                         dir,
                         asset: asset.clone(),
@@ -152,7 +156,7 @@ pub fn plan(assets: &[Asset], tools: &[Tool]) -> Result<Vec<Planned>> {
             );
         }
     }
-    Ok(selected.into_values().map(|(_, p)| p).collect())
+    Ok(selected.into_values().map(|(_, _, p)| p).collect())
 }
 pub fn load_state(path: &Path) -> Result<State> {
     match fs::read(path) {
@@ -174,22 +178,53 @@ pub trait Reporter {
     fn message(&mut self, message: &str);
     fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool;
 }
-fn safe_existing(path: &Path) -> Result<()> {
-    let mut cur = PathBuf::new();
-    for part in path.components() {
-        cur.push(part);
-        match fs::symlink_metadata(&cur) {
-            Ok(meta) if meta.file_type().is_symlink() => {
-                return Err("symbolic link in installation path".into());
+fn resolve_root(path: &Path) -> Result<PathBuf> {
+    let mut ancestor = path;
+    let mut suffix = Vec::new();
+    loop {
+        match fs::canonicalize(ancestor) {
+            Ok(mut resolved) => {
+                for name in suffix.iter().rev() {
+                    resolved.push(name);
+                }
+                return Ok(resolved);
             }
-            Ok(_) => (),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                if fs::symlink_metadata(ancestor).is_ok() {
+                    return Err(e.into());
+                }
+                suffix.push(
+                    ancestor
+                        .file_name()
+                        .ok_or("invalid skills root")?
+                        .to_os_string(),
+                );
+                ancestor = ancestor.parent().ok_or("invalid skills root")?;
+            }
             Err(e) => return Err(e.into()),
         }
     }
-    Ok(())
 }
-fn scan(dir: &Path) -> Result<BTreeMap<String, String>> {
+fn safe_existing(path: &Path) -> Result<()> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.file_type().is_symlink() => Err("symbolic link in skill folder".into()),
+        Ok(_) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
+fn ignored(path: &str) -> bool {
+    path.split('/').any(|part| {
+        part.eq_ignore_ascii_case(".DS_Store")
+            || part.eq_ignore_ascii_case("Thumbs.db")
+            || part.eq_ignore_ascii_case("desktop.ini")
+            || part == "__pycache__"
+    })
+}
+fn scan(
+    dir: &Path,
+    tracked: Option<&BTreeMap<String, String>>,
+) -> Result<BTreeMap<String, String>> {
     fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<()> {
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
@@ -219,7 +254,50 @@ fn scan(dir: &Path) -> Result<BTreeMap<String, String>> {
     if dir.exists() {
         walk(dir, dir, &mut out)?;
     }
+    out.retain(|path, _| !ignored(path) || tracked.is_some_and(|m| m.contains_key(path)));
     Ok(out)
+}
+fn preserve_ignored(
+    source: &Path,
+    stage: &Path,
+    tracked: Option<&BTreeMap<String, String>>,
+) -> Result<()> {
+    fn visit(
+        base: &Path,
+        dir: &Path,
+        stage: &Path,
+        tracked: Option<&BTreeMap<String, String>>,
+    ) -> Result<()> {
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            let meta = fs::symlink_metadata(&path)?;
+            if meta.file_type().is_symlink() {
+                return Err("symbolic link inside installation".into());
+            }
+            if meta.is_dir() {
+                visit(base, &path, stage, tracked)?;
+            } else if meta.is_file() {
+                let relative = path.strip_prefix(base)?;
+                let rel = relative
+                    .to_str()
+                    .ok_or("non UTF-8 path")?
+                    .replace('\\', "/");
+                if ignored(&rel) && !tracked.is_some_and(|m| m.contains_key(&rel)) {
+                    let destination = stage.join(relative);
+                    if !destination.exists() {
+                        fs::create_dir_all(destination.parent().ok_or("invalid path")?)?;
+                        fs::copy(&path, destination)?;
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    if source.exists() {
+        visit(source, source, stage, tracked)?;
+    }
+    Ok(())
 }
 fn risky(file: &AssetFile) -> bool {
     let lower = file.path.to_lowercase();
@@ -253,15 +331,24 @@ pub fn apply(
             reporter.message(&format!("Conflict: {key} is not managed"));
             continue;
         }
-        let actual = match scan(&item.dir) {
+        let actual = match scan(&item.dir, old.as_ref()) {
             Ok(v) => v,
             Err(e) => {
                 reporter.message(&format!("Conflict: {key}: {e}"));
                 continue;
             }
         };
-        if !force && old.as_ref().is_some_and(|o| *o != actual) {
+        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
             reporter.message(&format!("Conflict: local changes in {key}"));
+            continue;
+        }
+        let installed: BTreeMap<String, String> = item
+            .asset
+            .files
+            .iter()
+            .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
+            .collect();
+        if item.dir.exists() && old.as_ref() == Some(&installed) && actual == installed {
             continue;
         }
         let mut changes = Vec::new();
@@ -310,21 +397,59 @@ pub fn apply(
             reporter.message(&format!("Pending approval: {key}"));
             continue;
         }
-        if item.dir.exists() {
-            fs::remove_dir_all(&item.dir)?;
-        }
-        fs::create_dir_all(&item.dir)?;
-        let mut installed = BTreeMap::new();
+        let parent = item.dir.parent().ok_or("invalid installation directory")?;
+        fs::create_dir_all(parent)?;
+        let stage = tempfile::Builder::new()
+            .prefix(".omnia-stage-")
+            .tempdir_in(parent)?;
         for file in &item.asset.files {
-            let path = item.dir.join(&file.path);
+            let path = stage.path().join(&file.path);
             if let Some(parent) = path.parent() {
                 fs::create_dir_all(parent)?;
             }
             fs::write(path, file.content.as_bytes())?;
-            installed.insert(file.path.clone(), hash(file.content.as_bytes()));
         }
-        state.installs.insert(key.clone(), installed);
-        save_state(state_path, state)?;
+        preserve_ignored(&item.dir, stage.path(), old.as_ref())?;
+        let backup = tempfile::Builder::new()
+            .prefix(".omnia-backup-")
+            .tempdir_in(parent)?;
+        let backup_path = backup.path().join("previous");
+        let had_existing = item.dir.exists();
+        if had_existing {
+            fs::rename(&item.dir, &backup_path)?;
+        }
+        if let Err(error) = fs::rename(stage.path(), &item.dir) {
+            if had_existing && let Err(restore_error) = fs::rename(&backup_path, &item.dir) {
+                let saved = backup.keep();
+                return Err(format!(
+                    "{error}; restore failed: {restore_error}; backup: {}",
+                    saved.display()
+                )
+                .into());
+            }
+            return Err(error.into());
+        }
+        let mut next_state = state.clone();
+        next_state.installs.insert(key.clone(), installed);
+        if let Err(error) = save_state(state_path, &next_state) {
+            let restore = fs::remove_dir_all(&item.dir).and_then(|()| {
+                if had_existing {
+                    fs::rename(&backup_path, &item.dir)
+                } else {
+                    Ok(())
+                }
+            });
+            if let Err(restore_error) = restore {
+                let saved = backup.keep();
+                return Err(format!(
+                    "{error}; restore failed: {restore_error}; backup: {}",
+                    saved.display()
+                )
+                .into());
+            }
+            return Err(error);
+        }
+        *state = next_state;
         reporter.message(&format!("Installed: {key}"));
     }
     let previous: Vec<_> = state.installs.keys().cloned().collect();
@@ -334,7 +459,7 @@ pub fn apply(
         }
         let dir = PathBuf::from(&key);
         if !roots.iter().any(|tool| {
-            dir.parent() == Some(tool.root.as_path())
+            resolve_root(&tool.root).is_ok_and(|root| dir.parent() == Some(root.as_path()))
                 && dir
                     .file_name()
                     .and_then(|n| n.to_str())
@@ -347,7 +472,7 @@ pub fn apply(
             continue;
         }
         let old = state.installs.get(&key).cloned().unwrap_or_default();
-        let actual = match scan(&dir) {
+        let actual = match scan(&dir, Some(&old)) {
             Ok(v) => v,
             Err(_) => {
                 reporter.message(&format!("Conflict: {key}"));
@@ -507,7 +632,7 @@ mod tests {
     }
     #[cfg(unix)]
     #[test]
-    fn refuses_symlinked_install_root() {
+    fn accepts_symlinked_install_root() {
         use std::os::unix::fs::symlink;
         let tmp = tempfile::tempdir().unwrap();
         let outside = tmp.path().join("outside");
@@ -527,6 +652,227 @@ mod tests {
             &mut Deny,
         )
         .unwrap();
-        assert!(!outside.join("skill").exists());
+        assert!(outside.join("skill/SKILL.md").exists());
+    }
+    #[derive(Default)]
+    struct Messages(Vec<String>);
+    impl Reporter for Messages {
+        fn message(&mut self, text: &str) {
+            self.0.push(text.into());
+        }
+        fn approve(&mut self, _: &str, _: &[(String, String)]) -> bool {
+            true
+        }
+    }
+    #[test]
+    fn unchanged_is_not_rewritten_and_deleted_skill_is_restored() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: root.join("skills"),
+        }];
+        let state_path = root.join("state.json");
+        let mut state = State::default();
+        let skill = asset("same", "SKILL.md");
+        let mut report = Messages::default();
+        let run = |state: &mut State, report: &mut Messages| {
+            apply(
+                plan(std::slice::from_ref(&skill), &tools).unwrap(),
+                &tools,
+                &state_path,
+                state,
+                false,
+                report,
+            )
+            .unwrap()
+        };
+        run(&mut state, &mut report);
+        let file = tools[0].root.join("skill/SKILL.md");
+        let metadata = fs::metadata(&file).unwrap();
+        let timestamp = metadata.modified().unwrap();
+        #[cfg(unix)]
+        let inode = {
+            use std::os::unix::fs::MetadataExt;
+            metadata.ino()
+        };
+        report.0.clear();
+        run(&mut state, &mut report);
+        assert!(report.0.is_empty());
+        assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), timestamp);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            assert_eq!(fs::metadata(&file).unwrap().ino(), inode);
+        }
+        fs::remove_dir_all(tools[0].root.join("skill")).unwrap();
+        run(&mut state, &mut report);
+        assert_eq!(fs::read_to_string(file).unwrap(), "same");
+    }
+    #[test]
+    fn staging_and_state_failure_restore_previous_installation() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: root.join("skills"),
+        }];
+        let state_path = root.join("state.json");
+        let mut state = State::default();
+        let mut report = Messages::default();
+        apply(
+            plan(&[asset("old", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        let before = fs::read(&state_path).unwrap();
+        let file = tools[0].root.join("skill/SKILL.md");
+        let mut invalid = asset("new", "dir");
+        invalid.files.push(AssetFile {
+            path: "dir/file".into(),
+            content: "x".into(),
+        });
+        let staged = Planned {
+            dir: tools[0].root.join("skill"),
+            asset: invalid,
+        };
+        assert!(
+            apply(
+                vec![staged],
+                &tools,
+                &state_path,
+                &mut state,
+                false,
+                &mut report
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert_eq!(fs::read(&state_path).unwrap(), before);
+        let bad_state = root.join("state-is-directory");
+        fs::create_dir(&bad_state).unwrap();
+        assert!(
+            apply(
+                plan(&[asset("new", "SKILL.md")], &tools).unwrap(),
+                &tools,
+                &bad_state,
+                &mut state,
+                false,
+                &mut report
+            )
+            .is_err()
+        );
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert_eq!(fs::read(&state_path).unwrap(), before);
+        assert_eq!(serde_json::to_vec(&state).unwrap(), before);
+    }
+    #[test]
+    fn ignores_and_preserves_local_system_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let tools = vec![Tool {
+            target: "CODEX",
+            root: root.join("skills"),
+        }];
+        let state_path = root.join("state.json");
+        let mut state = State::default();
+        let mut report = Messages::default();
+        apply(
+            plan(&[asset("old", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        let dir = tools[0].root.join("skill");
+        for p in [
+            ".DS_Store",
+            "Thumbs.db",
+            "desktop.ini",
+            "nested/__pycache__/a.pyc",
+        ] {
+            let path = dir.join(p);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "local").unwrap();
+        }
+        apply(
+            plan(&[asset("new", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(dir.join("SKILL.md")).unwrap(), "new");
+        for p in [
+            ".DS_Store",
+            "Thumbs.db",
+            "desktop.ini",
+            "nested/__pycache__/a.pyc",
+        ] {
+            assert_eq!(fs::read_to_string(dir.join(p)).unwrap(), "local");
+        }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn aliases_are_deduplicated_and_skill_symlinks_rejected() {
+        use std::os::unix::fs::symlink;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = fs::canonicalize(tmp.path()).unwrap();
+        let real = root.join("actual");
+        fs::create_dir(&real).unwrap();
+        symlink(&real, root.join("alias")).unwrap();
+        let tools = vec![
+            Tool {
+                target: "CODEX",
+                root: real.clone(),
+            },
+            Tool {
+                target: "HERMES",
+                root: root.join("alias"),
+            },
+        ];
+        let plans = plan(&[asset("ok", "SKILL.md")], &tools).unwrap();
+        assert_eq!(plans.len(), 1);
+        let mut state = State::default();
+        let mut reporter = Messages::default();
+        let target = root.join("target");
+        fs::create_dir(&target).unwrap();
+        symlink(&target, real.join("skill")).unwrap();
+        apply(
+            plans,
+            &tools,
+            &root.join("state.json"),
+            &mut state,
+            false,
+            &mut reporter,
+        )
+        .unwrap();
+        assert!(!target.join("SKILL.md").exists());
+        assert!(reporter.0.iter().any(|m| m.contains("Conflict")));
+        fs::remove_file(real.join("skill")).unwrap();
+        fs::create_dir(real.join("skill")).unwrap();
+        symlink(&target, real.join("skill/link")).unwrap();
+        state.installs.insert(
+            real.join("skill").to_string_lossy().into_owned(),
+            BTreeMap::new(),
+        );
+        apply(
+            plan(&[asset("ok", "SKILL.md")], &tools).unwrap(),
+            &tools,
+            &root.join("state.json"),
+            &mut state,
+            true,
+            &mut reporter,
+        )
+        .unwrap();
+        assert!(!target.join("SKILL.md").exists());
     }
 }
