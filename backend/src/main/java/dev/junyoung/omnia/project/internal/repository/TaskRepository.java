@@ -27,6 +27,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TaskRepository {
 
+	static final Field<Integer> PRIORITY_RANK = DSL.case_(TASK.PRIORITY)
+		.when("URGENT", 0).when("HIGH", 1).when("MEDIUM", 2).else_(3);
+
 	private final DSLContext dsl;
 
 	public boolean projectExists(UUID projectId) {
@@ -91,11 +94,9 @@ public class TaskRepository {
 		if (query.parentId() != null) {
 			where = where.and(TASK.PARENT_ID.eq(query.parentId()));
 		}
-		Field<Integer> rank = DSL.case_(TASK.PRIORITY)
-			.when("URGENT", 0).when("HIGH", 1).when("MEDIUM", 2).else_(3);
 		return dsl.selectFrom(TASK)
 			.where(where)
-			.orderBy(rank, TASK.CREATED_AT, TASK.ID)
+			.orderBy(PRIORITY_RANK, TASK.CREATED_AT, TASK.ID)
 			.fetch(TaskRepository::toView);
 	}
 
