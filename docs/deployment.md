@@ -22,6 +22,8 @@ VPS에는 Docker, Tailscale, PostgreSQL 18, `deploy` 계정, `/opt/omnia/.env`�
 
 대시보드는 같은 앱에서 `http://<SERVER_ADDRESS>:8080/`으로 열립니다. 로컬에서 jar에 담으려면 `frontend/`에서 `npm ci && npm run build`를 먼저 실행합니다.
 
+대시보드 Settings에서 Jev API 키와 판단 도구 호출 한도, LLM 호출 설정을 관리하고 Curation에서 판단 사용 여부와 임계값·한도를 관리합니다. 환경 변수나 설정 파일로도 값을 지정할 수 있으며 대시보드 설정이 우선합니다. Jev 키를 대시보드에 저장하려면 `OMNIA_LLM_MASTER_KEY`가 필요하며 `OMNIA_JEV_API_KEY` 환경 변수로도 키를 지정할 수 있습니다.
+
 ## DB 백업
 
 `deploy/backup.sh`가 `pg_dump` 결과를 rclone `crypt`로 암호화해 구글 드라이브에 올리고, 30일이 지난 백업은 지웁니다.
@@ -48,7 +50,7 @@ sudo systemctl enable --now omnia-backup.timer
 
 스크립트는 `/opt/omnia/.env`의 `DB_URL`, `DB_USER`, `DB_PASSWORD`를 직접 읽습니다. 줄 끝에 공백이 있으면 인증에 실패합니다.
 
-crypt 비밀번호와 salt, `OMNIA_LLM_MASTER_KEY`는 서버 밖에도 보관해야 합니다. 없으면 백업을 열거나 LLM API 키를 복호화할 수 없습니다.
+crypt 비밀번호와 salt, `OMNIA_LLM_MASTER_KEY`는 서버 밖에도 보관해야 합니다. 없으면 백업을 열거나 저장한 LLM·Jev API 키를 복호화할 수 없습니다.
 
 ### 복원
 

@@ -73,7 +73,7 @@ cd backend
 ./gradlew bootRun
 ```
 
-`http://localhost:8080`에서 대시보드를 엽니다. `OMNIA_LLM_MASTER_KEY`는 저장한 LLM API 키를 복호화하는 데 필요하니 같은 값을 계속 사용하세요.
+`http://localhost:8080`에서 대시보드를 엽니다. `OMNIA_LLM_MASTER_KEY`는 대시보드에 LLM 또는 Jev API 키를 저장하고 복호화하는 데 필요하니 같은 값을 계속 사용하세요. Settings에서 판단 모델과 LLM 호출 설정을, Curation에서 큐레이션 판단 사용 여부와 임계값·한도를 바꿀 수 있습니다. 환경 변수나 설정 파일로도 값을 지정할 수 있으며 대시보드 설정이 우선합니다.
 
 환경 변수와 테스트는 [개발 문서](docs/development.md), 서버 배포와 DB 백업은 [배포 문서](docs/deployment.md)를 참고하세요.
 
@@ -114,7 +114,7 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 | `project_task_list`, `project_task_get` | 작업 목록과 상세, 하위 작업, 기록 조회 | `project:read` |
 | `project_task_create`, `project_task_update`, `project_task_note_add` | 작업 생성·수정 및 기록 추가 | `project:task:write` |
 
-판단 도구는 입력을 외부 서비스(TypeSafe Jev)로 전송하며, `OMNIA_JEV_API_KEY`를 설정해야 동작합니다. 호출량은 에이전트당 분당 30회로 제한되고 입력 길이에도 상한이 있습니다. 결과는 확률이나 점수일 뿐이므로 임계값과 후속 행동은 호출하는 쪽이 정합니다.
+판단 도구는 입력을 외부 서비스(TypeSafe Jev)로 전송하며, Settings에서 Jev API 키를 저장하거나 `OMNIA_JEV_API_KEY` 환경 변수로 지정해야 동작합니다. 호출량은 에이전트당 기본 분당 30회로 제한되며 Settings에서 변경할 수 있고 입력 길이에도 상한이 있습니다. 결과는 확률이나 점수일 뿐이므로 임계값과 후속 행동은 호출하는 쪽이 정합니다.
 
 ## 로드맵
 
