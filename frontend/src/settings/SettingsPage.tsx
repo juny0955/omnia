@@ -39,20 +39,25 @@ function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onS
   const [key, setKey] = useState('')
   const [clear, setClear] = useState<string[]>([])
   const [error, setError] = useState('')
+  const [invalidFields, setInvalidFields] = useState<string[]>([])
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState(false)
   const toggleClear = (name: string, enabled: boolean) => {
     setClear((previous) => enabled ? [...previous.filter((item) => item !== name), name] : previous.filter((item) => item !== name))
+    setInvalidFields((previous) => previous.filter((item) => item !== name))
     setSaved(false)
   }
   const changed = fields.some(({ name }) => !clear.includes(name) && values[name] !== String(settings[name].value)) || !!key || clear.length > 0
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const invalid = fields.filter((field) => field.type === 'number' && !clear.includes(field.name) && (!values[field.name].trim() || !Number.isFinite(Number(values[field.name])))).map((field) => field.name)
+    setInvalidFields(invalid)
+    if (invalid.length) return
     const body: Record<string, unknown> = {}
     for (const field of fields) {
       if (!clear.includes(field.name) && values[field.name] !== String(settings[field.name].value)) {
-        body[field.name] = field.type === 'number' ? (values[field.name].trim() ? Number(values[field.name]) : null) : values[field.name]
+        body[field.name] = field.type === 'number' ? Number(values[field.name]) : values[field.name]
       }
     }
     if (key && !clear.includes('jevApiKey')) body.jevApiKey = key
@@ -77,7 +82,7 @@ function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onS
   return (
     <form className="settings-form" onSubmit={submit} noValidate>
       {secret && <SecretOverrideField label="Jev API 키" name="jevApiKey" setting={secret} value={key} onChange={(value) => { setKey(value); setSaved(false) }} clear={clear.includes('jevApiKey')} onClearChange={(value) => { toggleClear('jevApiKey', value); if (value) setKey('') }} disabled={pending} hint={masterKeyConfigured === false ? '마스터 키가 없어 Jev 키를 저장할 수 없습니다.' : undefined} />}
-      {fields.map((field) => <OverrideField key={field.name} {...field} setting={settings[field.name]} value={values[field.name]} onChange={(value) => { setValues((previous) => ({ ...previous, [field.name]: String(value) })); setSaved(false) }} clear={clear.includes(field.name)} onClearChange={(value) => toggleClear(field.name, value)} disabled={pending} />)}
+      {fields.map((field) => <div key={field.name}><OverrideField {...field} setting={settings[field.name]} value={values[field.name]} onChange={(value) => { setValues((previous) => ({ ...previous, [field.name]: String(value) })); setInvalidFields((previous) => previous.filter((item) => item !== field.name)); setSaved(false) }} clear={clear.includes(field.name)} onClearChange={(value) => toggleClear(field.name, value)} disabled={pending} />{invalidFields.includes(field.name) && <p className="error" role="alert">값을 입력하거나 설정 재정의 해제를 사용하세요.</p>}</div>)}
       {error && <p className="error" role="alert">{error}</p>}
       {saved && <p className="note" role="status">저장했습니다.</p>}
       <div className="actions"><button className="button button-primary" disabled={pending || !changed}>저장</button></div>
