@@ -87,13 +87,13 @@ class CurationAdminApiTests {
 		mvc.perform(get(BASE + "/tuning")).andExpect(status().isUnauthorized());
 		mvc.perform(patch(BASE + "/tuning").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isUnauthorized());
-		assertTuningError("{\"rejectBelow\":1}", "rejectBelow는 0 이상 1 미만이어야 합니다");
-		assertTuningError("{\"maxChanges\":0}", "maxChanges는 1~100 사이의 정수여야 합니다");
+		assertTuningError("{\"rejectBelow\":1}", "반려 기준은 0 이상 1 미만이어야 합니다");
+		assertTuningError("{\"maxChanges\":0}", "항목당 변경 한도는 1~100회여야 합니다");
 		assertTuningError("{\"clear\":[1]}", "clear는 문자열 배열이어야 합니다");
-		assertTuningError("{\"unknown\":1}", "알 수 없는 설정: unknown");
-		assertTuningError("{\"clear\":[\"unknown\"]}", "알 수 없는 설정: unknown");
+		assertTuningError("{\"unknown\":1}", "알 수 없는 설정 이름입니다: unknown");
+		assertTuningError("{\"clear\":[\"unknown\"]}", "알 수 없는 재정의 해제 항목입니다: unknown");
 		assertTuningError("{\"maxChanges\":1,\"clear\":[\"maxChanges\"]}",
-			"같은 설정을 값과 clear에 함께 지정할 수 없습니다: maxChanges");
+			"항목당 변경 한도의 값 변경과 재정의 해제를 동시에 지정할 수 없습니다");
 		json(patch(BASE + "/tuning"), "{\"maxChanges\":5}").andExpect(status().isNoContent());
 		String body = getJson(BASE + "/tuning").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		assertThat(JsonPath.<Integer>read(body, "$.maxChanges.value")).isEqualTo(5);

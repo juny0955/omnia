@@ -5,6 +5,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import dev.junyoung.omnia.curation.administration.CurationTuning;
+import dev.junyoung.omnia.curation.administration.CurationTuningLabels;
 import dev.junyoung.omnia.curation.administration.CurationTuning.SettingValue;
 import dev.junyoung.omnia.curation.administration.UpdateTuningCommand;
 import dev.junyoung.omnia.curation.internal.CurationProperties;
@@ -41,25 +42,25 @@ public class CurationTuningService {
 		Map<String, Object> values = command.values();
 		Set<String> clear = command.clear();
 		for (String name : values.keySet()) {
-			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 설정: " + name);
+			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 설정 이름입니다: " + name);
 		}
 		for (String name : clear) {
-			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 설정: " + name);
+			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 재정의 해제 항목입니다: " + name);
 			if (values.containsKey(name))
-				throw new IllegalArgumentException("같은 설정을 값과 clear에 함께 지정할 수 없습니다: " + name);
+				throw new IllegalArgumentException(CurationTuningLabels.label(name) + "의 값 변경과 재정의 해제를 동시에 지정할 수 없습니다");
 		}
 		values.forEach((name, v) -> {
 			switch (name) {
-				case "decisionEnabled" -> { if (!(v instanceof Boolean)) throw new IllegalArgumentException(name + "는 참 또는 거짓이어야 합니다"); }
+				case "decisionEnabled" -> { if (!(v instanceof Boolean)) throw new IllegalArgumentException(CurationTuningLabels.subject(name) + " 참 또는 거짓이어야 합니다"); }
 				case "rejectBelow", "domainThreshold", "projectThreshold" -> {
 					if (!(v instanceof Double d) || !Double.isFinite(d) || d < 0 || d > 1 || (name.equals("rejectBelow") && d == 1))
-						throw new IllegalArgumentException(name + (name.equals("rejectBelow")
-							? "는 0 이상 1 미만이어야 합니다" : "는 0 이상 1 이하여야 합니다"));
+						throw new IllegalArgumentException(CurationTuningLabels.subject(name) + (name.equals("rejectBelow")
+							? " 0 이상 1 미만이어야 합니다" : " 0 이상 1 이하여야 합니다"));
 				}
 				case "maxConsecutiveFailures", "maxChanges" -> {
-					if (!(v instanceof Integer n) || n < 1 || n > 100) throw new IllegalArgumentException(name + "는 1~100 사이의 정수여야 합니다");
+					if (!(v instanceof Integer n) || n < 1 || n > 100) throw new IllegalArgumentException(CurationTuningLabels.subject(name) + " 1~100회여야 합니다");
 				}
-				default -> throw new IllegalArgumentException("알 수 없는 설정: " + name);
+				default -> throw new IllegalArgumentException("알 수 없는 설정 이름입니다: " + name);
 			}
 		});
 		settings.updateTuning(values, clear);
