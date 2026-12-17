@@ -13,7 +13,7 @@ import dev.junyoung.omnia.agent.administration.InternalAgentTokenException;
 import dev.junyoung.omnia.curation.history.CurationRunNotFoundException;
 import dev.junyoung.omnia.ingestion.processing.InboxNotFoundException;
 import dev.junyoung.omnia.knowledge.DocumentNotFoundException;
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+import dev.junyoung.omnia.crypto.MasterKeyNotConfiguredException;
 import dev.junyoung.omnia.llm.administration.exception.DuplicateModelException;
 import dev.junyoung.omnia.llm.administration.exception.DuplicateProviderException;
 import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;

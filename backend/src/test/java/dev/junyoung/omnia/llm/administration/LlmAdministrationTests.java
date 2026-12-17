@@ -28,7 +28,7 @@ import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException
 import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
 import dev.junyoung.omnia.llm.administration.summary.ProviderSummary;
 
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @Transactional
 @DisplayName("LLM provider·모델 관리")

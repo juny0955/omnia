@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.llm.internal.crypto;
+package dev.junyoung.omnia.crypto;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -13,7 +13,6 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
 
 /**
  * AES-256-GCM으로 비밀 값을 암호화한다. 저장 형식은 IV(12바이트) + 암호문 + 태그이고,
@@ -33,6 +32,10 @@ public class SecretCipher {
 	// 키가 없어도 기동은 되고, 암복호화 시점에 거부한다.
 	public SecretCipher(@Value("${omnia.llm.master-key:}") String masterKey) {
 		this.key = masterKey == null || masterKey.isBlank() ? null : parse(masterKey.trim());
+	}
+
+	public boolean isConfigured() {
+		return key != null;
 	}
 
 	public byte[] encrypt(String plaintext, UUID ownerId) {

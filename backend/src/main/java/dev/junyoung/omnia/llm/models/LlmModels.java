@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import org.springframework.ai.chat.client.ChatClient;
 
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+import dev.junyoung.omnia.crypto.MasterKeyNotConfiguredException;
 import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
 
 public interface LlmModels {

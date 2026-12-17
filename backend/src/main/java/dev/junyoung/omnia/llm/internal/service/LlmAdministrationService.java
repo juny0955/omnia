@@ -7,7 +7,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+import dev.junyoung.omnia.crypto.MasterKeyNotConfiguredException;
 import dev.junyoung.omnia.llm.administration.LlmAdministration;
 import dev.junyoung.omnia.llm.administration.command.RegisterModelCommand;
 import dev.junyoung.omnia.llm.administration.command.RegisterProviderCommand;
@@ -21,8 +21,8 @@ import dev.junyoung.omnia.llm.administration.exception.ProviderNotFoundException
 import dev.junyoung.omnia.llm.administration.summary.ModelSummary;
 import dev.junyoung.omnia.llm.administration.summary.ProviderSummary;
 import dev.junyoung.omnia.llm.internal.cache.ModelClientCache;
-import dev.junyoung.omnia.llm.internal.crypto.SecretCipher;
-import dev.junyoung.omnia.llm.internal.crypto.SecretDecryptionException;
+import dev.junyoung.omnia.crypto.SecretCipher;
+import dev.junyoung.omnia.crypto.SecretDecryptionException;
 import dev.junyoung.omnia.llm.internal.repository.ModelRepository;
 import dev.junyoung.omnia.llm.internal.repository.ProviderRepository.ProviderRow;
 import dev.junyoung.omnia.llm.internal.repository.ProviderRepository;

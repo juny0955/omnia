@@ -31,7 +31,7 @@ import dev.junyoung.omnia.llm.administration.command.UpdateProviderCommand;
 import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
 
 // 캐시 무효화는 커밋 뒤에 일어나므로 트랜잭션 없이 실행하고 만든 행은 직접 지운다.
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @DisplayName("LLM 모델 ChatClient 조회와 캐시")
 class LlmModelsTests {
