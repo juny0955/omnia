@@ -124,7 +124,31 @@ fn run() -> Result<(), Box<dyn Error>> {
                 &paths,
                 target,
                 io::stdin().is_terminal() && io::stdout().is_terminal(),
-                || rpassword::prompt_password("Admin password: "),
+                || {
+                    if io::stdin().is_terminal() {
+                        #[cfg(unix)]
+                        {
+                            use std::os::fd::AsRawFd;
+                            if unsafe { libc::tcflush(io::stdin().as_raw_fd(), libc::TCIFLUSH) }
+                                == -1
+                            {
+                                return Err(io::Error::last_os_error());
+                            }
+                        }
+                        #[cfg(windows)]
+                        {
+                            use windows_sys::Win32::System::Console::{
+                                FlushConsoleInputBuffer, GetStdHandle, STD_INPUT_HANDLE,
+                            };
+                            if unsafe { FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE)) }
+                                == 0
+                            {
+                                return Err(io::Error::last_os_error());
+                            }
+                        }
+                    }
+                    rpassword::prompt_password("Admin password: ")
+                },
                 || {
                     eprintln!("Import and allow these skills on this machine? [y/N] ");
                     let mut answer = String::new();

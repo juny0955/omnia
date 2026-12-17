@@ -48,6 +48,7 @@ export function AppLayout({ onLogout }: { onLogout: () => void }) {
                   >
                     <page.icon size={16} aria-hidden />
                     {page.title}
+                    {page.experimental && <span className="badge">실험</span>}
                   </NavLink>
                 ))}
               </div>
