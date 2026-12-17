@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.curation.internal.service.TuningSnapshot;
+import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.RoutingDecision;
 import dev.junyoung.omnia.decision.ChoiceDecision;
 import dev.junyoung.omnia.decision.ChoiceQuestion;
 import dev.junyoung.omnia.decision.Decisions;
@@ -46,9 +47,6 @@ public class CurationRouter {
 	}
 
 	public Result route(ClaimedInbox item, UUID agentId, TuningSnapshot properties) {
-		if (!properties.decisionEnabled()) {
-			return new Result(List.of(Target.knowledge()), null);
-		}
 		String content = item.content().length() <= DECISION_INPUT_MAX ? item.content()
 			: item.content().substring(0, DECISION_INPUT_MAX);
 		String state = item.title() == null ? content : item.title() + "\n\n" + content;
@@ -71,6 +69,28 @@ public class CurationRouter {
 			}
 		}
 		return new Result(targets, targets.isEmpty() ? (project ? "해당 프로젝트 없음" : "어느 도메인도 아님") : null);
+	}
+
+	public List<ProjectView> activeProjects() {
+		return projects.list(ProjectStatus.ACTIVE);
+	}
+
+	public Result routeWithLlm(ClaimedInbox item, List<ProjectView> active, RoutingDecision decision) {
+		if (decision.reject()) return new Result(List.of(), decision.reason());
+		List<Target> targets = new ArrayList<>();
+		if (decision.knowledge()) targets.add(Target.knowledge());
+		UUID selected = decision.projectId();
+		Object hint = item.metadata() == null ? null : item.metadata().get("projectId");
+		if (hint instanceof String value) {
+			try {
+				UUID id = UUID.fromString(value);
+				if (id.toString().equalsIgnoreCase(value) && active.stream().anyMatch(p -> p.id().equals(id))) selected = id;
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+		UUID id = selected;
+		if (id != null && active.stream().anyMatch(p -> p.id().equals(id))) targets.add(Target.project(id));
+		return new Result(targets, targets.isEmpty() ? "어느 도메인도 아님" : null);
 	}
 
 	private UUID selectProject(ClaimedInbox item, String state, UUID agentId, Subject subject, TuningSnapshot properties) {

@@ -92,6 +92,9 @@ class DomainCurationTests {
 	Decisions decisions;
 
 	@MockitoBean
+	dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService decisionSettings;
+
+	@MockitoBean
 	CurationExecutor executor;
 
 	CurationExecutor.Session knowledge;
@@ -105,6 +108,7 @@ class DomainCurationTests {
 
 	@BeforeEach
 	void setUp() throws Exception {
+		when(decisionSettings.enabled()).thenReturn(true);
 		knowledge = mock(CurationExecutor.Session.class);
 		project = mock(CurationExecutor.ProjectSession.class);
 		modelId = UUID.randomUUID();
@@ -113,7 +117,7 @@ class DomainCurationTests {
 		projectId = jdbc.sql("insert into project.project (name) values (?) returning id")
 			.param(title).query(UUID.class).single();
 		jdbc.sql("""
-			update curation.setting set enabled = true, llm_model_id = ?, max_items_per_run = 1, item_timeout_seconds = 5
+			update curation.setting set enabled = true, decision_enabled = true, llm_model_id = ?, max_items_per_run = 1, item_timeout_seconds = 5
 			""").param(modelId).update();
 		knowledgeVersion = instructions.update(InstructionDomain.KNOWLEDGE, "Knowledge 실행 지침").version();
 		projectVersion = instructions.update(InstructionDomain.PROJECT, "Project 실행 지침").version();

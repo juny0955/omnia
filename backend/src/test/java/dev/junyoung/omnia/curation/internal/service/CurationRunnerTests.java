@@ -48,6 +48,8 @@ import dev.junyoung.omnia.curation.internal.repository.SettingRepository;
 @DisplayName("큐레이션 실행기")
 class CurationRunnerTests {
 
+	dev.junyoung.omnia.decision.settings.DecisionSettings decisionSettings = mock(dev.junyoung.omnia.decision.settings.DecisionSettings.class);
+
 	SettingRepository settings = mock(SettingRepository.class);
 	CurationRunRecorder recorder = mock(CurationRunRecorder.class);
 	AgentDirectory agents = mock(AgentDirectory.class);
@@ -63,6 +65,7 @@ class CurationRunnerTests {
 
 	@BeforeEach
 	void setUp() throws Exception {
+		when(decisionSettings.enabled()).thenReturn(true);
 		runner = runnerWith(CurationProperties.defaults());
 		when(recorder.start(any())).thenReturn(runId);
 		when(recorder.recordModel(any(), any())).thenReturn(true);
@@ -78,7 +81,7 @@ class CurationRunnerTests {
 	private CurationRunner runnerWith(CurationProperties properties) {
 		var tuning = mock(CurationTuningService.class);
 		when(tuning.snapshot()).thenReturn(new TuningSnapshot(true, 0.3, 0.7, 0.7, properties.maxConsecutiveFailures(), properties.maxChanges()));
-		return new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning,
+		return new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, decisionSettings,
 			runExecutor);
 	}
 
@@ -89,7 +92,7 @@ class CurationRunnerTests {
 		var first = new TuningSnapshot(true, 0.3, 0.7, 0.7, 3, 20);
 		var second = new TuningSnapshot(false, 0.5, 0.8, 0.8, 2, 4);
 		when(tuning.snapshot()).thenReturn(first, second);
-		runner = new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, runExecutor);
+		runner = new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, decisionSettings, runExecutor);
 		when(processor.processNext(any())).thenReturn(Optional.empty());
 		runner.runInBackground(TriggerType.MANUAL);
 		runner.runInBackground(TriggerType.MANUAL);
@@ -100,6 +103,17 @@ class CurationRunnerTests {
 		verify(processor, times(2)).processNext(contexts.capture());
 		assertThat(contexts.getAllValues().get(0).tuning()).isEqualTo(first);
 		assertThat(contexts.getAllValues().get(1).tuning()).isEqualTo(second);
+	}
+
+	@Test
+	@DisplayName("전체 판단이 꺼지면 큐레이션 판단도 끈다")
+	void globalSwitchDisablesDecision() {
+		when(decisionSettings.enabled()).thenReturn(false);
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		runner.run(TriggerType.MANUAL);
+		var context = ArgumentCaptor.forClass(RunContext.class);
+		verify(processor).processNext(context.capture());
+		assertThat(context.getValue().tuning().decisionEnabled()).isFalse();
 	}
 
 	private static CurationSetting setting(boolean enabled, UUID modelId, UUID agentId, int maxItems) {

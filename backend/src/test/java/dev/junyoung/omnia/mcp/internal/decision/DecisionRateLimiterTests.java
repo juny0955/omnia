@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.mcp.internal.decision;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -40,7 +41,13 @@ class DecisionRateLimiterTests {
 	}
 
 	MutableClock clock = new MutableClock();
-	DecisionRateLimiter limiter = new DecisionRateLimiter(() -> 3, clock);
+	dev.junyoung.omnia.decision.settings.DecisionSettings settings = mock(dev.junyoung.omnia.decision.settings.DecisionSettings.class);
+	DecisionRateLimiter limiter = new DecisionRateLimiter(settings, clock);
+
+	@org.junit.jupiter.api.BeforeEach
+	void setUp() {
+		when(settings.toolCallsPerMinute()).thenReturn(3);
+	}
 	UUID agent = UUID.randomUUID();
 
 	@Test

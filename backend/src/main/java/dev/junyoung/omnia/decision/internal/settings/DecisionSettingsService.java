@@ -45,6 +45,7 @@ public class DecisionSettingsService implements DecisionSettings, DecisionSettin
 	void initialize() { snapshot = resolve(repository.get()); }
 
 	public Snapshot snapshot() { return snapshot; }
+	@Override public boolean enabled() { return false; }
 	@Override public int toolCallsPerMinute() { return snapshot.callsPerMinute(); }
 	@Override public Settings get() { return snapshot.settings(); }
 

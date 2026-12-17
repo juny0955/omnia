@@ -12,7 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import dev.junyoung.omnia.curation.internal.DecisionProperties;
+import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.RoutingDecision;
 import dev.junyoung.omnia.decision.*;
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
 import dev.junyoung.omnia.project.core.*;
@@ -114,4 +114,41 @@ class CurationRouterCombinationTests {
 			assertThatThrownBy(() -> router.route(item(null), null, tuning)).isSameAs(failure);
 		}
 	}
+	@Test
+	@DisplayName("LLM 반려 사유를 사용한다")
+	void llmRejects() {
+		var result = router.routeWithLlm(item(null), List.of(project), new RoutingDecision(true, "가치 없음", true, id));
+		assertThat(result.targets()).isEmpty();
+		assertThat(result.rejectionReason()).isEqualTo("가치 없음");
+	}
+
+	@Test
+	@DisplayName("LLM이 지식과 프로젝트를 각각 또는 함께 선택한다")
+	void llmSelectsDomains() {
+		assertThat(router.routeWithLlm(item(null), List.of(project), new RoutingDecision(false, null, true, null)).targets())
+			.containsExactly(CurationRouter.Target.knowledge());
+		assertThat(router.routeWithLlm(item(null), List.of(project), new RoutingDecision(false, null, false, id)).targets())
+			.containsExactly(CurationRouter.Target.project(id));
+		assertThat(router.routeWithLlm(item(null), List.of(project), new RoutingDecision(false, null, true, id)).targets())
+			.containsExactly(CurationRouter.Target.knowledge(), CurationRouter.Target.project(id));
+	}
+
+	@Test
+	@DisplayName("유효한 힌트가 LLM의 프로젝트 선택보다 우선한다")
+	void llmHonorsHint() {
+		assertThat(router.routeWithLlm(item(Map.of("projectId", id.toString())), List.of(project, second),
+			new RoutingDecision(false, null, true, other)).targets())
+			.containsExactly(CurationRouter.Target.knowledge(), CurationRouter.Target.project(id));
+	}
+
+	@Test
+	@DisplayName("목록 밖 프로젝트와 대상 없음은 반려한다")
+	void llmRejectsMissingTarget() {
+		for (UUID selected : java.util.Arrays.asList(null, other)) {
+			var result = router.routeWithLlm(item(null), List.of(project), new RoutingDecision(false, null, false, selected));
+			assertThat(result.targets()).isEmpty();
+			assertThat(result.rejectionReason()).isEqualTo("어느 도메인도 아님");
+		}
+	}
+
 }

@@ -115,13 +115,14 @@ class ItemProcessorTests {
 	}
 
 	private DecisionProperties routingProperties = DecisionProperties.defaults();
+	private boolean routingEnabled = true;
 
 	private RunContext context(String systemPrompt, Duration timeout) {
 		try {
 			var builtin = new BuiltinExecutor(llmModels, knowledge, mock(ProjectDocumentReader.class),
 				props.toolLimits(), itemExecutor);
 			return new RunContext(agentId, builtin.open(modelId), builtin.openProject(modelId),
-				(domain, otherDomain) -> systemPrompt, timeout, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(routingProperties.enabled(), routingProperties.rejectBelow(), routingProperties.domainThreshold(), routingProperties.projectThreshold(), props.maxConsecutiveFailures(), props.maxChanges()));
+				(domain, otherDomain) -> systemPrompt, timeout, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(routingEnabled, routingProperties.rejectBelow(), routingProperties.domainThreshold(), routingProperties.projectThreshold(), props.maxConsecutiveFailures(), props.maxChanges()));
 		} catch (Exception e) {
 			throw new IllegalStateException(e);
 		}
@@ -362,22 +363,36 @@ class ItemProcessorTests {
 	}
 
 	@Test
-	@DisplayName("판단을 끄면 판단을 호출하지 않고 항상 LLM이 처리한다")
+	@DisplayName("판단을 끄면 LLM이 라우팅하고 사용량을 합산한다")
 	void disabledSkipsDecision() {
-		processor = processorWith(new DecisionProperties(false, null));
+		routingEnabled = false;
 		score(0.01);
-		model.answer = prompt -> COMPLETE_JSON;
+		model.answer = prompt -> model.prompts.size() == 1 ? "{\"reject\":false,\"knowledge\":true}" : COMPLETE_JSON;
 
 		ItemRecord record = run();
 
 		assertThat(record.result()).isEqualTo("COMPLETED");
+		assertThat(record.inputTokens()).isEqualTo(240);
+		assertThat(record.outputTokens()).isEqualTo(90);
 		verify(decisions, never()).decide(any(), anyString(), any(), any());
+	}
+
+	@Test
+	@DisplayName("LLM 라우팅 실패는 항목 실패로 기록한다")
+	void routingFailureFailsItem() {
+		routingEnabled = false;
+		model.answer = prompt -> { throw new IllegalStateException("라우팅 실패"); };
+		when(curation.fail(any(), any(), anyString())).thenReturn(InboxStatus.PENDING);
+		ItemRecord record = run();
+		assertThat(record.outcome()).isEqualTo(ItemOutcome.FAILED);
+		verify(curation).fail(eq(item.id()), eq(agentId), contains("라우팅 실패"));
+		verify(curation, never()).release(any());
 	}
 
 	@Test
 	@DisplayName("임계값은 설정으로 바꿀 수 있다")
 	void customThreshold() {
-		processor = processorWith(new DecisionProperties(true, 0.5));
+		processor = processorWith(new DecisionProperties(0.5, null, null));
 		score(0.45);
 
 		run();

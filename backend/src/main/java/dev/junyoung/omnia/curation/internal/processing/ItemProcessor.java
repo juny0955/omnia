@@ -18,6 +18,7 @@ import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.ProjectPro
 import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.ProjectProposalRequest;
 import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.Proposal;
 import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.ProposalRequest;
+import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.RoutingRequest;
 import dev.junyoung.omnia.curation.internal.model.ItemRecord;
 import dev.junyoung.omnia.decision.DecisionUnavailableException;
 import dev.junyoung.omnia.ingestion.InboxStatus;
@@ -49,7 +50,16 @@ public class ItemProcessor {
 		var deadline = new ItemDeadline(context.itemTimeout());
 		Tokens tokens = new Tokens();
 		try {
-			CurationRouter.Result routing = route(item, context, startedAt, deadline);
+			CurationRouter.Result routing;
+			if (context.tuning().decisionEnabled()) {
+				routing = route(item, context, startedAt, deadline);
+			} else {
+				var active = deadline.call(curationItemExecutor, router::activeProjects);
+				var proposal = deadline.call(curationItemExecutor,
+					() -> context.session().route(new RoutingRequest(item, active, deadline.remaining())));
+				tokens.add(proposal.inputTokens(), proposal.outputTokens());
+				routing = router.routeWithLlm(item, active, proposal.decision());
+			}
 			List<String> reasons = new ArrayList<>();
 			List<CurationChange> changes = new ArrayList<>();
 			boolean completed = false;

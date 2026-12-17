@@ -1,11 +1,13 @@
 package dev.junyoung.omnia.curation.internal.executor;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import dev.junyoung.omnia.ingestion.processing.ClaimedInbox;
+import dev.junyoung.omnia.project.core.ProjectView;
 
 /**
  * Inbox 항목 하나를 정리해 결정을 제안하는 실행 주체. 제안만 돌려주고, 선점·가치 판단·검증·반영·이력은
@@ -44,9 +46,17 @@ public interface CurationExecutor {
 		/** 이 실행이 쓰는 모델의 식별자. 실행 이력에 남기며, 알 수 없는 실행 주체는 null이다. */
 		String model();
 
+		RoutingProposal route(RoutingRequest request) throws Exception;
+
 		/** 시간 안에 제안을 얻지 못하거나 응답을 만들지 못하면 예외를 던진다. */
 		Proposal propose(ProposalRequest request) throws Exception;
 	}
+
+	record RoutingRequest(ClaimedInbox item, List<ProjectView> projects, Duration timeout) { }
+
+	record RoutingDecision(boolean reject, String reason, boolean knowledge, UUID projectId) { }
+
+	record RoutingProposal(RoutingDecision decision, Integer inputTokens, Integer outputTokens) { }
 
 	/** systemPrompt는 고정 부분과 도메인별 지침을 합친 것이다. */
 	record ProposalRequest(ClaimedInbox item, String systemPrompt, Duration timeout) {

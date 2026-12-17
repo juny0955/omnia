@@ -24,13 +24,6 @@ class CurationRouterTests {
 	private final ProjectReader projects = mock(ProjectReader.class);
 	private final ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "내용", Map.of(), 1);
 
-	@Test
-	@DisplayName("판단을 끄면 Knowledge만 선택한다")
-	void disabled() {
-		var router = new CurationRouter(decisions, projects);
-		assertThat(router.route(item, null, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(false, 0.3, 0.7, 0.7, 3, 20)).targets()).containsExactly(CurationRouter.Target.knowledge());
-		verifyNoInteractions(decisions, projects);
-	}
 
 	@Test
 	@DisplayName("가치 판단 경계 이하는 반려한다")
