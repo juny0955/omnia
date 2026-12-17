@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.llm.internal.crypto;
+package dev.junyoung.omnia.crypto;
 
 public class SecretDecryptionException extends RuntimeException {
 

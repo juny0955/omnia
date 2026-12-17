@@ -13,7 +13,7 @@ import org.springframework.modulith.test.ApplicationModuleTest;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
 
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
 @Import(TestcontainersConfiguration.class)
 @DisplayName("LLM 자동 설정")
 class NoChatModelAutoConfigurationTests {

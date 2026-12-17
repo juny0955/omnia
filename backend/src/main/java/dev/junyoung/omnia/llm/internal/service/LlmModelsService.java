@@ -10,7 +10,7 @@ import dev.junyoung.omnia.llm.administration.exception.ModelNotFoundException;
 import dev.junyoung.omnia.llm.internal.adapter.AdapterConfig;
 import dev.junyoung.omnia.llm.internal.adapter.ChatModelFactory;
 import dev.junyoung.omnia.llm.internal.cache.ModelClientCache;
-import dev.junyoung.omnia.llm.internal.crypto.SecretCipher;
+import dev.junyoung.omnia.crypto.SecretCipher;
 import dev.junyoung.omnia.llm.internal.repository.ModelRepository.ClientSource;
 import dev.junyoung.omnia.llm.internal.repository.ModelRepository;
 import dev.junyoung.omnia.llm.models.LlmModels;

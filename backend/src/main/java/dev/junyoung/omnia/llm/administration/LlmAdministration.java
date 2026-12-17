@@ -3,7 +3,7 @@ package dev.junyoung.omnia.llm.administration;
 import java.util.List;
 import java.util.UUID;
 
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
+import dev.junyoung.omnia.crypto.MasterKeyNotConfiguredException;
 import dev.junyoung.omnia.llm.administration.command.RegisterModelCommand;
 import dev.junyoung.omnia.llm.administration.command.RegisterProviderCommand;
 import dev.junyoung.omnia.llm.administration.command.UpdateModelCommand;

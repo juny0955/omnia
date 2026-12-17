@@ -1,4 +1,4 @@
-package dev.junyoung.omnia.llm.internal.crypto;
+package dev.junyoung.omnia.crypto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,7 +10,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import dev.junyoung.omnia.llm.MasterKeyNotConfiguredException;
 
 @DisplayName("비밀 값 암호화")
 class SecretCipherTests {
@@ -27,6 +26,24 @@ class SecretCipherTests {
 		byte[] encrypted = cipher.encrypt("sk-secret-값", owner);
 
 		assertThat(cipher.decrypt(encrypted, owner)).isEqualTo("sk-secret-값");
+	}
+
+	@Test
+	@DisplayName("기존 형식으로 저장된 LLM 키를 복호화한다")
+	void decryptsExistingFormat() {
+		byte[] stored = Base64.getDecoder().decode("AAECAwQFBgcICQoL5K5UM2OEopWuFX+OmHpvgc3GLbAmHsMDMOIakzIL");
+
+		assertThat(cipher.decrypt(stored, UUID.fromString("123e4567-e89b-12d3-a456-426614174000")))
+			.isEqualTo("legacy-llm-key");
+	}
+
+	@Test
+	@DisplayName("마스터 키 설정 여부를 반환한다")
+	void configured() {
+		assertThat(cipher.isConfigured()).isTrue();
+		for (String missing : new String[] {"", "  ", null}) {
+			assertThat(new SecretCipher(missing).isConfigured()).isFalse();
+		}
 	}
 
 	@Test
