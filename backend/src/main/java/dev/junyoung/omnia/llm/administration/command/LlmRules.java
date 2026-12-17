@@ -31,7 +31,7 @@ final class LlmRules {
 
 	static String apiKey(String apiKey) {
 		if (apiKey == null || apiKey.isBlank()) {
-			throw new IllegalArgumentException("apiKey must not be blank");
+			return null;
 		}
 		return apiKey.strip();
 	}

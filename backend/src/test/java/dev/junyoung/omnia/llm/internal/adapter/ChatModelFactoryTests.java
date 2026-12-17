@@ -91,6 +91,15 @@ class ChatModelFactoryTests {
 	}
 
 	@Test
+	@DisplayName("키가 없으면 인증 헤더 없이 호출한다")
+	void callsWithoutAuthorization() {
+		ChatModel model = factory().create(ApiType.OPENAI_COMPATIBLE, new AdapterConfig(baseUrl(), null, "m"));
+
+		assertThat(model.call(new Prompt("안녕")).getResult().getOutput().getText()).isEqualTo("안녕하세요");
+		assertThat(authorization.get()).isNull();
+	}
+
+	@Test
 	@DisplayName("주소가 없어도 모델을 만들 수 있다")
 	void createsWithoutBaseUrl() {
 		ChatModel model = factory().create(ApiType.OPENAI_COMPATIBLE, new AdapterConfig(null, "sk-test-key", "m"));

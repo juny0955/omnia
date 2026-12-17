@@ -44,7 +44,7 @@ class LlmAdministrationService implements LlmAdministration {
 	@Transactional
 	public UUID registerProvider(RegisterProviderCommand command) {
 		UUID id = UUID.randomUUID();
-		byte[] encrypted = cipher.encrypt(command.apiKey(), id);
+		byte[] encrypted = command.apiKey() == null ? null : cipher.encrypt(command.apiKey(), id);
 		try {
 			providers.insert(id, command.name(), command.apiType(), command.baseUrl(), encrypted);
 		} catch (DuplicateKeyException e) {
@@ -154,6 +154,9 @@ class LlmAdministrationService implements LlmAdministration {
 	}
 
 	private String maskedKey(ProviderRow row) {
+		if (row.apiKey() == null) {
+			return null;
+		}
 		try {
 			String key = cipher.decrypt(row.apiKey(), row.id());
 			return key.length() > VISIBLE_KEY_CHARS * 2
