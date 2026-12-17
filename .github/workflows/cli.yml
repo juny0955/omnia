@@ -5,11 +5,13 @@ on:
     branches: [ main ]
     paths:
       - 'cli/**'
+      - '!cli/**/*.md'
       - '.github/workflows/cli.yml'
   push:
     branches: [ main ]
     paths:
       - 'cli/**'
+      - '!cli/**/*.md'
       - '.github/workflows/cli.yml'
 
 permissions:
