@@ -16,6 +16,16 @@ public interface AssetAdministration {
 	List<AssetSummary> list(AssetType type);
 
 	/**
+	 * 기본 자산 여부를 설정한다. 기존 머신의 접근은 바꾸지 않는다.
+	 *
+	 * @throws AssetNotFoundException 자산이 없을 때
+	 */
+	void setDefault(UUID assetId, boolean isDefault);
+
+	/** 머신에 모든 기본 자산의 접근을 허용한다. 이미 허용돼 있으면 그대로 둔다. */
+	void grantDefaultAccess(UUID machineId);
+
+	/**
 	 * 자산의 버전을 최신순으로 돌려준다.
 	 *
 	 * @throws AssetNotFoundException 자산이 없을 때

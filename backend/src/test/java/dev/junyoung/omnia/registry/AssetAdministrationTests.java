@@ -144,8 +144,8 @@ class AssetAdministrationTests {
 			.toList();
 
 		assertThat(summaries).containsExactly(
-			new AssetSummary(alpha, AssetType.SKILL, "list-alpha", AssetTarget.COMMON, "설명", 2),
-			new AssetSummary(beta, AssetType.SKILL, "list-beta", AssetTarget.COMMON, "설명", 1));
+			new AssetSummary(alpha, AssetType.SKILL, "list-alpha", AssetTarget.COMMON, "설명", 2, false),
+			new AssetSummary(beta, AssetType.SKILL, "list-beta", AssetTarget.COMMON, "설명", 1, false));
 	}
 
 	@Test

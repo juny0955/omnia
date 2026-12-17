@@ -16,12 +16,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class MachineAdminController {
 	private final Machines machines;
+	private final MachineCreationService machineCreationService;
 	record Request(String name, String description, String status) {}
 	record Id(UUID id) {}
 	record TokenRequest(Long expiresInSeconds) {}
 	@GetMapping List<Machines.Machine> list() { return machines.list(); }
 	@PostMapping ResponseEntity<Id> create(@RequestBody Request request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(new Id(machines.create(request.name(), request.description())));
+		return ResponseEntity.status(HttpStatus.CREATED).body(new Id(machineCreationService.create(request.name(), request.description())));
 	}
 	@PutMapping("/{id}") ResponseEntity<Void> update(@PathVariable UUID id, @RequestBody Request request) {
 		machines.update(id, request.name(), request.description(), request.status()); return ResponseEntity.noContent().build();

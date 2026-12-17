@@ -96,6 +96,11 @@ public class Asset extends TableImpl<AssetRecord> {
      */
     public final TableField<AssetRecord, String> TARGET = createField(DSL.name("target"), SQLDataType.VARCHAR(30).nullable(false).defaultValue(DSL.field(DSL.raw("'COMMON'::character varying"), SQLDataType.VARCHAR)), this, "");
 
+    /**
+     * The column <code>registry.asset.is_default</code>.
+     */
+    public final TableField<AssetRecord, Boolean> IS_DEFAULT = createField(DSL.name("is_default"), SQLDataType.BOOLEAN.nullable(false).defaultValue(DSL.field(DSL.raw("false"), SQLDataType.BOOLEAN)), this, "");
+
     private Asset(Name alias, Table<AssetRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
