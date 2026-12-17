@@ -16,10 +16,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatModel;
 
 import com.sun.net.httpserver.HttpServer;
 
 import dev.junyoung.omnia.llm.ApiType;
+import dev.junyoung.omnia.llm.internal.service.LlmSettingsService;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("ChatModel 어댑터")
 class ChatModelFactoryTests {
@@ -56,8 +60,14 @@ class ChatModelFactoryTests {
 		server.stop(0);
 	}
 
+	private OpenAiCompatibleAdapter adapter(java.time.Duration timeout, int retries) {
+		var settings = mock(LlmSettingsService.class);
+		when(settings.clientSettings()).thenReturn(new LlmSettingsService.ClientSettings(timeout, retries));
+		return new OpenAiCompatibleAdapter(settings);
+	}
+
 	private ChatModelFactory factory() {
-		return new ChatModelFactory(List.of(new OpenAiCompatibleAdapter(LlmClientProperties.defaults())));
+		return new ChatModelFactory(List.of(adapter(java.time.Duration.ofSeconds(120), 1)));
 	}
 
 	private String baseUrl() {
@@ -100,8 +110,8 @@ class ChatModelFactoryTests {
 	@Test
 	@DisplayName("같은 API 방식의 어댑터가 둘이면 생성 시 거부한다")
 	void duplicateAdapters() {
-		var adapters = List.<ChatModelAdapter>of(new OpenAiCompatibleAdapter(LlmClientProperties.defaults()),
-			new OpenAiCompatibleAdapter(LlmClientProperties.defaults()));
+		var adapters = List.<ChatModelAdapter>of(adapter(java.time.Duration.ofSeconds(120), 1),
+			adapter(java.time.Duration.ofSeconds(120), 1));
 
 		assertThatThrownBy(() -> new ChatModelFactory(adapters)).isInstanceOf(IllegalStateException.class);
 	}
@@ -110,6 +120,23 @@ class ChatModelFactoryTests {
 	@DisplayName("연결 정보의 문자열 표현에는 API 키가 들어 있지 않다")
 	void configToStringHidesKey() {
 		assertThat(new AdapterConfig("http://x", "sk-very-secret", "m").toString()).doesNotContain("sk-very-secret");
+	}
+
+	@Test
+	@DisplayName("새 모델을 만들 때 현재 시간 제한과 재시도 설정을 쓴다")
+	void usesCurrentSettingsForNewModels() {
+		var settings = mock(LlmSettingsService.class);
+		when(settings.clientSettings()).thenReturn(
+			new LlmSettingsService.ClientSettings(java.time.Duration.ofSeconds(30), 1),
+			new LlmSettingsService.ClientSettings(java.time.Duration.ofSeconds(90), 0));
+		var factory = new ChatModelFactory(List.of(new OpenAiCompatibleAdapter(settings)));
+		var config = new AdapterConfig(null, "k", "m");
+		var first = (OpenAiChatModel) factory.create(ApiType.OPENAI_COMPATIBLE, config);
+		var second = (OpenAiChatModel) factory.create(ApiType.OPENAI_COMPATIBLE, config);
+		assertThat(first.getOptions().getTimeout()).isEqualTo(java.time.Duration.ofSeconds(30));
+		assertThat(first.getOptions().getMaxRetries()).isEqualTo(1);
+		assertThat(second.getOptions().getTimeout()).isEqualTo(java.time.Duration.ofSeconds(90));
+		assertThat(second.getOptions().getMaxRetries()).isZero();
 	}
 
 	@Test
@@ -126,7 +153,7 @@ class ChatModelFactoryTests {
 		});
 		slow.start();
 		try {
-			var adapter = new OpenAiCompatibleAdapter(new LlmClientProperties(java.time.Duration.ofMillis(300), 0));
+			var adapter = adapter(java.time.Duration.ofMillis(300), 0);
 			ChatModel model = new ChatModelFactory(List.of(adapter)).create(ApiType.OPENAI_COMPATIBLE,
 				new AdapterConfig("http://127.0.0.1:" + slow.getAddress().getPort(), "k", "m"));
 			long started = System.nanoTime();

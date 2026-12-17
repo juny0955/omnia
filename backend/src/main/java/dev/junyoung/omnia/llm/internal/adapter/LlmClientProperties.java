@@ -17,15 +17,10 @@ public record LlmClientProperties(Duration timeout, Integer maxRetries) {
 	public static final int DEFAULT_MAX_RETRIES = 1;
 
 	public LlmClientProperties {
-		timeout = timeout == null ? DEFAULT_TIMEOUT : timeout;
-		if (timeout.isZero() || timeout.isNegative())
+		if (timeout != null && (timeout.isZero() || timeout.isNegative()))
 			throw new IllegalArgumentException("timeout must be positive: " + timeout);
-		maxRetries = maxRetries == null ? DEFAULT_MAX_RETRIES : maxRetries;
-		if (maxRetries < 0)
+		if (maxRetries != null && maxRetries < 0)
 			throw new IllegalArgumentException("max-retries must not be negative: " + maxRetries);
 	}
 
-	public static LlmClientProperties defaults() {
-		return new LlmClientProperties(null, null);
-	}
 }
