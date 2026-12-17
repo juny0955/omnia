@@ -30,6 +30,7 @@ Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 
 - **빠른 판단** — 판단 전용 모델로 분류와 필터링을 처리합니다. 큐레이터는 보존 가치가 낮은 항목을 LLM 호출 전에 걸러 내고, 에이전트도 MCP 도구로 쓸 수 있습니다.
 - **에이전트 관리** — 에이전트별 토큰과 권한을 부여합니다.
 - **중앙 설정** — LLM 프로바이더와 모델, 실행 스케줄을 관리합니다.
+- **CLI** — 머신 로그인, 스킬 동기화와 로컬 스킬 가져오기를 지원합니다. [사용 안내](cli/README.md)
 - **웹 대시보드** — 지식과 설정, 실행 이력을 한 화면에서 봅니다.
 
 ## 시스템 아키텍처
@@ -106,9 +107,3 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 ## 라이선스
 
 [MIT License](LICENSE)
-
-### Registry 자산 관리
-
-관리자 대시보드의 Registry에서 SKILL, INSTRUCTION, MCP, HOOK, PLUGIN 자산을 등록하고 파일 묶음의 버전을 게시·조회할 수 있다. 대상은 COMMON, CLAUDE_CODE, CODEX, HERMES이며 HOOK과 PLUGIN은 도구별 대상으로만 등록한다. 파일 경로는 상대 경로이며 버전당 최대 50개, 파일당 최대 100,000자다. Machines 화면에서 머신별 자산 접근을 허용하거나 회수한다. 에이전트는 선택적으로 머신에 소속된다. 로컬 텍스트 파일을 업로드하거나 화면에서 직접 파일을 편집할 수 있다.
-
-관리자 인증 후 `/api/admin/assets`에서 목록 조회와 등록을, `/api/admin/assets/{id}/versions`에서 버전 목록과 게시를, `/api/admin/assets/{id}/versions/{version}`에서 내용을 조회한다. `/api/admin/assets/{id}/access`는 접근 목록을 반환하며 `/api/admin/assets/{id}/access/{machineId}`에 PUT 또는 DELETE로 접근을 허용하거나 회수한다. 머신 토큰으로 GET /api/machine/me, /api/machine/assets, /api/machine/assets/{id}에서 신원과 허용된 최신 자산을 읽는다.

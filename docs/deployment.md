@@ -8,11 +8,13 @@ GitHub Release를 게시하면 `release.yml`이 ARM64 Docker 이미지를 GHCR�
 gh release create v0.1.0 --generate-notes
 ```
 
-- Draft와 Pre-release는 배포하지 않습니다.
+- Draft와 Pre-release는 서버에 배포하지 않습니다.
 - 이전 버전으로 되돌릴 때는 Release 워크플로를 태그를 지정해 수동 실행합니다.
 - DB 마이그레이션은 자동으로 롤백되지 않습니다.
 - 서버는 사설망에서만 접근하며 공개 인터넷에 노출하지 않습니다.
 - 컨테이너를 교체하기 전에 DB를 백업하며, 백업에 실패하면 배포를 중단합니다.
+
+CLI 바이너리는 서버와 같은 태그의 GitHub Release에 올라갑니다. Pre-release를 게시하면 서버를 배포하지 않고 CLI 빌드와 업로드를 시험할 수 있습니다. `OMNIA_VERSION`에 해당 태그를 지정해 설치하는 방법은 [CLI 문서](../cli/README.md)를 참고하세요.
 
 VPS에는 Docker, Tailscale, PostgreSQL 18, `deploy` 계정, `/opt/omnia/.env`가 필요합니다.
 

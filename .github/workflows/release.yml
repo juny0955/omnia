@@ -106,3 +106,81 @@ jobs:
           trap 'ssh "$HOST" docker logout ghcr.io' EXIT
           echo "$GH_TOKEN" | ssh "$HOST" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
           ssh "$HOST" "/opt/omnia/deploy.sh '$image' '$TAG'"
+
+  cli-build:
+    if: github.event_name == 'release'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            asset: omnia-macos-aarch64.tar.gz
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            asset: omnia-linux-x86_64.tar.gz
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            asset: omnia-linux-aarch64.tar.gz
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            asset: omnia-windows-x86_64.zip
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build and package
+        shell: bash
+        env:
+          OMNIA_VERSION: ${{ github.event.release.tag_name }}
+          TARGET: ${{ matrix.target }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          cargo build --manifest-path cli/Cargo.toml --release --locked --target "$TARGET"
+          binary="cli/target/$TARGET/release/omnia"
+          if [ "$RUNNER_OS" = Windows ]; then binary="$binary.exe"; fi
+          test "$("$binary" --version)" = "omnia $OMNIA_VERSION"
+          mkdir package
+          cp "$binary" package/
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command 'Compress-Archive -Path package/omnia.exe -DestinationPath $env:ASSET'
+          else
+            tar -czf "$ASSET" -C package omnia
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error
+
+  cli-upload:
+    if: github.event_name == 'release'
+    needs: cli-build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Upload CLI assets
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          sha256sum omnia-*.tar.gz omnia-*.zip > SHA256SUMS
+          gh release upload "$RELEASE_TAG" omnia-*.tar.gz omnia-*.zip SHA256SUMS --clobber

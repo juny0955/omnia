@@ -68,6 +68,13 @@ fn login(root: &Path, server: String) -> Result<(), Box<dyn Error>> {
 fn run() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
+        Some("--version") => {
+            println!(
+                "omnia {}",
+                option_env!("OMNIA_VERSION").unwrap_or("development")
+            );
+            Ok(())
+        }
         Some("login") => {
             let server = args.next().ok_or("usage: omnia login <server-url>")?;
             if args.next().is_some() {
