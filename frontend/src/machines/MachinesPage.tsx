@@ -8,10 +8,19 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import { MachineAssetsDialog } from '../registry/MachineAssetsDialog.tsx'
 import { AgentFields } from '../agents/AgentFields.tsx'
 import { EditAgentDialog } from '../agents/EditAgentDialog.tsx'
-import type { Agent } from '../agents/types.ts'
+import { PERMISSIONS, type Agent } from '../agents/types.ts'
 import { TokensDialog } from './TokensDialog.tsx'
 
 export type Machine = { id: string; name: string; description: string | null; status: 'ACTIVE' | 'DISABLED' }
+const permissionNames: Record<string, string> = {
+  'ingestion:submit': 'Inbox 제출 및 상태 조회',
+  'knowledge:read': '지식 조회',
+  'curation:process': '큐레이션 처리',
+  'decision:evaluate': '판단 도구 사용',
+  'project:read': '프로젝트 조회',
+  'project:task:write': '프로젝트 작업 변경',
+}
+
 type Editing =
   | { type: 'create-machine' }
   | { type: 'edit-machine' | 'assets' | 'machine-tokens'; machine: Machine }
@@ -23,6 +32,7 @@ export function MachinesPage() {
   const agents = useResource<Agent[]>('/api/admin/agents')
   const [editing, setEditing] = useState<Editing | null>(null)
   const [notice, setNotice] = useState('')
+  const [expandedAgents, setExpandedAgents] = useState<Set<string>>(() => new Set())
   const close = () => setEditing(null)
   const machine = editing && 'machine' in editing ? editing.machine : undefined
   const agentRows = (list: Agent[]) => list.map(agent => (
@@ -30,7 +40,35 @@ export function MachinesPage() {
       <div className="machine-details">
         <strong className="mono">{agent.name}</strong> <StatusBadge enabled={agent.status === 'ACTIVE'} />
         {agent.description && <p>{agent.description}</p>}
-        <p className="mono">권한: {agent.permissions.join(', ') || '없음'}</p>
+        {agent.permissions.length ? (
+          <>
+            <button
+              type="button"
+              className="permission-toggle"
+              aria-expanded={expandedAgents.has(agent.id)}
+              aria-controls={`agent-permissions-${agent.id}`}
+              aria-label={`${agent.name} ${expandedAgents.has(agent.id) ? '권한 숨기기' : `권한 ${agent.permissions.length}개 보기`}`}
+              onClick={() => setExpandedAgents(previous => {
+                const next = new Set(previous)
+                if (next.has(agent.id)) next.delete(agent.id)
+                else next.add(agent.id)
+                return next
+              })}
+            >
+              {expandedAgents.has(agent.id) ? '권한 숨기기' : `권한 ${agent.permissions.length}개 보기`}
+            </button>
+            <ul id={`agent-permissions-${agent.id}`} className="permission-list" hidden={!expandedAgents.has(agent.id)}>
+              {[
+                ...PERMISSIONS.filter(permission => agent.permissions.includes(permission)),
+                ...agent.permissions.filter(permission => !PERMISSIONS.includes(permission)),
+              ].map(permission => (
+                <li key={permission}>
+                  {Object.hasOwn(permissionNames, permission) ? <><span>{permissionNames[permission]}</span><small className="mono">{permission}</small></> : <span className="mono">{permission}</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : <p className="permission-empty">권한 없음</p>}
       </div>
       <div className="actions">
         {agent.type === 'EXTERNAL' && (
