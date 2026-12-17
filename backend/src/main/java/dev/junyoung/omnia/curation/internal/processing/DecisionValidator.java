@@ -25,12 +25,16 @@ public class DecisionValidator {
 	}
 
 	public ValidDecision validate(CurationDecision decision, Set<UUID> readDocuments, Set<UUID> truncatedDocuments) {
+		return validate(decision, readDocuments, truncatedDocuments, maxChanges);
+	}
+
+	public ValidDecision validate(CurationDecision decision, Set<UUID> readDocuments, Set<UUID> truncatedDocuments, int limit) {
 		if (decision == null || decision.action() == null)
 			throw new InvalidDecisionException("결정에 action(COMPLETE 또는 REJECT)이 필요하다");
 		List<CurationDecision.Change> proposed = decision.changes() == null ? List.of() : decision.changes();
 		return switch (decision.action()) {
 			case REJECT -> reject(decision, proposed);
-			case COMPLETE -> complete(proposed, readDocuments, truncatedDocuments);
+			case COMPLETE -> complete(proposed, readDocuments, truncatedDocuments, limit);
 		};
 	}
 
@@ -42,7 +46,7 @@ public class DecisionValidator {
 		return ValidDecision.reject(decision.reason().strip());
 	}
 
-	private ValidDecision complete(List<CurationDecision.Change> proposed, Set<UUID> read, Set<UUID> truncated) {
+	private ValidDecision complete(List<CurationDecision.Change> proposed, Set<UUID> read, Set<UUID> truncated, int maxChanges) {
 		if (proposed.size() > maxChanges)
 			throw new InvalidDecisionException("변경은 최대 " + maxChanges + "개까지 허용된다: " + proposed.size());
 		List<CurationChange> changes = proposed.stream().map(change -> toChange(change, read, truncated)).toList();

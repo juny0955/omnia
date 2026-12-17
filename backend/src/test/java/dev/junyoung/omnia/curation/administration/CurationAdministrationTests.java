@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -48,6 +49,35 @@ class CurationAdministrationTests {
 
 	private static UpdateSettingCommand external(UUID agentId) {
 		return new UpdateSettingCommand(true, null, agentId, null, "UTC", 5, 60);
+	}
+
+	@Test
+	@DisplayName("DB 재정의를 해제하면 기본값과 출처로 돌아간다")
+	void tuningOverrideAndClear() {
+		var initial = administration.getTuning();
+		assertThat(initial.rejectBelow().value()).isEqualTo(0.3);
+		assertThat(initial.rejectBelow().source()).isEqualTo("DEFAULT");
+		administration.updateTuning(new UpdateTuningCommand(Map.of("rejectBelow", 0.6, "maxChanges", 8), Set.of()));
+		var changed = administration.getTuning();
+		assertThat(changed.rejectBelow().value()).isEqualTo(0.6);
+		assertThat(changed.rejectBelow().source()).isEqualTo("DATABASE");
+		assertThat(changed.rejectBelow().fallbackValue()).isEqualTo(0.3);
+		administration.updateTuning(new UpdateTuningCommand(Map.of(), Set.of("rejectBelow")));
+		assertThat(administration.getTuning().rejectBelow()).isEqualTo(initial.rejectBelow());
+	}
+
+	@Test
+	@DisplayName("범위를 벗어나거나 중복된 설정은 거부한다")
+	void invalidTuning() {
+		for (var values : java.util.List.<Map<String, Object>>of(Map.of("rejectBelow", 1.0), Map.of("domainThreshold", -0.1),
+			Map.of("projectThreshold", 1.1), Map.of("maxChanges", 101), Map.of("maxConsecutiveFailures", 0), Map.of("unknown", 1))) {
+			assertThatThrownBy(() -> administration.updateTuning(new UpdateTuningCommand(values, Set.of())))
+				.isInstanceOf(IllegalArgumentException.class);
+		}
+		assertThatThrownBy(() -> administration.updateTuning(new UpdateTuningCommand(Map.of("maxChanges", 1), Set.of("maxChanges"))))
+			.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> administration.updateTuning(new UpdateTuningCommand(Map.of(), Set.of("unknown"))))
+			.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

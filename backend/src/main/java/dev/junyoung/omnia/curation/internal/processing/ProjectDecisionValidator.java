@@ -38,6 +38,10 @@ public class ProjectDecisionValidator {
 	}
 
 	public Result validate(ProjectProposal proposal, UUID projectId, UUID agentId) {
+		return validate(proposal, projectId, agentId, maxChanges);
+	}
+
+	public Result validate(ProjectProposal proposal, UUID projectId, UUID agentId, int maxChanges) {
 		if (proposal == null || proposal.decision() == null || proposal.decision().action() == null) {
 			throw new InvalidDecisionException("결정에 action이 필요하다");
 		}

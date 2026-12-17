@@ -7,6 +7,10 @@ import dev.junyoung.omnia.agent.administration.AgentNotFoundException;
 /** 큐레이션 설정과 도메인별 지침을 관리하고 수동으로 실행한다. */
 public interface CurationAdministration {
 
+	CurationTuning getTuning();
+
+	void updateTuning(UpdateTuningCommand command);
+
 	CurationSetting getSetting();
 
 	/**

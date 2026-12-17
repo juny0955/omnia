@@ -27,8 +27,8 @@ class CurationRouterTests {
 	@Test
 	@DisplayName("판단을 끄면 Knowledge만 선택한다")
 	void disabled() {
-		var router = new CurationRouter(decisions, new DecisionProperties(false, null), projects);
-		assertThat(router.route(item, null).targets()).containsExactly(CurationRouter.Target.knowledge());
+		var router = new CurationRouter(decisions, projects);
+		assertThat(router.route(item, null, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(false, 0.3, 0.7, 0.7, 3, 20)).targets()).containsExactly(CurationRouter.Target.knowledge());
 		verifyNoInteractions(decisions, projects);
 	}
 
@@ -36,7 +36,7 @@ class CurationRouterTests {
 	@DisplayName("가치 판단 경계 이하는 반려한다")
 	void valueBoundary() {
 		when(decisions.decide(any(Policy.class), anyString(), isNull(), any())).thenReturn(new BooleanDecision(0.3));
-		var result = new CurationRouter(decisions, DecisionProperties.defaults(), projects).route(item, null);
+		var result = new CurationRouter(decisions, projects).route(item, null, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(true, 0.3, 0.7, 0.7, 3, 20));
 		assertThat(result.targets()).isEmpty();
 		assertThat(result.rejectionReason()).contains("가치");
 	}
@@ -46,8 +46,16 @@ class CurationRouterTests {
 	void domainBoundary() {
 		when(decisions.decide(any(Policy.class), anyString(), isNull(), any()))
 			.thenReturn(new BooleanDecision(0.9), new BooleanDecision(0.7), new BooleanDecision(0.7));
-		var result = new CurationRouter(decisions, DecisionProperties.defaults(), projects).route(item, null);
+		var result = new CurationRouter(decisions, projects).route(item, null, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(true, 0.3, 0.7, 0.7, 3, 20));
 		assertThat(result.targets()).isEmpty();
 		assertThat(result.rejectionReason()).contains("도메인");
 	}
+	@Test
+	@DisplayName("실행 설정의 반려 기준을 사용한다")
+	void usesRunThreshold() {
+		when(decisions.decide(any(Policy.class), anyString(), isNull(), any())).thenReturn(new BooleanDecision(0.5));
+		var tuning = new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(true, 0.6, 0.7, 0.7, 3, 20);
+		assertThat(new CurationRouter(decisions, projects).route(item, null, tuning).targets()).isEmpty();
+	}
+
 }
