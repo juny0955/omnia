@@ -64,7 +64,6 @@ fn login_sync_and_unauthorized_preserves_files() {
     let out = login.wait_with_output().unwrap();
     assert!(out.status.success());
     assert!(!String::from_utf8_lossy(&out.stdout).contains("omnm_test"));
-    assert!(command().arg("sync").output().unwrap().status.success());
     let file = root.join(".agents/skills/demo/SKILL.md");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
     assert!(!command().arg("sync").output().unwrap().status.success());
@@ -153,4 +152,126 @@ fn instruction_sync_lifecycle() {
     run(false);
     assert!(!std::fs::read_to_string(&path).unwrap().contains("omnia:"));
     server.join().unwrap();
+}
+
+#[test]
+fn login_options_and_retry() {
+    for mode in ["normal", "before", "after", "retry", "auth"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(tmp.path()).unwrap();
+        std::fs::create_dir(root.join(".codex")).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let server = thread::spawn(move || {
+            let mut paths = Vec::new();
+            loop {
+                match listener.accept() {
+                    Ok((mut stream, _)) => {
+                        let mut buf = [0; 8192];
+                        let n = stream.read(&mut buf).unwrap();
+                        let request = String::from_utf8_lossy(&buf[..n]);
+                        let path = request.split_whitespace().nth(1).unwrap().to_owned();
+                        let status = if (mode == "auth" && path.ends_with("/me"))
+                            || (mode == "retry"
+                                && path == "/api/machine/assets"
+                                && !paths.iter().any(|p| p == &path))
+                        {
+                            "401 Unauthorized"
+                        } else {
+                            "200 OK"
+                        };
+                        let body = if path.ends_with("/me") {
+                            "{}"
+                        } else if path == "/api/machine/assets" {
+                            r#"[{"id":"12345678-1234-1234-1234-123456789abc","type":"SKILL","name":"demo","target":"CODEX","version":1},{"id":"22345678-1234-1234-1234-123456789abc","type":"INSTRUCTION","name":"guide","target":"CODEX","version":1}]"#
+                        } else if path.contains("22345678") {
+                            r#"{"type":"INSTRUCTION","name":"guide","target":"CODEX","version":1,"files":[{"path":"INSTRUCTION.md","content":"guidance"}]}"#
+                        } else {
+                            r#"{"type":"SKILL","name":"demo","target":"CODEX","version":1,"files":[{"path":"SKILL.md","content":"hello"}]}"#
+                        };
+                        paths.push(path);
+                        write!(stream, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        if rx.try_recv().is_ok() {
+                            break;
+                        }
+                        thread::sleep(std::time::Duration::from_millis(5));
+                    }
+                    Err(e) => panic!("{e}"),
+                }
+            }
+            paths
+        });
+        let command = || {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_omnia"));
+            c.env("HOME", &root)
+                .env("USERPROFILE", &root)
+                .env_remove("CODEX_HOME")
+                .env_remove("CLAUDE_CONFIG_DIR")
+                .env_remove("HERMES_HOME");
+            c
+        };
+        let url = format!("http://{addr}");
+        let mut cmd = command();
+        cmd.arg("login");
+        if mode == "before" {
+            cmd.arg("--no-sync");
+        }
+        cmd.arg(&url);
+        if mode == "after" {
+            cmd.arg("--no-sync");
+        }
+        let mut child = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(b"omnm_test\n")
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(!String::from_utf8_lossy(&out.stdout).contains("omnm_test"));
+        assert!(!String::from_utf8_lossy(&out.stderr).contains("omnm_test"));
+        assert_eq!(out.status.success(), !matches!(mode, "retry" | "auth"));
+        assert_eq!(
+            root.join(".omnia/credentials.json").exists(),
+            mode != "auth"
+        );
+        if mode == "retry" {
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert!(
+                err.contains("sync failed") && err.contains("omnia sync") && err.contains("401")
+            );
+            assert_eq!(out.status.code(), Some(1));
+            assert!(command().arg("sync").output().unwrap().status.success());
+        }
+        let installed = matches!(mode, "normal" | "retry");
+        assert_eq!(
+            root.join(".agents/skills/demo/SKILL.md").exists(),
+            installed
+        );
+        assert_eq!(root.join(".codex/AGENTS.md").exists(), installed);
+        tx.send(()).unwrap();
+        let paths = server.join().unwrap();
+        if matches!(mode, "before" | "after" | "auth") {
+            assert_eq!(paths, ["/api/machine/me"]);
+        }
+        for args in [
+            vec!["login"],
+            vec!["login", "--bad", &url],
+            vec!["login", "--no-sync", &url, "--no-sync"],
+            vec!["login", &url, "extra"],
+        ] {
+            let out = command().args(args).output().unwrap();
+            assert!(!out.status.success());
+            assert!(String::from_utf8_lossy(&out.stderr).contains("usage:"));
+        }
+    }
 }
