@@ -83,7 +83,7 @@ public class Provider extends TableImpl<ProviderRecord> {
     /**
      * The column <code>llm.provider.api_key</code>.
      */
-    public final TableField<ProviderRecord, byte[]> API_KEY = createField(DSL.name("api_key"), SQLDataType.BLOB.nullable(false), this, "");
+    public final TableField<ProviderRecord, byte[]> API_KEY = createField(DSL.name("api_key"), SQLDataType.BLOB, this, "");
 
     /**
      * The column <code>llm.provider.enabled</code>.
@@ -192,7 +192,7 @@ public class Provider extends TableImpl<ProviderRecord> {
     @Override
     public List<Check<ProviderRecord>> getChecks() {
         return Arrays.asList(
-            Internal.createCheck(this, DSL.name("provider_api_key_check"), "((octet_length(api_key) > 0))", true),
+            Internal.createCheck(this, DSL.name("provider_api_key_check"), "(((api_key IS NULL) OR (octet_length(api_key) > 0)))", true),
             Internal.createCheck(this, DSL.name("provider_api_type_check"), "((btrim((api_type)::text) <> ''::text))", true),
             Internal.createCheck(this, DSL.name("provider_base_url_check"), "(((base_url IS NULL) OR (btrim((base_url)::text) <> ''::text)))", true),
             Internal.createCheck(this, DSL.name("provider_check"), "((updated_at >= created_at))", true),
