@@ -947,4 +947,3 @@ mod tests {
         assert!(!target.join("SKILL.md").exists());
     }
 }
-
