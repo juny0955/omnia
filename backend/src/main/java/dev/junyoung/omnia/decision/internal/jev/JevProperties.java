@@ -18,12 +18,16 @@ public record JevProperties(String apiKey, String baseUrl, String model, Duratio
 
 	public JevProperties {
 		baseUrl = baseUrl == null || baseUrl.isBlank() ? DEFAULT_BASE_URL : baseUrl;
-		model = model == null || model.isBlank() ? DEFAULT_MODEL : model;
-		timeout = timeout == null ? DEFAULT_TIMEOUT : timeout;
-		if (timeout.isZero() || timeout.isNegative()) {
+		model = model == null || model.isBlank() ? null : model;
+		if (timeout != null && (timeout.isZero() || timeout.isNegative())) {
 			throw new IllegalArgumentException("timeout must be positive: " + timeout);
 		}
 	}
+
+	public String configuredModel() { return model; }
+	public Duration configuredTimeout() { return timeout; }
+	@Override public String model() { return model == null ? DEFAULT_MODEL : model; }
+	@Override public Duration timeout() { return timeout == null ? DEFAULT_TIMEOUT : timeout; }
 
 	@Override
 	public String toString() {

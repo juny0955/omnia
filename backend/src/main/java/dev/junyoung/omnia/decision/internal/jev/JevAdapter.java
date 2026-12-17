@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.decision.internal.jev;
 
 import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -13,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService;
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.BooleanQuestion;
 import dev.junyoung.omnia.decision.ChoiceDecision;
@@ -29,14 +31,23 @@ public class JevAdapter {
 	private static final String QUESTION_KEY = "q";
 
 	private final JevProperties properties;
-	private final RestClient client;
+	private final DecisionSettingsService settings;
+	private volatile ClientEntry client;
 
-	public JevAdapter(JevProperties properties) {
+	private record ClientEntry(Duration timeout, RestClient client) { }
+
+	public JevAdapter(JevProperties properties, DecisionSettingsService settings) {
 		this.properties = properties;
-		var factory = new JdkClientHttpRequestFactory(
-			HttpClient.newBuilder().connectTimeout(properties.timeout()).build());
-		factory.setReadTimeout(properties.timeout());
-		this.client = RestClient.builder().baseUrl(properties.baseUrl()).requestFactory(factory).build();
+		this.settings = settings;
+	}
+
+	private synchronized RestClient client(Duration timeout) {
+		if (client == null || !client.timeout().equals(timeout)) {
+			var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(timeout).build());
+			factory.setReadTimeout(timeout);
+			client = new ClientEntry(timeout, RestClient.builder().baseUrl(properties.baseUrl()).requestFactory(factory).build());
+		}
+		return client.client();
 	}
 
 	/** @throws DecisionUnavailableException 키가 없거나 호출에 실패했거나 응답이 질문과 맞지 않을 때 */
@@ -45,10 +56,11 @@ public class JevAdapter {
 		if (state == null || state.isBlank()) {
 			throw new IllegalArgumentException("state must not be blank");
 		}
-		if (properties.apiKey() == null || properties.apiKey().isBlank()) {
+		var current = settings.snapshot();
+		if (current.apiKey() == null || current.apiKey().isBlank()) {
 			throw new DecisionUnavailableException("Jev API 키가 설정되지 않았다", null);
 		}
-		Response response = call(new Request(properties.model(), state, Map.of(QUESTION_KEY, body(question))));
+		Response response = call(client(current.timeout()), current.apiKey(), new Request(current.model(), state, Map.of(QUESTION_KEY, body(question))));
 		Answer answer = response == null || response.answers() == null ? null : response.answers().get(QUESTION_KEY);
 		if (answer == null) {
 			throw invalid("답이 없다");
@@ -58,11 +70,11 @@ public class JevAdapter {
 			usage == null ? null : usage.inputTokens(), usage == null ? null : usage.outputTokens());
 	}
 
-	private Response call(Request request) {
+	private Response call(RestClient client, String apiKey, Request request) {
 		try {
 			return client.post()
 				.uri("/v1/systemone")
-				.header(HttpHeaders.AUTHORIZATION, "Bearer " + properties.apiKey())
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(request)
 				.retrieve()

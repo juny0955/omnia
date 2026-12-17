@@ -2,6 +2,9 @@ package dev.junyoung.omnia.decision.internal.jev;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -78,8 +81,10 @@ class JevAdapterTests {
 	}
 
 	private JevAdapter adapter(String apiKey, Duration timeout) {
-		return new JevAdapter(new JevProperties(apiKey, "http://127.0.0.1:" + server.getAddress().getPort(), null,
-			timeout));
+		var properties = new JevProperties(apiKey, "http://127.0.0.1:" + server.getAddress().getPort(), null, timeout);
+		var settings = mock(DecisionSettingsService.class);
+		when(settings.snapshot()).thenReturn(new DecisionSettingsService.Snapshot(apiKey, properties.model(), timeout, 30, null));
+		return new JevAdapter(properties, settings);
 	}
 
 	private JevAdapter adapter() {
@@ -92,6 +97,22 @@ class JevAdapterTests {
 
 	private JsonNode sent() {
 		return JSON.readTree(requestBody);
+	}
+
+	@Test
+	@DisplayName("변경된 스냅샷의 키와 모델을 다음 호출에 사용한다")
+	void usesUpdatedSnapshot() {
+		responseBody = answer("{\"type\":\"noul\",\"noul\":0.5}");
+		var properties = new JevProperties("first", "http://127.0.0.1:" + server.getAddress().getPort(), null, Duration.ofSeconds(2));
+		var settings = mock(DecisionSettingsService.class);
+		when(settings.snapshot()).thenReturn(new DecisionSettingsService.Snapshot("first", "first-model", Duration.ofSeconds(2), 30, null),
+			new DecisionSettingsService.Snapshot("second", "second-model", Duration.ofSeconds(3), 30, null));
+		var adapter = new JevAdapter(properties, settings);
+		adapter.evaluate(new BooleanQuestion("질문"), "본문");
+		assertThat(authorization).isEqualTo("Bearer first");
+		adapter.evaluate(new BooleanQuestion("질문"), "본문");
+		assertThat(authorization).isEqualTo("Bearer second");
+		assertThat(sent().get("model").asString()).isEqualTo("second-model");
 	}
 
 	@Test
