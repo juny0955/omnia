@@ -25,7 +25,7 @@ export function ProviderCard({ provider, onChange }: { provider: Provider; onCha
           <h2>{provider.name}</h2>
           <StatusBadge enabled={provider.enabled} />
           <p>
-            {provider.baseUrl ?? '기본 주소'} · 키 {provider.maskedApiKey}
+            {provider.baseUrl ?? '기본 주소'} · {provider.maskedApiKey === null ? '키 없음' : `키 ${provider.maskedApiKey}`}
           </p>
         </div>
         <div className="actions">

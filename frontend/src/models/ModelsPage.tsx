@@ -56,7 +56,8 @@ export function ModelsPage() {
         >
           <TextField label="이름" name="name" maxLength={100} required />
           <TextField label="Base URL (OpenAI 호환, 비우면 기본 주소)" name="baseUrl" type="url" maxLength={500} />
-          <TextField label="API 키" name="apiKey" type="password" autoComplete="new-password" required />
+          <TextField label="API 키 (선택)" name="apiKey" type="password" autoComplete="new-password" />
+          <p className="note">로컬 LLM처럼 키가 필요 없으면 비워 둡니다</p>
         </FormDialog>
       )}
     </>

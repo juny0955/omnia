@@ -6,6 +6,7 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import './settings.css'
 
 type Decision = {
+  enabled: SettingValue<boolean>
   jevApiKey: SecretSettingValue
   jevModel: SettingValue<string>
   jevTimeoutSeconds: SettingValue<number>
@@ -27,15 +28,17 @@ const llmFields: FieldDefinition[] = [
 
 type Values = Record<string, SettingValue<string | number>>
 
-function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onSaved }: {
+function SettingsForm({ path, fields, settings, enabledSetting, secret, masterKeyConfigured, onSaved }: {
   path: string
   fields: FieldDefinition[]
   settings: Values
+  enabledSetting?: SettingValue<boolean>
   secret?: SecretSettingValue
   masterKeyConfigured?: boolean
   onSaved: () => Promise<void>
 }) {
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(({ name }) => [name, String(settings[name].value)])))
+  const [enabled, setEnabled] = useState(enabledSetting?.value ?? false)
   const [key, setKey] = useState('')
   const [clear, setClear] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -47,7 +50,7 @@ function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onS
     setInvalidFields((previous) => previous.filter((item) => item !== name))
     setSaved(false)
   }
-  const changed = fields.some(({ name }) => !clear.includes(name) && values[name] !== String(settings[name].value)) || !!key || clear.length > 0
+  const changed = (enabledSetting && !clear.includes('enabled') && enabled !== enabledSetting.value) || fields.some(({ name }) => !clear.includes(name) && values[name] !== String(settings[name].value)) || !!key || clear.length > 0
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -55,6 +58,7 @@ function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onS
     setInvalidFields(invalid)
     if (invalid.length) return
     const body: Record<string, unknown> = {}
+    if (enabledSetting && !clear.includes('enabled') && enabled !== enabledSetting.value) body.enabled = enabled
     for (const field of fields) {
       if (!clear.includes(field.name) && values[field.name] !== String(settings[field.name].value)) {
         body[field.name] = field.type === 'number' ? Number(values[field.name]) : values[field.name]
@@ -81,6 +85,7 @@ function SettingsForm({ path, fields, settings, secret, masterKeyConfigured, onS
 
   return (
     <form className="settings-form" onSubmit={submit} noValidate>
+      {enabledSetting && <OverrideField label="판단 모델 사용" name="enabled" type="boolean" hint="끄면 MCP 판단 도구가 거부되고 큐레이션은 큐레이터 LLM이 판단합니다." setting={enabledSetting} value={enabled} onChange={(value) => { setEnabled(Boolean(value)); setSaved(false) }} clear={clear.includes('enabled')} onClearChange={(value) => toggleClear('enabled', value)} disabled={pending} />}
       {secret && <SecretOverrideField label="Jev API 키" name="jevApiKey" setting={secret} value={key} onChange={(value) => { setKey(value); setSaved(false) }} clear={clear.includes('jevApiKey')} onClearChange={(value) => { toggleClear('jevApiKey', value); if (value) setKey('') }} disabled={pending} hint={masterKeyConfigured === false ? '마스터 키가 없어 Jev 키를 저장할 수 없습니다.' : undefined} />}
       {fields.map((field) => <div key={field.name}><OverrideField {...field} setting={settings[field.name]} value={values[field.name]} onChange={(value) => { setValues((previous) => ({ ...previous, [field.name]: String(value) })); setInvalidFields((previous) => previous.filter((item) => item !== field.name)); setSaved(false) }} clear={clear.includes(field.name)} onClearChange={(value) => toggleClear(field.name, value)} disabled={pending} />{invalidFields.includes(field.name) && <p className="error" role="alert">값을 입력하거나 설정 재정의 해제를 사용하세요.</p>}</div>)}
       {error && <p className="error" role="alert">{error}</p>}
@@ -97,7 +102,7 @@ function DecisionSection({ masterKeyConfigured }: { masterKeyConfigured?: boolea
   return <section className="card settings-card"><h2>판단 모델</h2>
     {resource.loading && !data && <p className="note">불러오는 중…</p>}
     {resource.error && !data && <p className="error" role="alert">{resource.error}</p>}
-    {data && <SettingsForm key={JSON.stringify(data)} path="/api/admin/settings/decision" fields={decisionFields} settings={data as unknown as Values} secret={data.jevApiKey} masterKeyConfigured={masterKeyConfigured} onSaved={async () => setCurrent(await api<Decision>('/api/admin/settings/decision'))} />}
+    {data && <SettingsForm key={JSON.stringify(data)} path="/api/admin/settings/decision" fields={decisionFields} settings={data as unknown as Values} enabledSetting={data.enabled} secret={data.jevApiKey} masterKeyConfigured={masterKeyConfigured} onSaved={async () => setCurrent(await api<Decision>('/api/admin/settings/decision'))} />}
   </section>
 }
 

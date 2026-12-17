@@ -3,7 +3,7 @@ export type Provider = {
   name: string
   apiType: 'OPENAI_COMPATIBLE'
   baseUrl: string | null
-  maskedApiKey: string
+  maskedApiKey: string | null
   enabled: boolean
 }
 

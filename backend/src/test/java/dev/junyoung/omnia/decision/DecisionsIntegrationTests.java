@@ -7,7 +7,10 @@ import static org.mockito.Mockito.when;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -25,6 +28,9 @@ import dev.junyoung.omnia.decision.internal.jev.JevResult;
 @Import(TestcontainersConfiguration.class)
 @DisplayName("판단 모듈 통합")
 class DecisionsIntegrationTests {
+
+	@MockitoSpyBean DecisionSettingsService settings;
+	@BeforeEach void enableDecision() { org.mockito.Mockito.doReturn(true).when(settings).enabled(); }
 
 	@MockitoBean
 	dev.junyoung.omnia.crypto.SecretCipher cipher;
