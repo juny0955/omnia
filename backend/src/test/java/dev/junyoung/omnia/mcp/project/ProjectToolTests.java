@@ -227,7 +227,9 @@ class ProjectToolTests {
 		for (String tool : List.of("project_context", "project_document_list", "project_task_list")) {
 			error(reader, tool, Map.of("projectId", missing), "프로젝트를 찾을 수 없다");
 		}
-		error(reader, "project_get", Map.of("id", missing), "프로젝트를 찾을 수 없다");
+		call(reader, "project_get", Map.of("id", missing))
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value("프로젝트를 찾을 수 없다. project_list에서 프로젝트 id를 확인한다."));
 		error(reader, "project_document_get", Map.of("id", missing), "문서를 찾을 수 없다");
 		error(reader, "project_task_get", Map.of("id", missing), "작업을 찾을 수 없다");
 		error(writer, "project_task_create", Map.of("projectId", missing, "title", "작업"), "프로젝트를 찾을 수 없다");
