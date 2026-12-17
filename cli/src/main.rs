@@ -76,11 +76,27 @@ fn run() -> Result<(), Box<dyn Error>> {
             Ok(())
         }
         Some("login") => {
-            let server = args.next().ok_or("usage: omnia login <server-url>")?;
-            if args.next().is_some() {
-                return Err("usage: omnia login <server-url>".into());
+            let usage = "usage: omnia login [--no-sync] <server-url>";
+            let mut server = None;
+            let mut no_sync = false;
+            for arg in args {
+                if arg == "--no-sync" && !no_sync {
+                    no_sync = true;
+                } else if !arg.starts_with('-') && server.is_none() {
+                    server = Some(arg);
+                } else {
+                    return Err(usage.into());
+                }
             }
-            login(&home()?, server)
+            let server = server.ok_or(usage)?;
+            let root = home()?;
+            login(&root, server)?;
+            if !no_sync {
+                sync_command(&root, false).map_err(|e| {
+                    format!("Login succeeded, but sync failed: {e}. Retry with omnia sync")
+                })?;
+            }
+            Ok(())
         }
         Some("import") => {
             let mut paths = Vec::new();
@@ -128,7 +144,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             sync_command(&home()?, force)
         }
-        _ => Err("usage: omnia login <server-url> | sync [--force]".into()),
+        _ => Err("usage: omnia login [--no-sync] <server-url> | sync [--force]".into()),
     }
 }
 fn main() {

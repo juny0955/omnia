@@ -32,3 +32,4 @@ install -m 755 "$tmp/omnia" "$staged"
 mv -f "$staged" "$install_dir/omnia"
 printf 'Installed %s/omnia\n' "$install_dir"
 case ":$PATH:" in *":$install_dir:"*) ;; *) printf 'Add %s to your PATH.\n' "$install_dir";; esac
+printf 'Run omnia login <server-url> to log in and sync.\n'

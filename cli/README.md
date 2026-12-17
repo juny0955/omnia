@@ -22,7 +22,7 @@ irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 
 ## 로그인과 동기화
 
-`omnia login https://server.example`을 실행하고 요청에 따라 머신 토큰을 입력하거나 표준 입력으로 전달합니다. 로그인은 토큰을 검증한 뒤 `~/.omnia/credentials.json`에 저장합니다.
+`omnia login https://server.example`을 실행하고 요청에 따라 머신 토큰을 입력하거나 표준 입력으로 전달합니다. 로그인은 토큰을 검증한 뒤 `~/.omnia/credentials.json`에 저장하고 자동으로 동기화합니다. 동기화를 건너뛰려면 `omnia login --no-sync https://server.example`을 실행합니다. 동기화에 실패해도 인증 정보는 유지되며 `omnia sync`로 다시 시도할 수 있습니다.
 
 `omnia sync`는 접근이 허용된 스킬을 설치합니다. Codex, Claude Code, Hermes는 각 설정 디렉터리로 감지하며 `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `HERMES_HOME`으로 해당 감지 경로를 바꿀 수 있습니다. Codex 스킬은 항상 `~/.agents/skills`에, Claude Code와 Hermes 스킬은 각 설정 디렉터리 아래 `skills`에 설치합니다. 공통 스킬은 감지된 각 도구에 복사하며 도구별 스킬이 우선합니다.
 

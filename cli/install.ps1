@@ -26,6 +26,7 @@ try {
     $destination = Join-Path $dir 'omnia.exe'
     if (Test-Path $destination) { [IO.File]::Replace($staged, $destination, [NullString]::Value) } else { [IO.File]::Move($staged, $destination) }
     Write-Host "Installed $destination"
+    Write-Host "Run omnia login <server-url> to log in and sync."
     if (($env:PATH -split ';') -notcontains $dir) { Write-Host "Add $dir to your PATH." }
 } finally {
     if ($staged -and (Test-Path $staged)) { Remove-Item -Force $staged }
