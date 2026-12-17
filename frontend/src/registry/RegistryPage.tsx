@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
+import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 
-export type Asset = { id: string; type: string; name: string; target: string; description: string | null; version: number }
+export type Asset = { id: string; type: string; name: string; target: string; description: string | null; version: number; isDefault: boolean }
 type FileEntry = { path: string; content: string }
 type Version = { version: number; createdAt: string }
 type Content = Version & { files: FileEntry[] }
@@ -84,10 +85,54 @@ export function RegistryPage() {
   const assets = useResource<Asset[]>(path)
   const [create, setCreate] = useState(false)
   const [selected, setSelected] = useState<Asset | null>(null)
+  const [defaultAsset, setDefaultAsset] = useState<Asset | null>(null)
   return <div className="platform-page"><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
     {assets.loading && <p className="note">불러오는 중…</p>}{assets.error && <p className="error" role="alert">{assets.error}</p>}
     {assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
-    {!!assets.data?.length && <div className="table-wrap"><table><thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead><tbody>{assets.data.map(a => <tr key={a.id}><td className="cell-wrap" data-label="이름"><span className="mono">{a.name}</span>{a.description && <small>{a.description}</small>}</td><td data-label="유형">{typeLabels[a.type] ?? a.type}</td><td data-label="대상">{targetLabels[a.target] ?? a.target}</td><td data-label="버전">v{a.version}</td><td className="row-actions"><button className="button button-secondary" onClick={() => setSelected(a)}>버전 보기</button></td></tr>)}</tbody></table></div>}
+    <p className="note">기본 자산은 새 머신을 만들 때 자동으로 접근이 허용되는 자산입니다.</p>
+    {!!assets.data?.length && (
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>이름</th><th>유형</th><th>대상</th><th>버전</th><th /></tr></thead>
+          <tbody>
+            {assets.data.map(a => (
+              <tr key={a.id}>
+                <td className="cell-wrap" data-label="이름">
+                  <span className="mono">{a.name}</span>{' '}
+                  {a.isDefault && <span className="badge">기본</span>}
+                  {a.description && <small>{a.description}</small>}
+                </td>
+                <td data-label="유형">{typeLabels[a.type] ?? a.type}</td>
+                <td data-label="대상">{targetLabels[a.target] ?? a.target}</td>
+                <td data-label="버전">v{a.version}</td>
+                <td className="row-actions">
+                  <div className="actions">
+                    <button className="button button-secondary" onClick={() => setSelected(a)} aria-label={`버전 보기 ${a.name} ${typeLabels[a.type] ?? a.type} ${targetLabels[a.target] ?? a.target}`}>
+                      버전 보기
+                    </button>
+                    <button className="button button-secondary" onClick={() => setDefaultAsset(a)} aria-label={`${a.isDefault ? '기본 해제' : '기본 지정'} ${a.name} ${typeLabels[a.type] ?? a.type} ${targetLabels[a.target] ?? a.target}`}>
+                      {a.isDefault ? '기본 해제' : '기본 지정'}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+    {defaultAsset && (
+      <ConfirmDialog
+        title={defaultAsset.isDefault ? '기본 해제' : '기본 지정'}
+        message={`${defaultAsset.name} (${typeLabels[defaultAsset.type] ?? defaultAsset.type}, ${targetLabels[defaultAsset.target] ?? defaultAsset.target}) 자산을 ${defaultAsset.isDefault ? '기본 해제하시겠습니까? 앞으로 만드는 머신에는 자동으로 허용되지 않으며, 이미 허용된 머신의 접근은 유지됩니다.' : '기본 지정하시겠습니까? 앞으로 만드는 머신에 자동으로 허용됩니다. 기존 머신은 바뀌지 않으므로 Machines의 자산 접근에서 허용해야 합니다.'}`}
+        confirmLabel={defaultAsset.isDefault ? '기본 해제' : '기본 지정'}
+        onClose={() => setDefaultAsset(null)}
+        onConfirm={async () => {
+          await api(`${path}/${defaultAsset.id}/default`, { method: defaultAsset.isDefault ? 'DELETE' : 'PUT' })
+          assets.reload()
+        }}
+      />
+    )}
     {create && <Editor initial={[{ path: '', content: '' }]} onClose={() => setCreate(false)} onSaved={assets.reload} />}
     {selected && <Details asset={assets.data?.find(a => a.id === selected.id) ?? selected} onClose={() => setSelected(null)} onSaved={assets.reload} />}
   </div>
