@@ -1,4 +1,5 @@
-use omnia::sync::{self, Asset, Reporter, Settings, Summary, Tool};
+use omnia::skill::Tool;
+use omnia::sync::{self, Asset, Reporter, Settings, Summary};
 use serde::{Deserialize, Serialize};
 use std::{
     env,
@@ -227,7 +228,12 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
             });
         }
     }
+    let skill_handler = omnia::skill::Handler(tools);
+    let instruction_handler = omnia::sync_instruction::Handler(instruction_tools);
+    let mut handlers: Vec<&dyn sync::Handler> = Vec::new();
+    handlers.push(&skill_handler);
     let client = client()?;
+    handlers.push(&instruction_handler);
     let get = |path: &str| -> Result<reqwest::blocking::Response, Box<dyn Error>> {
         Ok(client
             .get(format!("{}{}", credentials.server, path))
@@ -238,7 +244,10 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     let list: Vec<Summary> = get("/api/machine/assets")?.json()?;
     let mut assets = Vec::new();
     for summary in list {
-        if summary.kind != "SKILL" && summary.kind != "INSTRUCTION" {
+        if !handlers
+            .iter()
+            .any(|handler| handler.kind() == summary.kind)
+        {
             println!("Unsupported asset type: {}", safe_text(&summary.kind));
             continue;
         }
@@ -269,34 +278,13 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         }
         assets.push(asset);
     }
-    let skills: Vec<_> = assets
-        .iter()
-        .filter(|a| a.kind == "SKILL")
-        .cloned()
-        .collect();
-    let instructions: Vec<_> = assets
-        .into_iter()
-        .filter(|a| a.kind == "INSTRUCTION")
-        .collect();
-    let planned = sync::plan(&skills, &tools)?;
-    let state_path = dir.join("state.json");
-    let mut state = sync::load_state(&state_path)?;
-    sync::apply(
-        planned,
-        &tools,
-        &state_path,
-        &mut state,
+    sync::run(
+        &handlers,
+        &assets,
+        &dir.join("state.json"),
         force,
         &mut TerminalReporter,
     )?;
-    omnia::instruction::apply(
-        &instructions,
-        &instruction_tools,
-        &state_path,
-        &mut state,
-        force,
-        &mut TerminalReporter,
-    );
     Ok(())
 }
 
