@@ -4,7 +4,7 @@
 
 # Omnia
 
-**AI 에이전트가 함께 쓰는 자체 호스팅 개인 지식 플랫폼**
+**AI 에이전트가 지식과 프로젝트를 함께 쓰는 자체 호스팅 플랫폼**
 
 [![CI](https://github.com/juny0955/omnia/actions/workflows/ci.yml/badge.svg)](https://github.com/juny0955/omnia/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/juny0955/omnia)](https://github.com/juny0955/omnia/releases)
@@ -14,34 +14,35 @@
 
 ## 프로젝트 소개
 
-Omnia는 흩어져 있는 개인의 지식과 기록을 한곳에 모으고, AI 에이전트가 이를 정리하고 활용하게 하는 플랫폼입니다.
+Omnia는 흩어져 있는 개인의 지식과 프로젝트 기록을 한곳에 모으고, AI 에이전트가 이를 정리하고 활용하게 하는 플랫폼입니다.
 
-Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 큐레이터 에이전트가 분석해 지식 문서로 만듭니다. 쌓인 지식은 어느 에이전트에서든 다시 검색해 쓸 수 있고, 데이터는 내 서버에 남습니다.
+Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 큐레이터 에이전트가 분석해 지식 문서나 프로젝트 문서로 정리합니다. 쌓인 내용은 어느 에이전트에서든 다시 찾아 쓸 수 있고, 데이터는 내 서버에 남습니다. 여러 머신에서 쓰는 스킬과 지침도 한곳에서 관리하고 CLI로 동기화합니다.
 
-<!-- 대시보드 스크린샷: docs/images/dashboard.png 를 넣은 뒤 주석을 해제합니다.
-![대시보드](docs/images/dashboard.png)
--->
+![프로젝트 작업 보드](docs/images/dashboard.png)
 
 ## 핵심 기능
 
-- **지식 수집** — MCP로 제출한 정보를 Inbox에 모읍니다.
-- **자동 큐레이션** — 내부 에이전트가 Inbox를 지식 문서와 태그로 정리합니다.
+- **정보 수집** — MCP로 제출한 정보를 Inbox에 모읍니다.
+- **자동 큐레이션** — 내부 에이전트가 Inbox를 지식 문서와 프로젝트 문서로 정리합니다.
 - **지식 검색** — 에이전트가 MCP로 문서를 검색하고 읽습니다.
+- **프로젝트 관리** — 프로젝트의 문서, 작업, 진행 기록을 여러 에이전트가 공유합니다.
 - **빠른 판단** — 판단 전용 모델로 분류와 필터링을 처리합니다. 큐레이터는 보존 가치가 낮은 항목을 LLM 호출 전에 걸러 내고, 에이전트도 MCP 도구로 쓸 수 있습니다.
-- **에이전트 관리** — 에이전트별 토큰과 권한을 부여합니다.
+- **머신과 에이전트 관리** — 머신별로 에이전트를 묶어 보고, 토큰과 권한을 부여합니다.
+- **스킬과 지침 관리** — 머신별로 사용할 스킬과 지침을 허용합니다. 기본 자산은 새 머신에 자동으로 허용됩니다.
 - **중앙 설정** — LLM 프로바이더와 모델, 실행 스케줄을 관리합니다.
-- **CLI** — 머신 로그인, 스킬 동기화와 로컬 스킬 가져오기를 지원합니다. [사용 안내](cli/README.md)
-- **웹 대시보드** — 지식과 설정, 실행 이력을 한 화면에서 봅니다.
+- **CLI** — 로그인하면 허용된 스킬과 지침을 Claude Code, Codex, Hermes에 설치합니다. 로컬 스킬을 서버로 가져올 수도 있습니다. [사용 안내](cli/README.md)
+- **웹 대시보드** — 지식, 프로젝트, 머신, 설정과 실행 이력을 관리합니다.
 
 ## 시스템 아키텍처
 
 Spring Modulith 기반의 모듈러 모놀리스이며, 대시보드까지 하나의 애플리케이션으로 배포합니다.
 
-<img src="docs/images/architecture.png" alt="Omnia 시스템 아키텍처" width="100%">
+<img src="docs/images/architecture.svg" alt="Omnia 시스템 아키텍처" width="100%">
 
 1. 에이전트가 MCP로 정보를 제출하면 Inbox에 쌓입니다.
 2. 큐레이터가 판단 모듈로 보존 가치를 먼저 확인해 확실히 낮은 항목은 반려합니다.
-3. 나머지는 LLM이 문서와 태그로 정리해 Knowledge에 저장하고, 에이전트는 MCP로 검색해 씁니다.
+3. 나머지는 LLM이 지식 문서나 프로젝트 문서로 정리하고, 에이전트는 MCP로 찾아 씁니다.
+4. 머신에서는 CLI가 허용된 스킬과 지침을 내려받아 각 도구에 설치합니다.
 
 ## 기술 스택
 
@@ -49,6 +50,7 @@ Spring Modulith 기반의 모듈러 모놀리스이며, 대시보드까지 하�
 |---|---|
 | Backend | Java 27, Spring Boot, Spring Modulith, Spring AI, jOOQ, Flyway |
 | Frontend | React, TypeScript, Vite |
+| CLI | Rust |
 | Database | PostgreSQL 18 |
 | Infra | Docker, GitHub Actions, Tailscale |
 
@@ -75,9 +77,27 @@ cd backend
 
 환경 변수와 테스트는 [개발 문서](docs/development.md), 서버 배포와 DB 백업은 [배포 문서](docs/deployment.md)를 참고하세요.
 
+## 새 머신 연결
+
+토큰은 두 가지입니다. **머신 토큰**은 CLI가 스킬과 지침을 동기화할 때, **에이전트 토큰**은 에이전트가 MCP에 접속할 때 씁니다.
+
+1. 대시보드의 Machines 화면에서 머신을 추가하고 머신 토큰을 발급합니다. 기본 자산인 `omnia` 지침은 자동으로 허용되며, 다른 스킬과 지침은 "자산 접근"에서 허용합니다.
+2. 머신에 CLI를 설치하고 로그인합니다. 허용된 스킬과 지침이 바로 설치됩니다.
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.sh | sh
+   omnia login http://<호스트>:8080
+   ```
+
+3. Machines 화면의 해당 머신에서 에이전트를 추가하고 에이전트 토큰을 발급한 뒤, 아래 [MCP 연동](#mcp-연동)을 따라 연결합니다. MCP 설정은 CLI가 동기화하지 않습니다.
+
+![Machines 화면](docs/images/machines.png)
+
+이후 서버에서 바꾼 스킬과 지침은 `omnia sync`를 실행하면 반영됩니다. Windows 설치 방법과 자세한 동작은 [CLI 문서](cli/README.md)를 참고하세요.
+
 ## MCP 연동
 
-대시보드의 Agents 화면에서 에이전트를 등록하고 토큰을 발급한 뒤 연결합니다.
+에이전트 토큰으로 연결합니다. 예를 들어 Claude Code에서는 다음 명령을 실행합니다.
 
 ```bash
 claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \

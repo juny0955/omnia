@@ -26,7 +26,18 @@ cd backend
 ./gradlew jooqCodegen
 ```
 
-이 명령은 `DB_URL`에 지정된 데이터베이스에 마이그레이션을 적용합니다.
+이 명령은 `DB_URL`에 지정된 데이터베이스에 마이그레이션을 적용합니다. 개발 DB를 바꾸지 않으려면 임시 DB를 지정합니다.
+
+```bash
+docker run -d --rm --name omnia-codegen -p 127.0.0.1:55433:5432 \
+  -e POSTGRES_DB=omnia -e POSTGRES_USER=omnia -e POSTGRES_PASSWORD=omnia postgres:18
+until docker exec omnia-codegen pg_isready -h 127.0.0.1 -U omnia; do sleep 1; done
+
+DB_URL=jdbc:postgresql://127.0.0.1:55433/omnia DB_USER=omnia DB_PASSWORD=omnia \
+  ./gradlew --no-daemon jooqCodegen
+
+docker stop omnia-codegen
+```
 
 ## 대시보드 개발
 

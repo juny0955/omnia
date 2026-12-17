@@ -16,7 +16,7 @@ irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 
 저장소를 받은 경우에는 `sh cli/install.sh` 또는 `powershell -ExecutionPolicy Bypass -File cli/install.ps1`을 실행해도 됩니다. 최신 정식 릴리스를 내려받아 SHA256SUMS를 검증한 뒤 기존 바이너리를 교체합니다. 업데이트할 때도 같은 명령을 실행합니다.
 
-특정 릴리스나 Pre-release를 설치하려면 `OMNIA_VERSION`에 태그를 지정합니다. `OMNIA_INSTALL_DIR`로 설치 경로를 바꿀 수 있습니다. 기본 경로는 Unix의 `~/.local/bin`과 Windows의 `%LOCALAPPDATA%\Omnia\bin`입니다. PATH에 해당 경로가 없으면 직접 추가하세요. 제거하려면 설치 디렉터리의 `omnia` 또는 `omnia.exe`를 삭제합니다. 인증 정보와 동기화한 스킬은 별도로 남습니다.
+특정 릴리스나 Pre-release를 설치하려면 `OMNIA_VERSION`에 태그를 지정합니다. `OMNIA_INSTALL_DIR`로 설치 경로를 바꿀 수 있습니다. 기본 경로는 Unix의 `~/.local/bin`과 Windows의 `%LOCALAPPDATA%\Omnia\bin`입니다. PATH에 해당 경로가 없으면 직접 추가하세요. 제거하려면 설치 디렉터리의 `omnia` 또는 `omnia.exe`를 삭제합니다. 인증 정보와 동기화한 스킬, 지침은 별도로 남습니다.
 
 직접 빌드하려면 이 디렉터리에서 `cargo build --release`를 실행합니다.
 
@@ -24,7 +24,7 @@ irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 
 `omnia login https://server.example`을 실행하고 요청에 따라 머신 토큰을 입력하거나 표준 입력으로 전달합니다. 로그인은 토큰을 검증한 뒤 `~/.omnia/credentials.json`에 저장하고 자동으로 동기화합니다. 동기화를 건너뛰려면 `omnia login --no-sync https://server.example`을 실행합니다. 동기화에 실패해도 인증 정보는 유지되며 `omnia sync`로 다시 시도할 수 있습니다.
 
-`omnia sync`는 접근이 허용된 스킬을 설치합니다. Codex, Claude Code, Hermes는 각 설정 디렉터리로 감지하며 `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `HERMES_HOME`으로 해당 감지 경로를 바꿀 수 있습니다. Codex 스킬은 항상 `~/.agents/skills`에, Claude Code와 Hermes 스킬은 각 설정 디렉터리 아래 `skills`에 설치합니다. 공통 스킬은 감지된 각 도구에 복사하며 도구별 스킬이 우선합니다.
+`omnia sync`는 접근이 허용된 스킬과 지침을 설치합니다. 지침은 [지침 동기화](#지침-동기화)를 참고하세요. Codex, Claude Code, Hermes는 각 설정 디렉터리로 감지하며 `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `HERMES_HOME`으로 해당 감지 경로를 바꿀 수 있습니다. Codex 스킬은 항상 `~/.agents/skills`에, Claude Code와 Hermes 스킬은 각 설정 디렉터리 아래 `skills`에 설치합니다. 공통 스킬은 감지된 각 도구에 복사하며 도구별 스킬이 우선합니다.
 
 감지된 도구를 비활성화하려면 `~/.omnia/config.json`을 만듭니다.
 
