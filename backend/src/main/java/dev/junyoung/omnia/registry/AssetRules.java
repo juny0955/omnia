@@ -2,7 +2,7 @@ package dev.junyoung.omnia.registry;
 
 import java.util.regex.Pattern;
 
-final class AssetRules {
+public final class AssetRules {
 
 	static final int NAME_MAX = 100;
 	static final int DESCRIPTION_MAX = 500;
@@ -53,4 +53,12 @@ final class AssetRules {
 		}
 		return files.stream().sorted(java.util.Comparator.comparing(AssetFile::path)).toList();
 	}
+	public static void validateTypeFiles(AssetType type, java.util.List<AssetFile> files) {
+		if (type == AssetType.INSTRUCTION && (files.size() != 1 || !files.get(0).path().equals("INSTRUCTION.md")
+			|| files.get(0).content().isBlank() || files.get(0).content().contains("<!-- omnia:begin -->")
+			|| files.get(0).content().contains("<!-- omnia:end -->"))) {
+			throw new IllegalArgumentException("invalid instruction files");
+		}
+	}
+
 }

@@ -62,4 +62,22 @@ class AssetCommandTests {
 		assertThatIllegalArgumentException().isThrownBy(() -> new PublishAssetCommand(UUID.randomUUID(), files));
 	}
 
+	@Test
+	@DisplayName("지침 등록은 파일과 본문을 검증한다")
+	void validatesInstructionRegistration() {
+		var valid = List.of(new AssetFile("INSTRUCTION.md", "내용"));
+		assertThat(new RegisterAssetCommand(AssetType.INSTRUCTION, "instruction", AssetTarget.COMMON, null, valid).files()).isEqualTo(valid);
+		for (var files : invalidInstructions()) {
+			assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.INSTRUCTION, "instruction", AssetTarget.COMMON, null, files));
+		}
+	}
+
+	static List<List<AssetFile>> invalidInstructions() {
+		return List.of(List.of(new AssetFile("other.md", "내용")),
+			List.of(new AssetFile("INSTRUCTION.md", "내용"), new AssetFile("other.md", "내용")),
+			List.of(new AssetFile("INSTRUCTION.md", " \n")),
+			List.of(new AssetFile("INSTRUCTION.md", "x <!-- omnia:begin -->")),
+			List.of(new AssetFile("INSTRUCTION.md", "<!-- omnia:end --> x")));
+	}
+
 }

@@ -74,6 +74,11 @@ public class AssetRepository {
 		return dsl.fetchExists(ASSET, ASSET.ID.eq(assetId));
 	}
 
+	public Optional<AssetType> findType(UUID assetId) {
+		return dsl.select(ASSET.TYPE).from(ASSET).where(ASSET.ID.eq(assetId))
+			.fetchOptional(r -> AssetType.valueOf(r.value1()));
+	}
+
 	public void touchAsset(UUID assetId) {
 		dsl.update(ASSET)
 			.set(ASSET.UPDATED_AT, DSL.currentOffsetDateTime())

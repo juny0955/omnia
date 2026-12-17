@@ -62,4 +62,19 @@ class AssetAdminApiTests {
 			.content("{\"type\":\"SKILL\",\"name\":\"sample\",\"target\":\"COMMON\",\"files\":[{\"path\":\"../bad\",\"content\":\"x\"}]}"))
 			.andExpect(status().isBadRequest());
 	}
+	@Test
+	@DisplayName("잘못된 지침 등록과 게시는 400을 반환한다")
+	void rejectsInvalidInstruction() throws Exception {
+		String auth = "Bearer " + tokens.issue().token();
+		String prefix = "{\"type\":\"INSTRUCTION\",\"name\":\"instruction\",\"target\":\"COMMON\",\"files\":[{\"path\":\"INSTRUCTION.md\",\"content\":\"";
+		mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
+			.content(prefix + " \"}]}" )).andExpect(status().isBadRequest());
+		String response = mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
+			.content(prefix + "valid\"}]}" )).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String id = JsonPath.read(response, "$.id");
+		mvc.perform(post("/api/admin/assets/" + id + "/versions").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"files\":[{\"path\":\"INSTRUCTION.md\",\"content\":\"<!-- omnia:end -->\"}]}"))
+			.andExpect(status().isBadRequest());
+	}
+
 }
