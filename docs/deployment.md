@@ -22,7 +22,7 @@ VPS에는 Docker, Tailscale, PostgreSQL 18, `deploy` 계정, `/opt/omnia/.env`�
 
 대시보드는 같은 앱에서 `http://<SERVER_ADDRESS>:8080/`으로 열립니다. 로컬에서 jar에 담으려면 `frontend/`에서 `npm ci && npm run build`를 먼저 실행합니다.
 
-대시보드 Settings에서 Jev API 키와 판단 도구 호출 한도, LLM 호출 설정을 관리하고 Curation에서 판단 사용 여부와 임계값·한도를 관리합니다. 환경 변수나 설정 파일로도 값을 지정할 수 있으며 대시보드 설정이 우선합니다. Jev 키를 대시보드에 저장하려면 `OMNIA_LLM_MASTER_KEY`가 필요하며 `OMNIA_JEV_API_KEY` 환경 변수로도 키를 지정할 수 있습니다.
+대시보드 Settings에서 Jev API 키와 판단 도구 호출 한도, LLM 호출 설정을 관리하고 Curation에서 판단 사용 여부와 임계값·한도를 관리합니다. 환경 변수나 설정 파일로도 값을 지정할 수 있으며 대시보드 설정이 우선합니다. 판단 모델 사용과 큐레이션 판단 사용은 기본적으로 꺼져 있으며 대시보드에서만 켤 수 있습니다. 기존 서버를 업그레이드하면 두 스위치가 꺼져 큐레이터 LLM 라우팅으로 바뀝니다. Jev를 계속 쓰려면 Settings의 「판단 모델 사용」과 Curation의 「판단 사용」을 켜세요. Jev 키를 대시보드에 저장하려면 `OMNIA_LLM_MASTER_KEY`가 필요하며 `OMNIA_JEV_API_KEY` 환경 변수로도 키를 지정할 수 있습니다.
 
 ## DB 백업
 
