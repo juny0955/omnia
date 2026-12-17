@@ -17,12 +17,12 @@ public record UpdateCurationTuningRequest() {
 			JsonNode node = field.getValue();
 			switch (name) {
 				case "clear" -> {
-					if (!node.isArray()) throw new IllegalArgumentException(name);
-					node.forEach(v -> { if (!v.isTextual()) throw new IllegalArgumentException(name); clear.add(v.textValue()); });
+					if (!node.isArray()) throw new IllegalArgumentException("clear는 문자열 배열이어야 합니다");
+					node.forEach(v -> { if (!v.isTextual()) throw new IllegalArgumentException("clear는 문자열 배열이어야 합니다"); clear.add(v.textValue()); });
 				}
-				case "decisionEnabled" -> { if (!node.isBoolean()) throw new IllegalArgumentException(name); values.put(name, node.booleanValue()); }
-				case "rejectBelow", "domainThreshold", "projectThreshold" -> { if (!node.isNumber()) throw new IllegalArgumentException(name); values.put(name, node.doubleValue()); }
-				case "maxConsecutiveFailures", "maxChanges" -> { if (!node.isIntegralNumber() || !node.canConvertToInt()) throw new IllegalArgumentException(name); values.put(name, node.intValue()); }
+				case "decisionEnabled" -> { if (!node.isBoolean()) throw new IllegalArgumentException(name + "는 참 또는 거짓이어야 합니다"); values.put(name, node.booleanValue()); }
+				case "rejectBelow", "domainThreshold", "projectThreshold" -> { if (!node.isNumber()) throw new IllegalArgumentException(name + "는 숫자여야 합니다"); values.put(name, node.doubleValue()); }
+				case "maxConsecutiveFailures", "maxChanges" -> { if (!node.isIntegralNumber() || !node.canConvertToInt()) throw new IllegalArgumentException(name + "는 1~100 사이의 정수여야 합니다"); values.put(name, node.intValue()); }
 				default -> throw new IllegalArgumentException("알 수 없는 설정: " + name);
 			}
 		});

@@ -40,19 +40,26 @@ public class CurationTuningService {
 	public void update(UpdateTuningCommand command) {
 		Map<String, Object> values = command.values();
 		Set<String> clear = command.clear();
-		if (!FIELDS.containsAll(values.keySet()) || !FIELDS.containsAll(clear) || clear.stream().anyMatch(values::containsKey))
-			throw new IllegalArgumentException("알 수 없거나 중복된 설정");
+		for (String name : values.keySet()) {
+			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 설정: " + name);
+		}
+		for (String name : clear) {
+			if (!FIELDS.contains(name)) throw new IllegalArgumentException("알 수 없는 설정: " + name);
+			if (values.containsKey(name))
+				throw new IllegalArgumentException("같은 설정을 값과 clear에 함께 지정할 수 없습니다: " + name);
+		}
 		values.forEach((name, v) -> {
 			switch (name) {
-				case "decisionEnabled" -> { if (!(v instanceof Boolean)) throw new IllegalArgumentException(name); }
+				case "decisionEnabled" -> { if (!(v instanceof Boolean)) throw new IllegalArgumentException(name + "는 참 또는 거짓이어야 합니다"); }
 				case "rejectBelow", "domainThreshold", "projectThreshold" -> {
 					if (!(v instanceof Double d) || !Double.isFinite(d) || d < 0 || d > 1 || (name.equals("rejectBelow") && d == 1))
-						throw new IllegalArgumentException(name);
+						throw new IllegalArgumentException(name + (name.equals("rejectBelow")
+							? "는 0 이상 1 미만이어야 합니다" : "는 0 이상 1 이하여야 합니다"));
 				}
 				case "maxConsecutiveFailures", "maxChanges" -> {
-					if (!(v instanceof Integer n) || n < 1 || n > 100) throw new IllegalArgumentException(name);
+					if (!(v instanceof Integer n) || n < 1 || n > 100) throw new IllegalArgumentException(name + "는 1~100 사이의 정수여야 합니다");
 				}
-				default -> throw new IllegalArgumentException(name);
+				default -> throw new IllegalArgumentException("알 수 없는 설정: " + name);
 			}
 		});
 		settings.updateTuning(values, clear);

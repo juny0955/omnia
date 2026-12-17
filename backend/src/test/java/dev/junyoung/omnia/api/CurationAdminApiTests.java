@@ -87,13 +87,24 @@ class CurationAdminApiTests {
 		mvc.perform(get(BASE + "/tuning")).andExpect(status().isUnauthorized());
 		mvc.perform(patch(BASE + "/tuning").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isUnauthorized());
-		json(patch(BASE + "/tuning"), "{\"rejectBelow\":1}").andExpect(status().isBadRequest());
-		json(patch(BASE + "/tuning"), "{\"unknown\":1}").andExpect(status().isBadRequest());
+		assertTuningError("{\"rejectBelow\":1}", "rejectBelow는 0 이상 1 미만이어야 합니다");
+		assertTuningError("{\"maxChanges\":0}", "maxChanges는 1~100 사이의 정수여야 합니다");
+		assertTuningError("{\"clear\":[1]}", "clear는 문자열 배열이어야 합니다");
+		assertTuningError("{\"unknown\":1}", "알 수 없는 설정: unknown");
+		assertTuningError("{\"clear\":[\"unknown\"]}", "알 수 없는 설정: unknown");
+		assertTuningError("{\"maxChanges\":1,\"clear\":[\"maxChanges\"]}",
+			"같은 설정을 값과 clear에 함께 지정할 수 없습니다: maxChanges");
 		json(patch(BASE + "/tuning"), "{\"maxChanges\":5}").andExpect(status().isNoContent());
 		String body = getJson(BASE + "/tuning").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		assertThat(JsonPath.<Integer>read(body, "$.maxChanges.value")).isEqualTo(5);
 		assertThat(JsonPath.<String>read(body, "$.maxChanges.source")).isEqualTo("DATABASE");
 		json(patch(BASE + "/tuning"), "{\"clear\":[\"maxChanges\"]}").andExpect(status().isNoContent());
+	}
+
+	private void assertTuningError(String request, String message) throws Exception {
+		String body = json(patch(BASE + "/tuning"), request).andExpect(status().isBadRequest())
+			.andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<String>read(body, "$.detail")).isEqualTo(message);
 	}
 
 	@Test
