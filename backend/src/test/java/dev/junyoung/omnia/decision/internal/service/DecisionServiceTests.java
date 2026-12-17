@@ -14,10 +14,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import dev.junyoung.omnia.decision.settings.DecisionSettings;
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.BooleanQuestion;
 import dev.junyoung.omnia.decision.ChoiceDecision;
@@ -38,7 +40,19 @@ class DecisionServiceTests {
 
 	JevAdapter jev = mock(JevAdapter.class);
 	HistoryRecorder recorder = mock(HistoryRecorder.class);
-	DecisionService service = new DecisionService(jev, recorder);
+	DecisionSettings settings = mock(DecisionSettings.class);
+	DecisionService service = new DecisionService(jev, recorder, settings);
+
+	@BeforeEach void enable() { when(settings.enabled()).thenReturn(true); }
+
+	@Test
+	@DisplayName("꺼져 있으면 호출과 이력을 남기지 않는다")
+	void disabled() {
+		when(settings.enabled()).thenReturn(false);
+		assertThatThrownBy(() -> service.decide(new Policy<>("p", new BooleanQuestion("질문")), "본문", null))
+			.isInstanceOf(DecisionUnavailableException.class).hasMessage("판단 모델이 꺼져 있다");
+		verifyNoInteractions(jev, recorder);
+	}
 	UUID agentId = UUID.randomUUID();
 
 	private HistoryEntry recorded() {
@@ -175,7 +189,7 @@ class DecisionServiceTests {
 	void historyFailureDoesNotAffectResult() {
 		DecisionHistoryRepository repository = mock(DecisionHistoryRepository.class);
 		doThrow(new IllegalStateException("DB 오류")).when(repository).insert(any());
-		DecisionService withRealRecorder = new DecisionService(jev, new HistoryRecorder(repository));
+		DecisionService withRealRecorder = new DecisionService(jev, new HistoryRecorder(repository), settings);
 		BooleanQuestion question = new BooleanQuestion("질문");
 		when(jev.evaluate(question, "본문")).thenReturn(new JevResult<>(new BooleanDecision(0.4), "m", 1, 1));
 

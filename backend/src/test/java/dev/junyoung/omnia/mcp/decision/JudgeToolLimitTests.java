@@ -15,6 +15,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +45,8 @@ import dev.junyoung.omnia.decision.Decisions;
 @DisplayName("판단 도구의 입력 상한과 호출량 제한")
 class JudgeToolLimitTests {
 
+	@MockitoSpyBean DecisionSettingsService settings;
+
 	private static final String SHORT = """
 		{"state":"짧은 글","instructions":"질문?"}""";
 
@@ -59,6 +63,7 @@ class JudgeToolLimitTests {
 
 	@BeforeEach
 	void setUp() {
+		org.mockito.Mockito.doReturn(true).when(settings).enabled();
 		token = newToken();
 		doReturn(new BooleanDecision(0.5)).when(decisions).decide(any(), anyString(), any());
 	}
@@ -76,6 +81,25 @@ class JudgeToolLimitTests {
 			.content("""
 				{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"%s","arguments":%s}}"""
 				.formatted(tool, arguments)));
+	}
+
+	@Test
+	@DisplayName("꺼진 도구는 호출량을 차감하지 않는다")
+	void disabledDoesNotConsumeQuota() throws Exception {
+		org.mockito.Mockito.doReturn(false).when(settings).enabled();
+		for (String tool : new String[] {"judge_boolean", "judge_choice", "judge_score"}) {
+			String arguments = switch (tool) {
+				case "judge_choice" -> "{\"state\":\"x\",\"instructions\":\"q\",\"choices\":{\"a\":\"a\",\"b\":\"b\"}}";
+				case "judge_score" -> "{\"state\":\"x\",\"instructions\":\"q\",\"levels\":[\"a\",\"b\"]}";
+				default -> SHORT;
+			};
+			call(token, tool, arguments).andExpect(jsonPath("$.result.isError").value(true))
+				.andExpect(jsonPath("$.result.content[0].text").value(containsString("판단 모델이 꺼져 있습니다. 직접 판단하세요.")));
+		}
+		verifyNoInteractions(decisions);
+		org.mockito.Mockito.doReturn(true).when(settings).enabled();
+		call(token, "judge_boolean", SHORT).andExpect(jsonPath("$.result.isError").value(false));
+		call(token, "judge_boolean", SHORT).andExpect(jsonPath("$.result.isError").value(false));
 	}
 
 	@Test

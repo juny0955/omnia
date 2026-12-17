@@ -43,6 +43,15 @@ class DecisionSettingsMissingMasterKeyTests {
 	}
 
 	@Test
+	@DisplayName("키 없이 판단 모델을 켜면 거부한다")
+	void rejectsEnableWithoutKey() throws Exception {
+		mvc.perform(patch("/api/admin/settings/decision").header("Authorization", "Bearer " + tokens.issue().token())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"enabled\":true}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("Jev API 키를 먼저 설정해야 합니다"));
+	}
+
+	@Test
 	@DisplayName("마스터 키 없이 Jev 키를 저장하면 503을 반환한다")
 	void missingMasterKey() throws Exception {
 		mvc.perform(patch("/api/admin/settings/decision").header("Authorization", "Bearer " + tokens.issue().token())

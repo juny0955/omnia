@@ -22,6 +22,7 @@ import dev.junyoung.omnia.decision.Policy;
 import dev.junyoung.omnia.decision.Question;
 import dev.junyoung.omnia.decision.ScoreDecision;
 import dev.junyoung.omnia.decision.ScoreQuestion;
+import dev.junyoung.omnia.decision.settings.DecisionSettings;
 import dev.junyoung.omnia.mcp.internal.CurrentAgent;
 import lombok.RequiredArgsConstructor;
 
@@ -36,6 +37,7 @@ public class JudgeTools {
 	static final String POLICY_ID = "mcp.adhoc";
 
 	private final Decisions decisions;
+	private final DecisionSettings settings;
 	private final DecisionRateLimiter rateLimiter;
 	private final DecisionToolProperties properties;
 
@@ -152,6 +154,7 @@ public class JudgeTools {
 	 * 응답 내용이 섞일 수 있는 원인은 떼고 우리가 만든 메시지만 에이전트에게 보낸다.
 	 */
 	private <D extends Decision> D decide(Question<D> question, String state) {
+		if (!settings.enabled()) throw new DecisionUnavailableException("판단 모델이 꺼져 있습니다. 직접 판단하세요.", null);
 		UUID agentId = CurrentAgent.get().agentId();
 		Duration wait = rateLimiter.acquire(agentId);
 		if (!wait.isZero())

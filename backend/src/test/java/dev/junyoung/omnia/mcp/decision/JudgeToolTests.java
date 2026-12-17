@@ -17,7 +17,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import dev.junyoung.omnia.decision.internal.settings.DecisionSettingsService;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,6 +52,9 @@ import dev.junyoung.omnia.decision.ScoreQuestion;
 @Transactional
 @DisplayName("판단 도구 호출")
 class JudgeToolTests {
+
+	@MockitoSpyBean DecisionSettingsService settings;
+	@BeforeEach void enableDecision() { org.mockito.Mockito.doReturn(true).when(settings).enabled(); }
 
 	@Autowired
 	MockMvc mvc;
