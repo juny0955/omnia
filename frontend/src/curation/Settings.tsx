@@ -6,6 +6,7 @@ import type { Model, Provider } from '../models/types.ts'
 
 import type { Setting, Option } from './types.ts'
 import { SettingsForm } from './SettingsForm.tsx'
+import { Tuning } from './Tuning.tsx'
 
 export function Settings() {
   const setting = useResource<Setting>('/api/admin/curation/settings')
@@ -58,6 +59,7 @@ export function Settings() {
           onSubmitting={() => setSaved(false)}
         />
       )}
+      <Tuning />
     </>
   )
 }

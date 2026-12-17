@@ -12,6 +12,25 @@
   margin-top: 16px;
 }
 
+.ops-curation .curation-tuning {
+  max-width: 640px;
+  margin-top: 32px;
+}
+
+.ops-curation .curation-tuning h2 {
+  margin: 0 0 8px;
+}
+
+.ops-curation .curation-tuning-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.ops-curation .curation-tuning-form .note {
+  margin: 0;
+}
+
 .curation-cron {
   display: flex;
   flex-direction: column;
