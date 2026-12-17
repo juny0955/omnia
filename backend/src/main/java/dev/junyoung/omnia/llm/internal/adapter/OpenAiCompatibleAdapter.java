@@ -24,13 +24,19 @@ class OpenAiCompatibleAdapter implements ChatModelAdapter {
 	public ChatModel create(AdapterConfig config) {
 		var effective = settings.clientSettings();
 		OpenAiChatOptions.Builder options = OpenAiChatOptions.builder()
-			.apiKey(config.apiKey())
+			.apiKey(config.apiKey() == null ? "no-auth-placeholder" : config.apiKey())
 			.model(config.modelIdentifier())
 			.timeout(effective.timeout())
 			.maxRetries(effective.maxRetries());
 		if (config.baseUrl() != null) {
 			options.baseUrl(config.baseUrl());
 		}
-		return OpenAiChatModel.builder().options(options.build()).build();
+		var builder = OpenAiChatModel.builder().options(options.build());
+		if (config.apiKey() == null) {
+			// SDK의 필수 키로 생성된 인증 헤더를 실제 요청에서 제거한다.
+			builder.httpClientBuilderCustomizer(http -> http.interceptor(chain ->
+				chain.proceed(chain.request().newBuilder().removeHeader("Authorization").build())));
+		}
+		return builder.build();
 	}
 }

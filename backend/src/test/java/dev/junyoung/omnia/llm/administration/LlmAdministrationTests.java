@@ -66,6 +66,27 @@ class LlmAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("키가 없거나 공백이면 NULL로 저장하고 표시한다")
+	void registerWithoutKey() {
+		for (String key : new String[] {null, "", "  "}) {
+			UUID id = provider("no-key-" + UUID.randomUUID(), key);
+			assertThat(find(id).maskedApiKey()).isNull();
+			assertThat(jdbc.sql("select api_key is null from llm.provider where id = :id")
+				.param("id", id).query(Boolean.class).single()).isTrue();
+		}
+	}
+
+	@Test
+	@DisplayName("키 교체는 빈 값을 거부한다")
+	void replaceKeyRejectsBlank() {
+		UUID id = provider("key-blank", "sk-old-key-1111");
+		for (String key : new String[] {null, "", "  "}) {
+			assertThatThrownBy(() -> administration.replaceApiKey(id, key)).isInstanceOf(IllegalArgumentException.class);
+		}
+		assertThat(find(id).maskedApiKey()).isEqualTo("****1111");
+	}
+
+	@Test
 	@DisplayName("짧은 키는 끝자리도 보이지 않는다")
 	void shortKeyFullyMasked() {
 		assertThat(find(provider("reg-short", "abcd1234")).maskedApiKey()).isEqualTo("****");
@@ -195,8 +216,6 @@ class LlmAdministrationTests {
 		assertThatThrownBy(() -> new RegisterProviderCommand(" ", type, null, "sk-key"))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> new RegisterProviderCommand("p", null, null, "sk-key"))
-			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> new RegisterProviderCommand("p", type, null, " "))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> new RegisterProviderCommand("p", type, "ftp://example.com", "sk-key"))
 			.isInstanceOf(IllegalArgumentException.class);

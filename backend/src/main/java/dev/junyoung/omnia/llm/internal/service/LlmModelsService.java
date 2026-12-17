@@ -40,7 +40,7 @@ class LlmModelsService implements LlmModels {
 		if (!source.enabled()) {
 			throw new ModelUnavailableException(modelId);
 		}
-		String apiKey = cipher.decrypt(source.apiKey(), source.providerId());
+		String apiKey = source.apiKey() == null ? null : cipher.decrypt(source.apiKey(), source.providerId());
 		ChatModel chatModel = factory.create(source.apiType(),
 			new AdapterConfig(source.baseUrl(), apiKey, source.modelIdentifier()));
 		return cache.putIfAbsent(modelId, source.providerId(), ChatClient.builder(chatModel).build());

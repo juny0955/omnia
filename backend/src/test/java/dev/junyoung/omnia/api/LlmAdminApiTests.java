@@ -86,6 +86,17 @@ class LlmAdminApiTests {
 	}
 
 	@Test
+	@DisplayName("키 없이 등록하면 조회 응답에 키 없음이 표시된다")
+	void registersWithoutKey() throws Exception {
+		json(post("/api/admin/llm/providers"), "{\"name\":\"api-no-key\",\"apiType\":\"OPENAI_COMPATIBLE\"}")
+			.andExpect(status().isCreated());
+		String providers = mvc.perform(get("/api/admin/llm/providers").header(HttpHeaders.AUTHORIZATION, adminAuth()))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		List<Map<String, Object>> mine = JsonPath.read(providers, "$[?(@.name == 'api-no-key')]");
+		assertThat(mine).singleElement().satisfies(p -> assertThat(p).containsEntry("maskedApiKey", null));
+	}
+
+	@Test
 	@DisplayName("provider를 수정하고 키를 교체하고 삭제한다")
 	void updatesReplacesAndDeletes() throws Exception {
 		String providerId = providerId("api-update", "sk-old-key-1111");
@@ -155,7 +166,6 @@ class LlmAdminApiTests {
 	@DisplayName("잘못된 입력은 400이다")
 	void invalidInputIsBadRequest() throws Exception {
 		registerProvider(" ", "sk-aaaaaaaaaa").andExpect(status().isBadRequest());
-		registerProvider("api-bad-key", " ").andExpect(status().isBadRequest());
 		json(post("/api/admin/llm/providers"), "{\"name\":\"api-bad-type\",\"apiType\":\"UNKNOWN\",\"apiKey\":\"sk-a\"}")
 			.andExpect(status().isBadRequest());
 		String providerId = providerId("api-bad-enabled", "sk-aaaaaaaaaa");
