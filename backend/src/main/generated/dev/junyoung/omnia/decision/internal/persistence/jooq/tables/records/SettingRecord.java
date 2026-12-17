@@ -118,6 +118,20 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
         return (OffsetDateTime) get(6);
     }
 
+    /**
+     * Setter for <code>decision.setting.enabled</code>.
+     */
+    public void setEnabled(Boolean value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>decision.setting.enabled</code>.
+     */
+    public Boolean getEnabled() {
+        return (Boolean) get(7);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -141,7 +155,7 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
     /**
      * Create a detached, initialised SettingRecord
      */
-    public SettingRecord(Boolean id, byte[] jevApiKey, String jevModel, Integer jevTimeoutSeconds, Integer toolCallsPerMinute, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public SettingRecord(Boolean id, byte[] jevApiKey, String jevModel, Integer jevTimeoutSeconds, Integer toolCallsPerMinute, OffsetDateTime createdAt, OffsetDateTime updatedAt, Boolean enabled) {
         super(Setting.SETTING);
 
         setId(id);
@@ -151,6 +165,7 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
         setToolCallsPerMinute(toolCallsPerMinute);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
+        setEnabled(enabled);
         resetTouchedOnNotNull();
     }
 }
