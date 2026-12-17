@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type Page = { path: string; title: string; icon: LucideIcon }
+export type Page = { path: string; title: string; icon: LucideIcon; experimental?: boolean }
 
 export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[] = [
   { pages: [{ path: '/', title: 'Overview', icon: LayoutDashboard }] },
@@ -34,8 +34,8 @@ export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[
     pages: [
       { path: '/registry', title: 'Registry', icon: Library },
       { path: '/machines', title: 'Machines', icon: Monitor },
-      { path: '/runtime', title: 'Runtime', icon: Workflow },
-      { path: '/executions', title: 'Executions', icon: History },
+      { path: '/runtime', title: 'Runtime', icon: Workflow, experimental: true },
+      { path: '/executions', title: 'Executions', icon: History, experimental: true },
       { path: '/models', title: 'Models', icon: Brain },
     ],
   },
