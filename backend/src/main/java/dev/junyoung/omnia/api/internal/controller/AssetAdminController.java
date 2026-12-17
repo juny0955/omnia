@@ -36,6 +36,18 @@ class AssetAdminController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(new IdResponse(id));
 	}
 
+	@PutMapping("/{assetId}/default")
+	ResponseEntity<Void> setDefault(@PathVariable UUID assetId) {
+		administration.setDefault(assetId, true);
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/{assetId}/default")
+	ResponseEntity<Void> unsetDefault(@PathVariable UUID assetId) {
+		administration.setDefault(assetId, false);
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping("/{assetId}/versions")
 	List<AssetVersionSummary> versions(@PathVariable UUID assetId) {
 		return administration.listVersions(assetId);

@@ -105,8 +105,8 @@ class AssetReaderTests {
 		var summaries = reader.list(agentId, AssetType.SKILL);
 
 		assertThat(summaries).containsExactly(
-			new AssetSummary(alpha, AssetType.SKILL, "list-a", AssetTarget.COMMON, "설명", 2),
-			new AssetSummary(beta, AssetType.SKILL, "list-b", AssetTarget.COMMON, "설명", 1));
+			new AssetSummary(alpha, AssetType.SKILL, "list-a", AssetTarget.COMMON, "설명", 2, false),
+			new AssetSummary(beta, AssetType.SKILL, "list-b", AssetTarget.COMMON, "설명", 1, false));
 	}
 
 	@Test

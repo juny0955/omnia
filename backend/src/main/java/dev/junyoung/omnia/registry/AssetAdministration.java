@@ -15,6 +15,10 @@ public interface AssetAdministration {
 	/** 타입별 자산의 최신 버전 요약을 이름 순으로 돌려준다. */
 	List<AssetSummary> list(AssetType type);
 
+	void setDefault(UUID assetId, boolean isDefault);
+
+	void grantDefaultAccess(UUID machineId);
+
 	/**
 	 * 자산의 버전을 최신순으로 돌려준다.
 	 *

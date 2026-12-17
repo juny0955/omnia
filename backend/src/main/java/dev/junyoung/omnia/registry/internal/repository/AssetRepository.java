@@ -156,11 +156,21 @@ public class AssetRepository {
 	}
 
 	private List<AssetSummary> summaries(Condition condition) {
-		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.TARGET, ASSET.DESCRIPTION, ASSET_VERSION.VERSION)
+		return dsl.select(ASSET.ID, ASSET.TYPE, ASSET.NAME, ASSET.TARGET, ASSET.DESCRIPTION, ASSET_VERSION.VERSION, ASSET.IS_DEFAULT)
 			.from(ASSET).join(ASSET_VERSION).on(ASSET_VERSION.ASSET_ID.eq(ASSET.ID))
 			.where(condition).and(isLatest()).orderBy(ASSET.NAME, ASSET.TARGET)
 			.fetch(r -> new AssetSummary(r.value1(), AssetType.valueOf(r.value2()), r.value3(),
-				AssetTarget.valueOf(r.value4()), r.value5(), r.value6()));
+				AssetTarget.valueOf(r.value4()), r.value5(), r.value6(), r.value7()));
+	}
+
+	public int setDefault(UUID assetId, boolean isDefault) {
+		return dsl.update(ASSET).set(ASSET.IS_DEFAULT, isDefault).where(ASSET.ID.eq(assetId)).execute();
+	}
+
+	public void grantDefaultAccess(UUID machineId) {
+		dsl.insertInto(ASSET_ACCESS, ASSET_ACCESS.MACHINE_ID, ASSET_ACCESS.ASSET_ID)
+			.select(select(DSL.val(machineId), ASSET.ID).from(ASSET).where(ASSET.IS_DEFAULT.isTrue()))
+			.onConflictDoNothing().execute();
 	}
 
 	private static Condition isLatest() {

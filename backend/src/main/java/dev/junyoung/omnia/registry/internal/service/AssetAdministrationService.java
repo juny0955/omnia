@@ -102,6 +102,20 @@ public class AssetAdministrationService implements AssetAdministration {
 		repository.deleteAccess(requireAgent(machineId), assetId);
 	}
 
+	@Override
+	@Transactional
+	public void setDefault(UUID assetId, boolean isDefault) {
+		if (repository.setDefault(assetId, isDefault) == 0) {
+			throw new AssetNotFoundException(assetId);
+		}
+	}
+
+	@Override
+	@Transactional
+	public void grantDefaultAccess(UUID machineId) {
+		repository.grantDefaultAccess(requireAgent(machineId));
+	}
+
 	private void requireAsset(UUID assetId) {
 		if (assetId == null || !repository.existsAsset(assetId)) {
 			throw new AssetNotFoundException(assetId);

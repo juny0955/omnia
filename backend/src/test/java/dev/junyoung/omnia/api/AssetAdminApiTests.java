@@ -41,7 +41,7 @@ class AssetAdminApiTests {
 			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
 		String id = JsonPath.read(response, "$.id");
 		String base = "/api/admin/assets/" + id;
-		mvc.perform(get("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value("sample"));
+		mvc.perform(get("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.name == 'sample')].name").value(org.hamcrest.Matchers.hasItem("sample")));
 		mvc.perform(post(base + "/versions").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON).content("{\"files\":[{\"path\":\"SKILL.md\",\"content\":\"two\"}]}"))
 			.andExpect(status().isCreated()).andExpect(jsonPath("$.version").value(2));
 		mvc.perform(get(base + "/versions").header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
@@ -75,6 +75,39 @@ class AssetAdminApiTests {
 		mvc.perform(post("/api/admin/assets/" + id + "/versions").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"files\":[{\"path\":\"INSTRUCTION.md\",\"content\":\"<!-- omnia:end -->\"}]}"))
 			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("기본 자산을 멱등하게 지정하고 기존 접근을 유지한다")
+	void managesDefaults() throws Exception {
+		String auth = "Bearer " + tokens.issue().token();
+		String body = "{\"type\":\"SKILL\",\"name\":\"default-test\",\"target\":\"COMMON\",\"files\":[{\"path\":\"SKILL.md\",\"content\":\"one\"}]}";
+		String response = mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+		String id = JsonPath.read(response, "$.id");
+		String other = "{\"type\":\"SKILL\",\"name\":\"not-default\",\"target\":\"COMMON\",\"files\":[{\"path\":\"SKILL.md\",\"content\":\"one\"}]}";
+		String otherId = JsonPath.read(mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content(other)).andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString(), "$.id");
+		String path = "/api/admin/assets/" + id + "/default";
+		mvc.perform(put(path)).andExpect(status().isUnauthorized());
+		mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+		mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
+		mvc.perform(put(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
+		mvc.perform(get("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$[?(@.name == 'default-test')].isDefault").value(org.hamcrest.Matchers.hasItem(true)));
+		String machine = JsonPath.read(mvc.perform(post("/api/admin/machines").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"default-machine\"}"))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(get("/api/admin/assets/" + otherId + "/access").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$.length()").value(0));
+		mvc.perform(delete(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
+		mvc.perform(delete(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
+		mvc.perform(get("/api/admin/assets/" + id + "/access").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$[0].machineId").value(machine));
+		String missing = "/api/admin/assets/" + UUID.randomUUID() + "/default";
+		mvc.perform(put(missing).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNotFound());
+		mvc.perform(delete(missing).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNotFound());
 	}
 
 }
