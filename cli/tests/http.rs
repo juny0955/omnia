@@ -169,6 +169,7 @@ fn login_options_and_retry() {
             loop {
                 match listener.accept() {
                     Ok((mut stream, _)) => {
+                        stream.set_nonblocking(false).unwrap();
                         let mut buf = [0; 8192];
                         let n = stream.read(&mut buf).unwrap();
                         let request = String::from_utf8_lossy(&buf[..n]);
