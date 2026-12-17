@@ -52,18 +52,18 @@ public class DecisionSettingsService implements DecisionSettings, DecisionSettin
 	@Override
 	public void update(Map<String, Object> changes) {
 		for (String name : changes.keySet())
-			if (!FIELDS.contains(name) && !name.equals("clear")) throw new IllegalArgumentException("알 수 없는 필드: " + name);
+			if (!FIELDS.contains(name) && !name.equals("clear")) throw new IllegalArgumentException("알 수 없는 설정 이름입니다: " + name);
 		Object clearValue = changes.getOrDefault("clear", List.of());
-		if (!(clearValue instanceof List<?> clear)) throw new IllegalArgumentException("clear는 배열이어야 한다");
+		if (!(clearValue instanceof List<?> clear)) throw new IllegalArgumentException("clear는 배열이어야 합니다");
 		for (Object name : clear) {
-			if (!(name instanceof String field) || !FIELDS.contains(field)) throw new IllegalArgumentException("알 수 없는 clear 필드");
-			if (changes.containsKey(field)) throw new IllegalArgumentException("값과 clear를 함께 지정할 수 없다: " + field);
+			if (!(name instanceof String field) || !FIELDS.contains(field)) throw new IllegalArgumentException("알 수 없는 재정의 해제 항목입니다: " + name);
+			if (changes.containsKey(field)) throw new IllegalArgumentException(label(field) + "의 값 변경과 재정의 해제를 동시에 지정할 수 없습니다");
 		}
 		String key = string(changes, "jevApiKey");
 		String model = string(changes, "jevModel");
 		Integer timeout = number(changes, "jevTimeoutSeconds", 1, 60);
 		Integer limit = number(changes, "toolCallsPerMinute", 1, 600);
-		if (model != null && (model.isBlank() || model.length() > 100)) throw new IllegalArgumentException("jevModel은 1~100자여야 한다");
+		if (model != null && (model.isBlank() || model.length() > 100)) throw new IllegalArgumentException("Jev 모델은 1~100자여야 합니다");
 		byte[] encrypted = key == null ? null : cipher.encrypt(key, KEY_AAD);
 		SettingRecord row = repository.lock();
 		if (key != null || clear.contains("jevApiKey")) row.setJevApiKey(encrypted);
@@ -79,14 +79,23 @@ public class DecisionSettingsService implements DecisionSettings, DecisionSettin
 
 	private static String string(Map<String, Object> changes, String name) {
 		if (!changes.containsKey(name)) return null;
-		if (!(changes.get(name) instanceof String value)) throw new IllegalArgumentException(name + "은 문자열이어야 한다");
+		if (!(changes.get(name) instanceof String value)) throw new IllegalArgumentException(label(name) + (name.equals("jevApiKey") ? "는" : "은") + " 문자열이어야 합니다");
 		return value;
 	}
 	private static Integer number(Map<String, Object> changes, String name, int min, int max) {
 		if (!changes.containsKey(name)) return null;
 		Object value = changes.get(name);
-		if (!(value instanceof Integer n) || n < min || n > max) throw new IllegalArgumentException(name + " 범위: " + min + "~" + max);
+		if (!(value instanceof Integer n) || n < min || n > max) throw new IllegalArgumentException(label(name) + (name.equals("jevTimeoutSeconds") ? "은 " : "는 ") + min + "~" + max + (name.equals("jevTimeoutSeconds") ? "초" : "회") + "여야 합니다");
 		return n;
+	}
+	private static String label(String name) {
+		return switch (name) {
+			case "jevApiKey" -> "Jev API 키";
+			case "jevModel" -> "Jev 모델";
+			case "jevTimeoutSeconds" -> "Jev 시간 제한";
+			case "toolCallsPerMinute" -> "판단 도구 분당 호출 한도";
+			default -> name;
+		};
 	}
 	private Snapshot resolve(SettingRecord row) {
 		String fallbackKey = properties.apiKey();
