@@ -244,7 +244,13 @@ class JudgeToolTests {
 		call("judge_boolean", """
 			{"state":"본문","instructions":"q"}""")
 			.andExpect(jsonPath("$.result.isError").value(true))
-			.andExpect(jsonPath("$.result.content[0].text").value(containsString("Jev 호출에 실패했다")))
-			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.not(containsString("secret"))));
+			.andExpect(jsonPath("$.result.content[0].text").value("Jev 호출에 실패했다"));
+
+		doThrow(new DecisionUnavailableException("Jev API 키가 설정되지 않았다", null))
+			.when(decisions).decide(any(), anyString(), any());
+		call("judge_boolean", """
+			{"state":"본문","instructions":"q"}""")
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value("Jev API 키가 설정되지 않았다"));
 	}
 }

@@ -94,7 +94,7 @@ class JudgeToolLimitTests {
 				default -> SHORT;
 			};
 			call(token, tool, arguments).andExpect(jsonPath("$.result.isError").value(true))
-				.andExpect(jsonPath("$.result.content[0].text").value(containsString("판단 모델이 꺼져 있습니다. 직접 판단하세요.")));
+				.andExpect(jsonPath("$.result.content[0].text").value("판단 모델이 꺼져 있습니다. 직접 판단하세요."));
 		}
 		verifyNoInteractions(decisions);
 		org.mockito.Mockito.doReturn(true).when(settings).enabled();
@@ -110,8 +110,7 @@ class JudgeToolLimitTests {
 
 		call(token, "judge_boolean", SHORT)
 			.andExpect(jsonPath("$.result.isError").value(true))
-			.andExpect(jsonPath("$.result.content[0].text").value(containsString("호출량 제한")))
-			.andExpect(jsonPath("$.result.content[0].text").value(containsString("초 뒤에")));
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.matchesPattern("판단 호출량 제한을 넘었다\\. [0-9]+초 뒤에 다시 시도한다")));
 
 		verify(decisions, times(2)).decide(any(), anyString(), any());
 	}
