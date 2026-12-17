@@ -11,7 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import dev.junyoung.omnia.curation.internal.DecisionProperties;
+import dev.junyoung.omnia.curation.internal.executor.CurationExecutor.RoutingDecision;
 import dev.junyoung.omnia.decision.BooleanDecision;
 import dev.junyoung.omnia.decision.Decisions;
 import dev.junyoung.omnia.decision.Policy;
@@ -24,6 +24,13 @@ class CurationRouterTests {
 	private final ProjectReader projects = mock(ProjectReader.class);
 	private final ClaimedInbox item = new ClaimedInbox(UUID.randomUUID(), "제목", "내용", Map.of(), 1);
 
+
+	@Test
+	@DisplayName("반려 사유가 비면 기본 사유를 쓴다")
+	void blankRejectionReason() {
+		var router = new CurationRouter(decisions, projects);
+		assertThat(java.util.Arrays.asList(null, "", " ").stream().map(reason -> router.routeWithLlm(item, List.of(), new RoutingDecision(true, reason, false, null)).rejectionReason())).containsExactly("보존 가치 낮음", "보존 가치 낮음", "보존 가치 낮음");
+	}
 
 	@Test
 	@DisplayName("가치 판단 경계 이하는 반려한다")

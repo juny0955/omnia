@@ -76,7 +76,8 @@ public class CurationRouter {
 	}
 
 	public Result routeWithLlm(ClaimedInbox item, List<ProjectView> active, RoutingDecision decision) {
-		if (decision.reject()) return new Result(List.of(), decision.reason());
+		if (decision.reject()) return new Result(List.of(),
+			decision.reason() == null || decision.reason().isBlank() ? "보존 가치 낮음" : decision.reason());
 		List<Target> targets = new ArrayList<>();
 		if (decision.knowledge()) targets.add(Target.knowledge());
 		UUID selected = decision.projectId();
