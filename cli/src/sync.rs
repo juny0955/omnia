@@ -34,6 +34,8 @@ pub struct AssetFile {
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct State {
     pub installs: BTreeMap<String, BTreeMap<String, String>>,
+    #[serde(default)]
+    pub instructions: BTreeMap<String, String>,
 }
 #[derive(Default, Deserialize)]
 pub struct Settings {
