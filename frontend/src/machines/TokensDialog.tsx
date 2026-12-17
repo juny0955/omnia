@@ -15,8 +15,8 @@ function statusOf(token: TokenSummary) {
   return '사용 중'
 }
 
-export function TokensDialog({ agent, onClose }: { agent: { id: string; name: string }; onClose: () => void }) {
-  const tokens = useResource<TokenSummary[]>(`/api/admin/machines/${agent.id}/tokens`)
+export function TokensDialog({ agent, kind, onClose }: { agent: { id: string; name: string }; kind: 'machines' | 'agents'; onClose: () => void }) {
+  const tokens = useResource<TokenSummary[]>(`/api/admin/${kind}/${agent.id}/tokens`)
   const [issuing, setIssuing] = useState(false)
   const [revoking, setRevoking] = useState<TokenSummary | null>(null)
 
@@ -24,6 +24,7 @@ export function TokensDialog({ agent, onClose }: { agent: { id: string; name: st
     return (
       <TokenDialog
         agent={agent}
+        kind={kind}
         onClose={() => {
           setIssuing(false)
           tokens.reload()
@@ -40,7 +41,7 @@ export function TokensDialog({ agent, onClose }: { agent: { id: string; name: st
         confirmLabel="폐기"
         onClose={() => setRevoking(null)}
         onConfirm={async () => {
-          await api(`/api/admin/machines/tokens/${revoking.credentialId}`, { method: 'DELETE' })
+          await api(`/api/admin/${kind === 'machines' ? 'machines/tokens' : 'tokens'}/${revoking.credentialId}`, { method: 'DELETE' })
           tokens.reload()
         }}
       />
@@ -49,6 +50,7 @@ export function TokensDialog({ agent, onClose }: { agent: { id: string; name: st
 
   return (
     <Dialog title={`${agent.name} 토큰`} wide onClose={onClose}>
+      <p>{kind === 'machines' ? 'CLI 동기화용 토큰입니다.' : 'MCP 접속용 토큰입니다.'}</p>
       {tokens.loading && <p>불러오는 중…</p>}
       {tokens.error && (
         <p className="error" role="alert">

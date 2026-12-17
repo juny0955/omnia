@@ -5,10 +5,10 @@ import { Dialog } from '../components/Dialog.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import type { IssuedToken } from '../agents/types.ts'
 
-export function TokenDialog({ agent, onClose }: { agent: { id: string; name: string }; onClose: () => void }) {
+export function TokenDialog({ agent, kind, onClose }: { agent: { id: string; name: string }; kind: 'machines' | 'agents'; onClose: () => void }) {
   const [issued, setIssued] = useState<IssuedToken | null>(null)
 
-  if (issued) return <IssuedDialog issued={issued} onClose={onClose} />
+  if (issued) return <IssuedDialog issued={issued} kind={kind} onClose={onClose} />
 
   return (
     <FormDialog
@@ -19,7 +19,7 @@ export function TokenDialog({ agent, onClose }: { agent: { id: string; name: str
       onSubmit={async (form) => {
         const days = Number(form.get('days'))
         setIssued(
-          await api<IssuedToken>(`/api/admin/machines/${agent.id}/tokens`, {
+          await api<IssuedToken>(`/api/admin/${kind}/${agent.id}/tokens`, {
             method: 'POST',
             body: { expiresInSeconds: days ? days * 86_400 : null },
           }),
@@ -39,7 +39,7 @@ export function TokenDialog({ agent, onClose }: { agent: { id: string; name: str
   )
 }
 
-function IssuedDialog({ issued, onClose }: { issued: IssuedToken; onClose: () => void }) {
+function IssuedDialog({ issued, kind, onClose }: { issued: IssuedToken; kind: 'machines' | 'agents'; onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
   const [revoked, setRevoked] = useState(false)
@@ -58,7 +58,7 @@ function IssuedDialog({ issued, onClose }: { issued: IssuedToken; onClose: () =>
   async function revoke() {
     setError('')
     try {
-      await api(`/api/admin/machines/tokens/${issued.credentialId}`, { method: 'DELETE' })
+      await api(`/api/admin/${kind === 'machines' ? 'machines/tokens' : 'tokens'}/${issued.credentialId}`, { method: 'DELETE' })
       setRevoked(true)
     } catch (e) {
       setError((e as Error).message)
