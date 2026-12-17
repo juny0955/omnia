@@ -11,6 +11,7 @@ import dev.junyoung.omnia.registry.AssetAccessGrant;
 import dev.junyoung.omnia.registry.AssetAdministration;
 import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.AssetPublishResult;
+import dev.junyoung.omnia.registry.AssetRules;
 import dev.junyoung.omnia.registry.AssetSummary;
 import dev.junyoung.omnia.registry.AssetType;
 import dev.junyoung.omnia.registry.AssetVersionContent;
@@ -68,9 +69,8 @@ public class AssetAdministrationService implements AssetAdministration {
 	@Transactional
 	public AssetPublishResult publish(PublishAssetCommand command) {
 		UUID assetId = command.assetId();
-		if (!repository.existsAsset(assetId)) {
-			throw new AssetNotFoundException(assetId);
-		}
+		AssetType type = repository.findType(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
+		AssetRules.validateTypeFiles(type, command.files());
 		LatestVersion latest = repository.findLatestVersion(assetId).orElseThrow();
 		if (latest.files().equals(command.files())) {
 			return new AssetPublishResult(latest.version(), false);

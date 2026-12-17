@@ -236,4 +236,17 @@ class AssetAdministrationTests {
 		assertThatThrownBy(() -> administration.listAccess(UUID.randomUUID()))
 			.isInstanceOf(AssetNotFoundException.class);
 	}
+	@Test
+	@DisplayName("지침 게시도 파일 형식을 검증한다")
+	void validatesInstructionPublication() {
+		UUID id = administration.register(new RegisterAssetCommand(AssetType.INSTRUCTION, "instruction-publish", AssetTarget.COMMON, null,
+			List.of(new AssetFile("INSTRUCTION.md", "v1"))));
+		assertThat(administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("INSTRUCTION.md", "v2")))))
+			.isEqualTo(new AssetPublishResult(2, true));
+		for (var invalid : AssetCommandTests.invalidInstructions()) {
+			assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(id, invalid))).isInstanceOf(IllegalArgumentException.class);
+		}
+		assertThat(versionCount(id)).isEqualTo(2);
+	}
+
 }
