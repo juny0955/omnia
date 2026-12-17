@@ -45,7 +45,7 @@ class DecisionSettingsApiTests {
 	@Autowired JdbcClient jdbc;
 
 	private String auth() { return "Bearer " + tokens.issue().token(); }
-	@AfterEach void reset() { administration.update(Map.of("clear", java.util.List.of("jevApiKey", "jevModel", "jevTimeoutSeconds", "toolCallsPerMinute"))); }
+	@AfterEach void reset() { administration.update(Map.of("clear", java.util.List.of("enabled", "jevApiKey", "jevModel", "jevTimeoutSeconds", "toolCallsPerMinute"))); }
 
 	@Test
 	@DisplayName("인증하지 않은 요청을 거부한다")
@@ -60,14 +60,20 @@ class DecisionSettingsApiTests {
 	void overridesAndFallback() throws Exception {
 		String auth = auth();
 		mvc.perform(get(PATH).header("Authorization", auth))
+			.andExpect(jsonPath("$.enabled.value").value(false))
+			.andExpect(jsonPath("$.enabled.source").value("DEFAULT"))
+			.andExpect(jsonPath("$.enabled.fallbackValue").value(false))
+			.andExpect(jsonPath("$.enabled.fallbackSource").value("DEFAULT"))
 			.andExpect(jsonPath("$.jevApiKey.source").value("CONFIGURATION"))
 			.andExpect(jsonPath("$.jevModel.value").value("config-model"))
 			.andExpect(jsonPath("$.jevTimeoutSeconds.source").value("CONFIGURATION"))
 			.andExpect(jsonPath("$.toolCallsPerMinute.value").value(4));
 		mvc.perform(patch(PATH).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"jevApiKey\":\"db-secret\",\"jevModel\":\"db-model\",\"jevTimeoutSeconds\":9,\"toolCallsPerMinute\":1}"))
+			.content("{\"enabled\":true,\"jevApiKey\":\"db-secret\",\"jevModel\":\"db-model\",\"jevTimeoutSeconds\":9,\"toolCallsPerMinute\":1}"))
 			.andExpect(status().isNoContent());
 		String response = mvc.perform(get(PATH).header("Authorization", auth)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.enabled.value").value(true))
+			.andExpect(jsonPath("$.enabled.source").value("DATABASE"))
 			.andExpect(jsonPath("$.jevApiKey.source").value("DATABASE"))
 			.andExpect(jsonPath("$.jevApiKey.fallbackConfigured").value(true))
 			.andExpect(jsonPath("$.jevModel.value").value("db-model"))
@@ -80,9 +86,11 @@ class DecisionSettingsApiTests {
 		assertThat(limiter.acquire(agent)).isZero();
 		assertThat(limiter.acquire(agent)).isPositive();
 		mvc.perform(patch(PATH).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"clear\":[\"jevApiKey\",\"jevModel\",\"jevTimeoutSeconds\",\"toolCallsPerMinute\"]}"))
+			.content("{\"clear\":[\"enabled\",\"jevApiKey\",\"jevModel\",\"jevTimeoutSeconds\",\"toolCallsPerMinute\"]}"))
 			.andExpect(status().isNoContent());
 		mvc.perform(get(PATH).header("Authorization", auth))
+			.andExpect(jsonPath("$.enabled.value").value(false))
+			.andExpect(jsonPath("$.enabled.source").value("DEFAULT"))
 			.andExpect(jsonPath("$.jevModel.value").value("config-model"))
 			.andExpect(jsonPath("$.jevModel.source").value("CONFIGURATION"));
 		assertThat(settings.toolCallsPerMinute()).isEqualTo(4);
@@ -95,7 +103,7 @@ class DecisionSettingsApiTests {
 		for (String body : new String[] {"{\"jevModel\":\" \"}", "{\"jevModel\":\"" + "a".repeat(101) + "\"}",
 			"{\"jevTimeoutSeconds\":0}", "{\"jevTimeoutSeconds\":61}", "{\"toolCallsPerMinute\":0}",
 			"{\"toolCallsPerMinute\":601}", "{\"unknown\":1}", "{\"clear\":[\"unknown\"]}",
-			"{\"jevModel\":\"m\",\"clear\":[\"jevModel\"]}"}) {
+			"{\"jevModel\":\"m\",\"clear\":[\"jevModel\"]}", "{\"enabled\":null}", "{\"enabled\":true,\"clear\":[\"enabled\"]}"}) {
 			mvc.perform(patch(PATH).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isBadRequest());
 		}
@@ -105,14 +113,17 @@ class DecisionSettingsApiTests {
 	@DisplayName("커밋 뒤에만 변경이 적용되고 롤백하면 유지된다")
 	void appliesAfterCommit() {
 		tx.executeWithoutResult(status -> {
-			administration.update(Map.of("toolCallsPerMinute", 2));
+			administration.update(Map.of("toolCallsPerMinute", 2, "enabled", true));
+			assertThat(settings.enabled()).isFalse();
 			assertThat(settings.toolCallsPerMinute()).isEqualTo(4);
 		});
 		assertThat(settings.toolCallsPerMinute()).isEqualTo(2);
+		assertThat(settings.enabled()).isTrue();
 		tx.executeWithoutResult(status -> {
-			administration.update(Map.of("toolCallsPerMinute", 3));
+			administration.update(Map.of("toolCallsPerMinute", 3, "enabled", false));
 			status.setRollbackOnly();
 		});
 		assertThat(settings.toolCallsPerMinute()).isEqualTo(2);
+		assertThat(settings.enabled()).isTrue();
 	}
 }

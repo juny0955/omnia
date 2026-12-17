@@ -40,7 +40,10 @@ class DecisionRateLimiterTests {
 	}
 
 	MutableClock clock = new MutableClock();
-	DecisionRateLimiter limiter = new DecisionRateLimiter(() -> 3, clock);
+	DecisionRateLimiter limiter = new DecisionRateLimiter(new dev.junyoung.omnia.decision.settings.DecisionSettings() {
+		@Override public boolean enabled() { return true; }
+		@Override public int toolCallsPerMinute() { return 3; }
+	}, clock);
 	UUID agent = UUID.randomUUID();
 
 	@Test
