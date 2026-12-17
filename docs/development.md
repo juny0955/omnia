@@ -47,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-`http://localhost:5173`에서 열리며 `/api` 요청은 8080 포트의 앱으로 전달됩니다. 새 화면 경로를 추가하면 `SecurityConfig`의 `DASHBOARD_PATHS`에도 추가합니다.
+`http://localhost:5173`에서 열리며 `/api` 요청은 8080 포트의 앱으로 전달됩니다. 백엔드를 다른 포트로 띄우면 두 터미널에 같은 `OMNIA_DEV_SERVER_PORT`를 설정합니다. 새 화면 경로를 추가하면 `SecurityConfig`의 `DASHBOARD_PATHS`에도 추가합니다.
 
 ### 머신 동기화 읽기 API
 
