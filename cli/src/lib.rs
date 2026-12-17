@@ -2,3 +2,6 @@ pub mod import;
 pub mod sync;
 
 pub mod instruction;
+
+pub mod skill;
+pub mod sync_instruction;
