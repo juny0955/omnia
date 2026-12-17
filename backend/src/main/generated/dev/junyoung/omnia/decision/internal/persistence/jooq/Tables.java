@@ -5,6 +5,7 @@ package dev.junyoung.omnia.decision.internal.persistence.jooq;
 
 
 import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.History;
+import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.Setting;
 
 
 /**
@@ -17,4 +18,9 @@ public class Tables {
      * The table <code>decision.history</code>.
      */
     public static final History HISTORY = History.HISTORY;
+
+    /**
+     * The table <code>decision.setting</code>.
+     */
+    public static final Setting SETTING = Setting.SETTING;
 }

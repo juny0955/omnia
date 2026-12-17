@@ -105,6 +105,36 @@ public class Setting extends TableImpl<SettingRecord> {
      */
     public final TableField<SettingRecord, OffsetDateTime> UPDATED_AT = createField(DSL.name("updated_at"), SQLDataType.TIMESTAMPWITHTIMEZONE(6).nullable(false).defaultValue(DSL.field(DSL.raw("now()"), SQLDataType.TIMESTAMPWITHTIMEZONE)), this, "");
 
+    /**
+     * The column <code>curation.setting.decision_enabled</code>.
+     */
+    public final TableField<SettingRecord, Boolean> DECISION_ENABLED = createField(DSL.name("decision_enabled"), SQLDataType.BOOLEAN, this, "");
+
+    /**
+     * The column <code>curation.setting.reject_below</code>.
+     */
+    public final TableField<SettingRecord, Double> REJECT_BELOW = createField(DSL.name("reject_below"), SQLDataType.DOUBLE, this, "");
+
+    /**
+     * The column <code>curation.setting.domain_threshold</code>.
+     */
+    public final TableField<SettingRecord, Double> DOMAIN_THRESHOLD = createField(DSL.name("domain_threshold"), SQLDataType.DOUBLE, this, "");
+
+    /**
+     * The column <code>curation.setting.project_threshold</code>.
+     */
+    public final TableField<SettingRecord, Double> PROJECT_THRESHOLD = createField(DSL.name("project_threshold"), SQLDataType.DOUBLE, this, "");
+
+    /**
+     * The column <code>curation.setting.max_consecutive_failures</code>.
+     */
+    public final TableField<SettingRecord, Integer> MAX_CONSECUTIVE_FAILURES = createField(DSL.name("max_consecutive_failures"), SQLDataType.INTEGER, this, "");
+
+    /**
+     * The column <code>curation.setting.max_changes</code>.
+     */
+    public final TableField<SettingRecord, Integer> MAX_CHANGES = createField(DSL.name("max_changes"), SQLDataType.INTEGER, this, "");
+
     private Setting(Name alias, Table<SettingRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -150,9 +180,14 @@ public class Setting extends TableImpl<SettingRecord> {
             Internal.createCheck(this, DSL.name("setting_check"), "((updated_at >= created_at))", true),
             Internal.createCheck(this, DSL.name("setting_check1"), "(((NOT enabled) OR (agent_id IS NOT NULL) OR (llm_model_id IS NOT NULL)))", true),
             Internal.createCheck(this, DSL.name("setting_cron_check"), "(((cron IS NULL) OR (btrim((cron)::text) <> ''::text)))", true),
+            Internal.createCheck(this, DSL.name("setting_domain_threshold_check"), "(((domain_threshold IS NULL) OR ((domain_threshold >= (0)::double precision) AND (domain_threshold <= (1)::double precision))))", true),
             Internal.createCheck(this, DSL.name("setting_id_check"), "(id)", true),
             Internal.createCheck(this, DSL.name("setting_item_timeout_seconds_check"), "((item_timeout_seconds > 0))", true),
+            Internal.createCheck(this, DSL.name("setting_max_changes_check"), "(((max_changes IS NULL) OR (max_changes > 0)))", true),
+            Internal.createCheck(this, DSL.name("setting_max_consecutive_failures_check"), "(((max_consecutive_failures IS NULL) OR (max_consecutive_failures > 0)))", true),
             Internal.createCheck(this, DSL.name("setting_max_items_per_run_check"), "((max_items_per_run > 0))", true),
+            Internal.createCheck(this, DSL.name("setting_project_threshold_check"), "(((project_threshold IS NULL) OR ((project_threshold >= (0)::double precision) AND (project_threshold <= (1)::double precision))))", true),
+            Internal.createCheck(this, DSL.name("setting_reject_below_check"), "(((reject_below IS NULL) OR ((reject_below >= (0)::double precision) AND (reject_below < (1)::double precision))))", true),
             Internal.createCheck(this, DSL.name("setting_zone_check"), "((btrim((zone)::text) <> ''::text))", true)
         );
     }

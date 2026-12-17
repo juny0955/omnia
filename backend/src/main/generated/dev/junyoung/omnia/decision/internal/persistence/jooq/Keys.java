@@ -5,7 +5,9 @@ package dev.junyoung.omnia.decision.internal.persistence.jooq;
 
 
 import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.History;
+import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.Setting;
 import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.records.HistoryRecord;
+import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.records.SettingRecord;
 
 import org.jooq.TableField;
 import org.jooq.UniqueKey;
@@ -25,4 +27,5 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     public static final UniqueKey<HistoryRecord> HISTORY_PKEY = Internal.createUniqueKey(History.HISTORY, DSL.name("history_pkey"), new TableField[] { History.HISTORY.ID }, true);
+    public static final UniqueKey<SettingRecord> SETTING_PKEY = Internal.createUniqueKey(Setting.SETTING, DSL.name("setting_pkey"), new TableField[] { Setting.SETTING.ID }, true);
 }
