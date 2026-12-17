@@ -110,4 +110,36 @@ class AssetAdminApiTests {
 		mvc.perform(delete(missing).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNotFound());
 	}
 
+	@Test
+	@DisplayName("기존 머신에 기본 지정이 적용되지 않고 새 머신의 지침 접근을 해제한다")
+	void defaultsApplyOnlyToNewMachinesAndCanBeRevoked() throws Exception {
+		String auth = "Bearer " + tokens.issue().token();
+		String oldMachine = JsonPath.read(mvc.perform(post("/api/admin/machines").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"old-default-machine\"}"))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		String body = "{\"type\":\"SKILL\",\"name\":\"later-default\",\"target\":\"COMMON\",\"files\":[{\"path\":\"SKILL.md\",\"content\":\"one\"}]}";
+		String id = JsonPath.read(mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString(), "$.id");
+		mvc.perform(put("/api/admin/assets/" + id + "/default").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(status().isNoContent());
+		mvc.perform(get("/api/admin/assets/" + id + "/access").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$.length()").value(0));
+		String newMachine = JsonPath.read(mvc.perform(post("/api/admin/machines").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"new-default-machine\"}"))
+			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+		String listing = mvc.perform(get("/api/admin/assets?type=INSTRUCTION").header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		java.util.List<String> ids = JsonPath.read(listing, "$[?(@.name == 'omnia' && @.target == 'COMMON')].id");
+		org.assertj.core.api.Assertions.assertThat(ids).hasSize(1);
+		String access = "/api/admin/assets/" + ids.get(0) + "/access";
+		mvc.perform(get(access).header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$[*].machineId").value(org.hamcrest.Matchers.hasItems(oldMachine, newMachine)));
+		mvc.perform(delete(access + "/" + newMachine).header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(status().isNoContent());
+		mvc.perform(get(access).header(HttpHeaders.AUTHORIZATION, auth))
+			.andExpect(jsonPath("$[*].machineId").value(org.hamcrest.Matchers.hasItem(oldMachine)))
+			.andExpect(jsonPath("$[*].machineId").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(newMachine))));
+	}
+
 }
