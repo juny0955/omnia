@@ -9,12 +9,13 @@
 | `OMNIA_JEV_API_KEY` | 판단(Jev) API 키 (대시보드 설정이 우선) | 판단 기능 사용 시 필요 |
 | `OMNIA_DECISION_JEV_MODEL` / `OMNIA_DECISION_JEV_TIMEOUT` | Jev 모델 / 시간 제한 (대시보드 설정이 우선) | `jev-1.14.0` / `5s` |
 | `OMNIA_MCP_DECISION_CALLSPERMINUTE` | 에이전트별 판단 도구 분당 호출 한도 (대시보드 설정이 우선) | `30` |
-| `OMNIA_CURATION_DECISION_ENABLED` | 큐레이션 판단 사용 여부 (대시보드 설정이 우선) | `true` |
 | `OMNIA_CURATION_DECISION_REJECTBELOW` / `OMNIA_CURATION_DECISION_DOMAINTHRESHOLD` / `OMNIA_CURATION_DECISION_PROJECTTHRESHOLD` | 큐레이션 반려·도메인·프로젝트 임계값 (대시보드 설정이 우선) | `0.3` / `0.7` / `0.7` |
 | `OMNIA_CURATION_MAXCONSECUTIVEFAILURES` / `OMNIA_CURATION_MAXCHANGES` | 큐레이션 연속 실패 / 항목당 변경 한도 (대시보드 설정이 우선) | `3` / `20` |
 | `OMNIA_LLM_TIMEOUT` / `OMNIA_LLM_MAXRETRIES` | LLM 시간 제한 / 재시도 (대시보드 설정이 우선) | `120s` / `1` |
 | `DB_URL` | JDBC URL | `jdbc:postgresql://127.0.0.1:5433/omnia` |
 | `DB_USER` / `DB_PASSWORD` | DB 계정 | `omnia` / `omnia` |
+
+판단 모델 사용과 큐레이션 판단 사용은 기본적으로 꺼져 있으며 대시보드에서만 켤 수 있습니다. 판단 모델을 사용하지 않는 큐레이션은 큐레이터 LLM이 판단합니다.
 
 운영 설정은 대시보드 → 환경 변수·설정 파일 → 기본값 순으로 적용합니다. Settings 또는 Curation에서 「설정 재정의 해제」를 누르면 서버 설정이나 기본값으로 돌아갑니다.
 
