@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { AgentsPage } from './agents/AgentsPage.tsx'
 import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
@@ -23,7 +22,6 @@ import { RuntimePage } from './runtime/RuntimePage.tsx'
 
 const ELEMENTS: Record<string, ReactNode> = {
   '/': <OverviewPage />,
-  '/agents': <AgentsPage />,
   '/machines': <MachinesPage />,
   '/inbox': <InboxPage />,
   '/curation': <CurationPage />,
@@ -74,6 +72,7 @@ function App() {
               element={ELEMENTS[page.path] ?? <PageHeader title={page.title} />}
             />
           ))}
+          <Route path="/agents" element={<Navigate to="/machines" replace />} />
           <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="/knowledge/:documentId" element={<DocumentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

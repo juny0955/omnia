@@ -12,3 +12,9 @@
   .platform-page .table-wrap .row-actions { width: auto; justify-content: flex-end; }
   .platform-page .table-wrap .actions { flex-wrap: wrap; }
 }
+
+.machine-group { border: 1px solid var(--border, #34343a); border-radius: 8px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+.machine-heading, .machine-agent { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.machine-heading h2, .machine-group h2 { font-size: 1rem; margin: 0 0 8px; overflow-wrap: anywhere; }
+.machine-agent { border-top: 1px solid var(--border, #34343a); padding: 12px 0; overflow-wrap: anywhere; }
+.machine-group .actions { flex-wrap: wrap; }
