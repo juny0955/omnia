@@ -177,6 +177,7 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         Err(e) => return Err(e.into()),
     };
     let mut tools = Vec::new();
+    let mut instruction_tools = Vec::new();
     for (target, env_name, default, skills) in [
         ("CODEX", "CODEX_HOME", ".codex", ".agents/skills"),
         ("CLAUDE_CODE", "CLAUDE_CONFIG_DIR", ".claude", ""),
@@ -200,6 +201,14 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
                 target,
                 root: skill_root,
             });
+            instruction_tools.push(omnia::instruction::InstructionTool {
+                target,
+                path: config.join(match target {
+                    "CODEX" => "AGENTS.md",
+                    "CLAUDE_CODE" => "CLAUDE.md",
+                    _ => "SOUL.md",
+                }),
+            });
         }
     }
     let client = client()?;
@@ -213,7 +222,7 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     let list: Vec<Summary> = get("/api/machine/assets")?.json()?;
     let mut assets = Vec::new();
     for summary in list {
-        if summary.kind != "SKILL" {
+        if summary.kind != "SKILL" && summary.kind != "INSTRUCTION" {
             println!("Unsupported asset type: {}", safe_text(&summary.kind));
             continue;
         }
@@ -244,7 +253,16 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         }
         assets.push(asset);
     }
-    let planned = sync::plan(&assets, &tools)?;
+    let skills: Vec<_> = assets
+        .iter()
+        .filter(|a| a.kind == "SKILL")
+        .cloned()
+        .collect();
+    let instructions: Vec<_> = assets
+        .into_iter()
+        .filter(|a| a.kind == "INSTRUCTION")
+        .collect();
+    let planned = sync::plan(&skills, &tools)?;
     let state_path = dir.join("state.json");
     let mut state = sync::load_state(&state_path)?;
     sync::apply(
@@ -255,6 +273,14 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         force,
         &mut TerminalReporter,
     )?;
+    omnia::instruction::apply(
+        &instructions,
+        &instruction_tools,
+        &state_path,
+        &mut state,
+        force,
+        &mut TerminalReporter,
+    );
     Ok(())
 }
 
