@@ -17,13 +17,13 @@ class CurationTuningServiceTests {
 		var repository = mock(SettingRepository.class);
 		when(repository.getTuning()).thenReturn(new TuningSnapshot(null, 0.4, null, null, null, null),
 			new TuningSnapshot(null, null, null, null, null, null));
-		var service = new CurationTuningService(repository, new DecisionProperties(false, 0.2, null, null),
+		var service = new CurationTuningService(repository, new DecisionProperties(0.2, null, null),
 			new CurationProperties(7, null, null));
 		var initial = service.get();
 		assertThat(initial.rejectBelow().source()).isEqualTo("DATABASE");
 		assertThat(initial.rejectBelow().fallbackValue()).isEqualTo(0.2);
 		assertThat(initial.rejectBelow().fallbackSource()).isEqualTo("CONFIGURATION");
-		assertThat(initial.decisionEnabled().source()).isEqualTo("CONFIGURATION");
+		assertThat(initial.decisionEnabled().source()).isEqualTo("DEFAULT");
 		assertThat(initial.maxConsecutiveFailures().source()).isEqualTo("CONFIGURATION");
 		assertThat(initial.maxChanges().source()).isEqualTo("DEFAULT");
 		var cleared = service.get();

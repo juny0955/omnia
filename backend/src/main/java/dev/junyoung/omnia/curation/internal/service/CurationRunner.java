@@ -9,6 +9,7 @@ import java.util.concurrent.ExecutorService;
 
 import org.springframework.stereotype.Service;
 
+import dev.junyoung.omnia.decision.settings.DecisionSettings;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.agent.directory.AgentProfile;
@@ -50,6 +51,7 @@ public class CurationRunner {
 	private final PromptTemplates templates;
 	private final ItemProcessor processor;
 	private final CurationTuningService tuning;
+	private final DecisionSettings decisionSettings;
 	private final ExecutorService curationRunExecutor;
 
 	/** 실행이 끝날 때까지 호출한 스레드에서 처리한다. 건너뛰거나 실패해도 예외 대신 이력으로 남긴다. */
@@ -77,7 +79,10 @@ public class CurationRunner {
 
 	private Begun begin(TriggerType triggerType) {
 		CurationSetting setting = settings.get();
-		TuningSnapshot tuningSnapshot = tuning.snapshot();
+		TuningSnapshot configured = tuning.snapshot();
+		TuningSnapshot tuningSnapshot = new TuningSnapshot(decisionSettings.enabled() && configured.decisionEnabled(),
+			configured.rejectBelow(), configured.domainThreshold(), configured.projectThreshold(),
+			configured.maxConsecutiveFailures(), configured.maxChanges());
 		boolean external = setting.agentId() != null;
 		UUID agentId = external ? setting.agentId() : SystemAgent.ID;
 		UUID runId = recorder.start(new RunStart(triggerType, agentId, external ? null : setting.llmModelId()));

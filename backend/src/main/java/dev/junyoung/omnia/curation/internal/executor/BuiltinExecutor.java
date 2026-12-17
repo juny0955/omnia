@@ -31,6 +31,11 @@ public class BuiltinExecutor implements CurationExecutor {
 	private final ToolLimits toolLimits;
 	private final ExecutorService curationItemExecutor;
 
+	private static final String ROUTING_PROMPT = """
+		보존 가치가 낮으면 반려한다. 일반 지식이면 knowledge를 선택한다.
+		특정 프로젝트의 설계·결정·진행이면 해당 프로젝트 id를 선택한다. 확실하지 않으면 projectId는 null이다.
+		""";
+
 	@Override
 	public Session open(UUID llmModelId) {
 		ChatClient client = llmModels.chatClient(llmModelId);
@@ -39,6 +44,17 @@ public class BuiltinExecutor implements CurationExecutor {
 			@Override
 			public String model() {
 				return model;
+			}
+
+			@Override
+			public RoutingProposal route(RoutingRequest request) throws Exception {
+				String projects = request.projects().stream().map(p -> "id: " + p.id() + "\n이름: " + p.name()
+					+ "\n설명: " + p.description() + "\n목표: " + p.goal()).collect(java.util.stream.Collectors.joining("\n\n"));
+				ResponseEntity<ChatResponse, RoutingDecision> response = call(client, request.item(),
+					ROUTING_PROMPT + "\n활성 프로젝트 목록:\n" + projects, request.timeout(), null, RoutingDecision.class);
+				Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
+				return new RoutingProposal(response.entity(), usage == null ? null : usage.getPromptTokens(),
+					usage == null ? null : usage.getCompletionTokens());
 			}
 
 			@Override
@@ -86,12 +102,13 @@ public class BuiltinExecutor implements CurationExecutor {
 	private <T> ResponseEntity<ChatResponse, T> call(ChatClient client, ClaimedInbox item, String systemPrompt,
 		Duration timeout, Object tools, Class<T> resultType) throws Exception {
 		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
-		Future<ResponseEntity<ChatResponse, T>> call = curationItemExecutor.submit(() -> client.prompt()
-			.system(s -> s.text("{systemPrompt}").param("systemPrompt", systemPrompt))
-			.user(u -> u.text("{item}").param("item", ItemPrompt.render(item, UUID.randomUUID())))
-			.tools(tools)
-			.call()
-			.responseEntity(resultType));
+		Future<ResponseEntity<ChatResponse, T>> call = curationItemExecutor.submit(() -> {
+			var request = client.prompt()
+				.system(s -> s.text("{systemPrompt}").param("systemPrompt", systemPrompt))
+				.user(u -> u.text("{item}").param("item", ItemPrompt.render(item, UUID.randomUUID())));
+			if (tools != null) request = request.tools(tools);
+			return request.call().responseEntity(resultType);
+		});
 		try {
 			return call.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
 		} catch (TimeoutException e) {

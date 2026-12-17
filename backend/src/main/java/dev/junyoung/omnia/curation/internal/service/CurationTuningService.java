@@ -24,7 +24,7 @@ public class CurationTuningService {
 
 	public CurationTuning get() {
 		var db = settings.getTuning();
-		return new CurationTuning(value(db.decisionEnabled(), decision.configuredEnabled(), decision.enabled()),
+		return new CurationTuning(value(db.decisionEnabled(), null, false),
 			value(db.rejectBelow(), decision.configuredRejectBelow(), decision.rejectBelow()),
 			value(db.domainThreshold(), decision.configuredDomainThreshold(), decision.domainThreshold()),
 			value(db.projectThreshold(), decision.configuredProjectThreshold(), decision.projectThreshold()),
