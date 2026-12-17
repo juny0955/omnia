@@ -1,0 +1,16 @@
+.ops-settings .settings-card {
+  padding: 20px;
+}
+
+.ops-settings .settings-card h2 {
+  margin: 0 0 18px;
+}
+
+.ops-settings .settings-form {
+  display: grid;
+  gap: 18px;
+}
+
+.ops-settings .settings-form .note {
+  margin: 0;
+}

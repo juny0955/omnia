@@ -19,6 +19,7 @@ import { ProjectDetailPage } from './project/ProjectDetailPage.tsx'
 import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 import { RuntimePage } from './runtime/RuntimePage.tsx'
+import { SettingsPage } from './settings/SettingsPage.tsx'
 
 const ELEMENTS: Record<string, ReactNode> = {
   '/': <OverviewPage />,
@@ -32,6 +33,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/models': <ModelsPage />,
   '/runtime': <RuntimePage />,
   '/registry': <RegistryPage />,
+  '/settings': <SettingsPage />,
 }
 
 function App() {
