@@ -26,6 +26,9 @@ import dev.junyoung.omnia.decision.internal.jev.JevResult;
 @DisplayName("판단 모듈 통합")
 class DecisionsIntegrationTests {
 
+	@MockitoBean
+	dev.junyoung.omnia.crypto.SecretCipher cipher;
+
 	@Autowired
 	Decisions decisions;
 

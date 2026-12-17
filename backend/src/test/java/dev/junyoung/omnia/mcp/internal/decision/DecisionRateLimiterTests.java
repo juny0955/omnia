@@ -40,7 +40,7 @@ class DecisionRateLimiterTests {
 	}
 
 	MutableClock clock = new MutableClock();
-	DecisionRateLimiter limiter = new DecisionRateLimiter(new DecisionToolProperties(3, null, null, null), clock);
+	DecisionRateLimiter limiter = new DecisionRateLimiter(() -> 3, clock);
 	UUID agent = UUID.randomUUID();
 
 	@Test

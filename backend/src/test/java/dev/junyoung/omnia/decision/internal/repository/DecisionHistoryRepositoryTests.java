@@ -15,6 +15,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.decision.Subject;
@@ -26,6 +27,9 @@ import dev.junyoung.omnia.decision.internal.model.HistoryEntry;
 @Import(TestcontainersConfiguration.class)
 @DisplayName("판단 이력 저장소")
 class DecisionHistoryRepositoryTests {
+
+	@MockitoBean
+	dev.junyoung.omnia.crypto.SecretCipher cipher;
 
 	@Autowired
 	DecisionHistoryRepository repository;
