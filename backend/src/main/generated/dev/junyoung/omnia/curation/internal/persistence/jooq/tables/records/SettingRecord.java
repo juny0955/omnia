@@ -161,6 +161,90 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
         return (OffsetDateTime) get(9);
     }
 
+    /**
+     * Setter for <code>curation.setting.decision_enabled</code>.
+     */
+    public void setDecisionEnabled(Boolean value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.decision_enabled</code>.
+     */
+    public Boolean getDecisionEnabled() {
+        return (Boolean) get(10);
+    }
+
+    /**
+     * Setter for <code>curation.setting.reject_below</code>.
+     */
+    public void setRejectBelow(Double value) {
+        set(11, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.reject_below</code>.
+     */
+    public Double getRejectBelow() {
+        return (Double) get(11);
+    }
+
+    /**
+     * Setter for <code>curation.setting.domain_threshold</code>.
+     */
+    public void setDomainThreshold(Double value) {
+        set(12, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.domain_threshold</code>.
+     */
+    public Double getDomainThreshold() {
+        return (Double) get(12);
+    }
+
+    /**
+     * Setter for <code>curation.setting.project_threshold</code>.
+     */
+    public void setProjectThreshold(Double value) {
+        set(13, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.project_threshold</code>.
+     */
+    public Double getProjectThreshold() {
+        return (Double) get(13);
+    }
+
+    /**
+     * Setter for <code>curation.setting.max_consecutive_failures</code>.
+     */
+    public void setMaxConsecutiveFailures(Integer value) {
+        set(14, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.max_consecutive_failures</code>.
+     */
+    public Integer getMaxConsecutiveFailures() {
+        return (Integer) get(14);
+    }
+
+    /**
+     * Setter for <code>curation.setting.max_changes</code>.
+     */
+    public void setMaxChanges(Integer value) {
+        set(15, value);
+    }
+
+    /**
+     * Getter for <code>curation.setting.max_changes</code>.
+     */
+    public Integer getMaxChanges() {
+        return (Integer) get(15);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -184,7 +268,7 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
     /**
      * Create a detached, initialised SettingRecord
      */
-    public SettingRecord(Boolean id, Boolean enabled, UUID llmModelId, UUID agentId, String cron, String zone, Integer maxItemsPerRun, Integer itemTimeoutSeconds, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+    public SettingRecord(Boolean id, Boolean enabled, UUID llmModelId, UUID agentId, String cron, String zone, Integer maxItemsPerRun, Integer itemTimeoutSeconds, OffsetDateTime createdAt, OffsetDateTime updatedAt, Boolean decisionEnabled, Double rejectBelow, Double domainThreshold, Double projectThreshold, Integer maxConsecutiveFailures, Integer maxChanges) {
         super(Setting.SETTING);
 
         setId(id);
@@ -197,6 +281,12 @@ public class SettingRecord extends UpdatableRecordImpl<SettingRecord> {
         setItemTimeoutSeconds(itemTimeoutSeconds);
         setCreatedAt(createdAt);
         setUpdatedAt(updatedAt);
+        setDecisionEnabled(decisionEnabled);
+        setRejectBelow(rejectBelow);
+        setDomainThreshold(domainThreshold);
+        setProjectThreshold(projectThreshold);
+        setMaxConsecutiveFailures(maxConsecutiveFailures);
+        setMaxChanges(maxChanges);
         resetTouchedOnNotNull();
     }
 }

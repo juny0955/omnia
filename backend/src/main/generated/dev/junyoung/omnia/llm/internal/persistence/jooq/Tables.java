@@ -6,6 +6,7 @@ package dev.junyoung.omnia.llm.internal.persistence.jooq;
 
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Model;
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Provider;
+import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Setting;
 
 
 /**
@@ -23,4 +24,9 @@ public class Tables {
      * The table <code>llm.provider</code>.
      */
     public static final Provider PROVIDER = Provider.PROVIDER;
+
+    /**
+     * The table <code>llm.setting</code>.
+     */
+    public static final Setting SETTING = Setting.SETTING;
 }

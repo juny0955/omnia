@@ -6,8 +6,10 @@ package dev.junyoung.omnia.llm.internal.persistence.jooq;
 
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Model;
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Provider;
+import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Setting;
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.records.ModelRecord;
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.records.ProviderRecord;
+import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.records.SettingRecord;
 
 import org.jooq.ForeignKey;
 import org.jooq.TableField;
@@ -31,6 +33,7 @@ public class Keys {
     public static final UniqueKey<ModelRecord> MODEL_PROVIDER_ID_MODEL_IDENTIFIER_KEY = Internal.createUniqueKey(Model.MODEL, DSL.name("model_provider_id_model_identifier_key"), new TableField[] { Model.MODEL.PROVIDER_ID, Model.MODEL.MODEL_IDENTIFIER }, true);
     public static final UniqueKey<ProviderRecord> PROVIDER_NAME_KEY = Internal.createUniqueKey(Provider.PROVIDER, DSL.name("provider_name_key"), new TableField[] { Provider.PROVIDER.NAME }, true);
     public static final UniqueKey<ProviderRecord> PROVIDER_PKEY = Internal.createUniqueKey(Provider.PROVIDER, DSL.name("provider_pkey"), new TableField[] { Provider.PROVIDER.ID }, true);
+    public static final UniqueKey<SettingRecord> SETTING_PKEY = Internal.createUniqueKey(Setting.SETTING, DSL.name("setting_pkey"), new TableField[] { Setting.SETTING.ID }, true);
 
     // -------------------------------------------------------------------------
     // FOREIGN KEY definitions

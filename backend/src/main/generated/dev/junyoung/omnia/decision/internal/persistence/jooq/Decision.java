@@ -5,6 +5,7 @@ package dev.junyoung.omnia.decision.internal.persistence.jooq;
 
 
 import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.History;
+import dev.junyoung.omnia.decision.internal.persistence.jooq.tables.Setting;
 
 import java.util.Arrays;
 import java.util.List;
@@ -34,6 +35,11 @@ public class Decision extends SchemaImpl {
     public final History HISTORY = History.HISTORY;
 
     /**
+     * The table <code>decision.setting</code>.
+     */
+    public final Setting SETTING = Setting.SETTING;
+
+    /**
      * No further instances allowed
      */
     private Decision() {
@@ -49,7 +55,8 @@ public class Decision extends SchemaImpl {
     @Override
     public final List<Table<?>> getTables() {
         return Arrays.asList(
-            History.HISTORY
+            History.HISTORY,
+            Setting.SETTING
         );
     }
 }

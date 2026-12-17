@@ -6,6 +6,7 @@ package dev.junyoung.omnia.llm.internal.persistence.jooq;
 
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Model;
 import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Provider;
+import dev.junyoung.omnia.llm.internal.persistence.jooq.tables.Setting;
 
 import java.util.Arrays;
 import java.util.List;
@@ -40,6 +41,11 @@ public class Llm extends SchemaImpl {
     public final Provider PROVIDER = Provider.PROVIDER;
 
     /**
+     * The table <code>llm.setting</code>.
+     */
+    public final Setting SETTING = Setting.SETTING;
+
+    /**
      * No further instances allowed
      */
     private Llm() {
@@ -56,7 +62,8 @@ public class Llm extends SchemaImpl {
     public final List<Table<?>> getTables() {
         return Arrays.asList(
             Model.MODEL,
-            Provider.PROVIDER
+            Provider.PROVIDER,
+            Setting.SETTING
         );
     }
 }
