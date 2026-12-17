@@ -3,6 +3,7 @@ package dev.junyoung.omnia.llm.internal.cache;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Component;
@@ -26,6 +27,21 @@ public class ModelClientCache {
 	public ChatClient putIfAbsent(UUID modelId, UUID providerId, ChatClient client) {
 		Entry existing = entries.putIfAbsent(modelId, new Entry(providerId, client));
 		return existing == null ? client : existing.client();
+	}
+
+	public ChatClient getOrCreate(UUID modelId, Supplier<ChatClient> factory) {
+		synchronized (entries) {
+			ChatClient existing = get(modelId);
+			return existing != null ? existing : factory.get();
+		}
+	}
+
+	public void invalidateAll() {
+		afterCommit(() -> {
+			synchronized (entries) {
+				entries.clear();
+			}
+		});
 	}
 
 	public void invalidateModel(UUID modelId) {

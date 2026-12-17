@@ -24,6 +24,7 @@ import com.sun.net.httpserver.HttpServer;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.llm.ApiType;
 import dev.junyoung.omnia.llm.administration.LlmAdministration;
+import dev.junyoung.omnia.llm.administration.LlmSettingsAdministration;
 import dev.junyoung.omnia.llm.administration.command.RegisterModelCommand;
 import dev.junyoung.omnia.llm.administration.command.RegisterProviderCommand;
 import dev.junyoung.omnia.llm.administration.command.UpdateModelCommand;
@@ -47,6 +48,9 @@ class LlmModelsTests {
 
 	@Autowired
 	LlmAdministration administration;
+
+	@Autowired
+	LlmSettingsAdministration settings;
 
 	@Autowired
 	JdbcClient jdbc;
@@ -97,6 +101,23 @@ class LlmModelsTests {
 		assertThat(authorization.get()).isEqualTo("Bearer sk-first");
 		assertThat(body.get()).contains("\"model\":\"model-a\"");
 		assertThat(models.chatClient(modelId)).isSameAs(models.chatClient(modelId));
+	}
+
+	@Test
+	@DisplayName("호출 설정을 커밋하면 새 클라이언트를 만든다")
+	void settingsChangeCreatesClient() {
+		UUID modelId = administration.registerModel(new RegisterModelCommand(provider("sk-key"), "model-a"));
+		ChatClient before = models.chatClient(modelId);
+		try {
+			settings.update(90, 0, java.util.Set.of());
+			ChatClient after = models.chatClient(modelId);
+			assertThat(after).isNotSameAs(before);
+			assertThat(settings.get().timeoutSeconds().value()).isEqualTo(90);
+			assertThat(settings.get().maxRetries().value()).isZero();
+			assertThat(after.prompt().user("안녕").call().content()).isEqualTo("응답");
+		} finally {
+			settings.update(null, null, java.util.Set.of("timeoutSeconds", "maxRetries"));
+		}
 	}
 
 	@Test

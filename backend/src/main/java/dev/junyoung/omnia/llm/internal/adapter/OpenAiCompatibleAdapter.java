@@ -6,13 +6,14 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.llm.ApiType;
+import dev.junyoung.omnia.llm.internal.service.LlmSettingsService;
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
 class OpenAiCompatibleAdapter implements ChatModelAdapter {
 
-	private final LlmClientProperties properties;
+	private final LlmSettingsService settings;
 
 	@Override
 	public ApiType apiType() {
@@ -21,11 +22,12 @@ class OpenAiCompatibleAdapter implements ChatModelAdapter {
 
 	@Override
 	public ChatModel create(AdapterConfig config) {
+		var effective = settings.clientSettings();
 		OpenAiChatOptions.Builder options = OpenAiChatOptions.builder()
 			.apiKey(config.apiKey())
 			.model(config.modelIdentifier())
-			.timeout(properties.timeout())
-			.maxRetries(properties.maxRetries());
+			.timeout(effective.timeout())
+			.maxRetries(effective.maxRetries());
 		if (config.baseUrl() != null) {
 			options.baseUrl(config.baseUrl());
 		}

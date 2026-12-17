@@ -26,8 +26,8 @@ class LlmClientPropertiesTests {
 	void defaults() {
 		runner.run(context -> {
 			LlmClientProperties properties = context.getBean(LlmClientProperties.class);
-			assertThat(properties.timeout()).isEqualTo(Duration.ofSeconds(120));
-			assertThat(properties.maxRetries()).isEqualTo(1);
+			assertThat(properties.timeout()).isNull();
+			assertThat(properties.maxRetries()).isNull();
 		});
 	}
 

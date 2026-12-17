@@ -32,6 +32,10 @@ class LlmModelsService implements LlmModels {
 		if (cached != null) {
 			return cached;
 		}
+		return cache.getOrCreate(modelId, () -> createClient(modelId));
+	}
+
+	private ChatClient createClient(UUID modelId) {
 		ClientSource source = models.findClientSource(modelId).orElseThrow(() -> new ModelNotFoundException(modelId));
 		if (!source.enabled()) {
 			throw new ModelUnavailableException(modelId);
