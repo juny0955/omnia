@@ -30,11 +30,16 @@ function validate(files: FileEntry[]) {
 function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: FileEntry[]; onClose: () => void; onSaved: () => void }) {
   const [files, setFiles] = useState(initial)
   const [type, setType] = useState('SKILL')
+  const [instructionContent, setInstructionContent] = useState(() => asset?.type === 'INSTRUCTION' ? initial.find(file => file.path === 'INSTRUCTION.md')?.content ?? '' : '')
+  const isInstruction = (asset?.type ?? type) === 'INSTRUCTION'
   function update(index: number, patch: Partial<FileEntry>) { setFiles(files.map((f, i) => i === index ? { ...f, ...patch } : f)) }
   return <FormDialog title={asset ? `${asset.name} 새 버전` : '자산 등록'} wide submitLabel={asset ? '게시' : '등록'} onClose={onClose} onSubmit={async form => {
-    validate(files)
-    if (asset) await api(`${path}/${asset.id}/versions`, { method: 'POST', body: { files } })
-    else await api(path, { method: 'POST', body: { type, name: form.get('name'), target: form.get('target'), description: form.get('description') || null, files } })
+    const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : files
+    if (isInstruction && !instructionContent.trim()) throw new Error('지침 본문을 입력하세요.')
+    if (isInstruction && (instructionContent.includes('<!-- omnia:begin -->') || instructionContent.includes('<!-- omnia:end -->'))) throw new Error('지침 본문에 Omnia 영역 표시를 포함할 수 없습니다.')
+    validate(submittedFiles)
+    if (asset) await api(`${path}/${asset.id}/versions`, { method: 'POST', body: { files: submittedFiles } })
+    else await api(path, { method: 'POST', body: { type, name: form.get('name'), target: form.get('target'), description: form.get('description') || null, files: submittedFiles } })
     onSaved()
   }}>
     {!asset && <>
@@ -43,6 +48,11 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
       <label className="field">대상 도구<select className="input" name="target" key={type}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
       <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
     </>}
+    {isInstruction ? <>
+      <p className="note">본문은 100,000자까지 입력할 수 있습니다.</p>
+      <label className="field">본문<textarea className="input mono" rows={8} value={instructionContent} onChange={e => setInstructionContent(e.target.value)} /></label>
+      <div className="actions"><label className="button button-secondary">텍스트 파일 업로드<input type="file" hidden onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) setInstructionContent(await file.text()) }} /></label></div>
+    </> : <>
     <p className="note">상대 경로를 사용하세요. 최대 50개, 파일당 100,000자입니다.</p>
     {files.map((file, i) => <div key={i} className="field">
       <label>경로<input className="input" value={file.path} onChange={e => update(i, { path: e.target.value })} /></label>
@@ -51,6 +61,7 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
     </div>)}
     <div className="actions"><button type="button" className="button button-secondary" onClick={() => setFiles([...files, { path: '', content: '' }])}>파일 추가</button>
       <label className="button button-secondary">텍스트 파일 업로드<input type="file" multiple hidden onChange={async e => { const selected = Array.from(e.target.files ?? []); const added = await Promise.all(selected.map(async f => ({ path: f.name, content: await f.text() }))); if (added.length) setFiles(current => [...current.filter(file => file.path !== '' || file.content !== ''), ...added]); e.target.value = '' }} /></label></div>
+    </>}
   </FormDialog>
 }
 
