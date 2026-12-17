@@ -90,7 +90,7 @@ public class ItemProcessor {
 	private CurationRouter.Result route(ClaimedInbox item, RunContext context, Instant startedAt,
 		ItemDeadline deadline) throws Exception {
 		try {
-			return deadline.call(curationItemExecutor, () -> router.route(item, context.agentId()));
+			return deadline.call(curationItemExecutor, () -> router.route(item, context.agentId(), context.tuning()));
 		} catch (DecisionUnavailableException cause) {
 			String message = truncate("Jev 판단 실패: " + describe(cause));
 			String result = null;
@@ -112,13 +112,13 @@ public class ItemProcessor {
 			String prompt = context.prompt().apply(InstructionDomain.KNOWLEDGE, otherDomain);
 			Proposal proposal = context.session().propose(new ProposalRequest(item, prompt, deadline.remaining()));
 			tokens.add(proposal.inputTokens(), proposal.outputTokens());
-			return validator.validate(proposal.decision(), proposal.readDocumentIds(), proposal.truncatedDocumentIds());
+			return validator.validate(proposal.decision(), proposal.readDocumentIds(), proposal.truncatedDocumentIds(), context.tuning().maxChanges());
 		}
 		String prompt = context.prompt().apply(InstructionDomain.PROJECT, otherDomain);
 		ProjectProposal proposal = context.projectSession().propose(
 			new ProjectProposalRequest(item, target.projectId(), prompt, deadline.remaining()));
 		tokens.add(proposal.inputTokens(), proposal.outputTokens());
-		var decision = projectValidator.validate(proposal, target.projectId(), context.agentId());
+		var decision = projectValidator.validate(proposal, target.projectId(), context.agentId(), context.tuning().maxChanges());
 		return switch (decision.action()) {
 			case REJECT -> ValidDecision.reject(decision.reason());
 			case COMPLETE -> ValidDecision.complete(decision.changes().stream().<CurationChange>map(change -> switch (change) {

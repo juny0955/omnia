@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -78,6 +79,21 @@ class CurationAdminApiTests {
 
 	private static String quote(Object value) {
 		return value == null ? "null" : "\"" + value + "\"";
+	}
+
+	@Test
+	@DisplayName("튜닝은 관리자 인증과 범위 검증을 적용한다")
+	void tuningAuthenticationAndValidation() throws Exception {
+		mvc.perform(get(BASE + "/tuning")).andExpect(status().isUnauthorized());
+		mvc.perform(patch(BASE + "/tuning").contentType(MediaType.APPLICATION_JSON).content("{}"))
+			.andExpect(status().isUnauthorized());
+		json(patch(BASE + "/tuning"), "{\"rejectBelow\":1}").andExpect(status().isBadRequest());
+		json(patch(BASE + "/tuning"), "{\"unknown\":1}").andExpect(status().isBadRequest());
+		json(patch(BASE + "/tuning"), "{\"maxChanges\":5}").andExpect(status().isNoContent());
+		String body = getJson(BASE + "/tuning").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<Integer>read(body, "$.maxChanges.value")).isEqualTo(5);
+		assertThat(JsonPath.<String>read(body, "$.maxChanges.source")).isEqualTo("DATABASE");
+		json(patch(BASE + "/tuning"), "{\"clear\":[\"maxChanges\"]}").andExpect(status().isNoContent());
 	}
 
 	@Test

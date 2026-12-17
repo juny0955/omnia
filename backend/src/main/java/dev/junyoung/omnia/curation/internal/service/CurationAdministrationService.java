@@ -1,4 +1,6 @@
 package dev.junyoung.omnia.curation.internal.service;
+import dev.junyoung.omnia.curation.administration.CurationTuning;
+import dev.junyoung.omnia.curation.administration.UpdateTuningCommand;
 
 import java.util.UUID;
 
@@ -24,9 +26,18 @@ import lombok.RequiredArgsConstructor;
 class CurationAdministrationService implements CurationAdministration {
 
 	private final SettingRepository settings;
+	private final CurationTuningService tuning;
 	private final InstructionService instructions;
 	private final CurationRunner runner;
 	private final AgentDirectory agents;
+
+	@Override
+	@Transactional(readOnly = true)
+	public CurationTuning getTuning() { return tuning.get(); }
+
+	@Override
+	@Transactional
+	public void updateTuning(UpdateTuningCommand command) { tuning.update(command); }
 
 	@Override
 	@Transactional(readOnly = true)

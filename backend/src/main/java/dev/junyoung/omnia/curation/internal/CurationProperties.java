@@ -35,11 +35,15 @@ public record CurationProperties(Integer maxConsecutiveFailures, Integer maxChan
 	}
 
 	public CurationProperties {
-		maxConsecutiveFailures = positive(maxConsecutiveFailures, DEFAULT_MAX_CONSECUTIVE_FAILURES,
-			"max-consecutive-failures");
-		maxChanges = positive(maxChanges, DEFAULT_MAX_CHANGES, "max-changes");
+		if (maxConsecutiveFailures != null) positive(maxConsecutiveFailures, DEFAULT_MAX_CONSECUTIVE_FAILURES, "max-consecutive-failures");
+		if (maxChanges != null) positive(maxChanges, DEFAULT_MAX_CHANGES, "max-changes");
 		tools = tools == null ? Tools.defaults() : tools;
 	}
+
+	public Integer configuredMaxConsecutiveFailures() { return maxConsecutiveFailures; }
+	public Integer configuredMaxChanges() { return maxChanges; }
+	@Override public Integer maxConsecutiveFailures() { return maxConsecutiveFailures == null ? DEFAULT_MAX_CONSECUTIVE_FAILURES : maxConsecutiveFailures; }
+	@Override public Integer maxChanges() { return maxChanges == null ? DEFAULT_MAX_CHANGES : maxChanges; }
 
 	public static CurationProperties defaults() {
 		return new CurationProperties(null, null, null);
@@ -51,7 +55,7 @@ public record CurationProperties(Integer maxConsecutiveFailures, Integer maxChan
 	}
 
 	public DecisionValidator decisionValidator() {
-		return new DecisionValidator(maxChanges);
+		return new DecisionValidator(maxChanges());
 	}
 
 	private static int positive(Integer value, int defaultValue, String name) {

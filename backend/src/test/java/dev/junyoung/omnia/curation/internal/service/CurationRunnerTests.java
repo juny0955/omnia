@@ -76,8 +76,30 @@ class CurationRunnerTests {
 	}
 
 	private CurationRunner runnerWith(CurationProperties properties) {
-		return new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, properties,
+		var tuning = mock(CurationTuningService.class);
+		when(tuning.snapshot()).thenReturn(new TuningSnapshot(true, 0.3, 0.7, 0.7, properties.maxConsecutiveFailures(), properties.maxChanges()));
+		return new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning,
 			runExecutor);
+	}
+
+	@Test
+	@DisplayName("실행 시작 후 설정 변경은 다음 실행부터 적용한다")
+	void snapshotsTuningAtRunStart() {
+		var tuning = mock(CurationTuningService.class);
+		var first = new TuningSnapshot(true, 0.3, 0.7, 0.7, 3, 20);
+		var second = new TuningSnapshot(false, 0.5, 0.8, 0.8, 2, 4);
+		when(tuning.snapshot()).thenReturn(first, second);
+		runner = new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, runExecutor);
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		runner.runInBackground(TriggerType.MANUAL);
+		runner.runInBackground(TriggerType.MANUAL);
+		var tasks = ArgumentCaptor.forClass(Runnable.class);
+		verify(runExecutor, times(2)).execute(tasks.capture());
+		tasks.getAllValues().forEach(Runnable::run);
+		var contexts = ArgumentCaptor.forClass(RunContext.class);
+		verify(processor, times(2)).processNext(contexts.capture());
+		assertThat(contexts.getAllValues().get(0).tuning()).isEqualTo(first);
+		assertThat(contexts.getAllValues().get(1).tuning()).isEqualTo(second);
 	}
 
 	private static CurationSetting setting(boolean enabled, UUID modelId, UUID agentId, int maxItems) {

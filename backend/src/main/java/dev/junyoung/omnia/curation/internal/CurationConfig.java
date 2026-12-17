@@ -24,15 +24,14 @@ class CurationConfig {
 		return properties.toolLimits();
 	}
 
-	/** 큐레이션 결정 검증기. omnia.curation.max-changes 값에서 만든다. */
 	@Bean
-	DecisionValidator decisionValidator(CurationProperties properties) {
-		return properties.decisionValidator();
+	DecisionValidator decisionValidator() {
+		return new DecisionValidator(CurationProperties.DEFAULT_MAX_CHANGES);
 	}
 
 	@Bean
 	ProjectDecisionValidator projectDecisionValidator(CurationProperties properties) {
-		return new ProjectDecisionValidator(properties.maxChanges(), properties.tools().maxBodyChars());
+		return new ProjectDecisionValidator(CurationProperties.DEFAULT_MAX_CHANGES, properties.tools().maxBodyChars());
 	}
 
 	/** 스케줄이 도래하거나 수동으로 시작한 실행을 각자 가상 스레드에서 돌린다. 종료할 때 진행 중인 실행을 끊는다. */

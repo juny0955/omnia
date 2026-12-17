@@ -16,16 +16,25 @@ public record DecisionProperties(Boolean enabled, Double rejectBelow, Double dom
 
 	@ConstructorBinding
 	public DecisionProperties {
-		enabled = enabled == null || enabled;
-		rejectBelow = rejectBelow == null ? DEFAULT_REJECT_BELOW : rejectBelow;
-		domainThreshold = domainThreshold == null ? 0.7 : domainThreshold;
-		projectThreshold = projectThreshold == null ? 0.7 : projectThreshold;
-		if (!Double.isFinite(domainThreshold) || domainThreshold < 0 || domainThreshold > 1
-			|| !Double.isFinite(projectThreshold) || projectThreshold < 0 || projectThreshold > 1)
+
+
+
+
+		if ((domainThreshold != null && (!Double.isFinite(domainThreshold) || domainThreshold < 0 || domainThreshold > 1))
+			|| (projectThreshold != null && (!Double.isFinite(projectThreshold) || projectThreshold < 0 || projectThreshold > 1)))
 			throw new IllegalArgumentException("thresholds must be in [0, 1]");
-		if (rejectBelow < 0 || rejectBelow >= 1)
+		if (rejectBelow != null && (!Double.isFinite(rejectBelow) || rejectBelow < 0 || rejectBelow >= 1))
 			throw new IllegalArgumentException("reject-below must be in [0, 1): " + rejectBelow);
 	}
+
+	public Boolean configuredEnabled() { return enabled; }
+	public Double configuredRejectBelow() { return rejectBelow; }
+	public Double configuredDomainThreshold() { return domainThreshold; }
+	public Double configuredProjectThreshold() { return projectThreshold; }
+	@Override public Boolean enabled() { return enabled == null ? true : enabled; }
+	@Override public Double rejectBelow() { return rejectBelow == null ? DEFAULT_REJECT_BELOW : rejectBelow; }
+	@Override public Double domainThreshold() { return domainThreshold == null ? 0.7 : domainThreshold; }
+	@Override public Double projectThreshold() { return projectThreshold == null ? 0.7 : projectThreshold; }
 
 	public DecisionProperties(Boolean enabled, Double rejectBelow) {
 		this(enabled, rejectBelow, null, null);

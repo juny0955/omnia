@@ -49,7 +49,7 @@ public class CurationRunner {
 	private final InstructionService instructions;
 	private final PromptTemplates templates;
 	private final ItemProcessor processor;
-	private final CurationProperties properties;
+	private final CurationTuningService tuning;
 	private final ExecutorService curationRunExecutor;
 
 	/** 실행이 끝날 때까지 호출한 스레드에서 처리한다. 건너뛰거나 실패해도 예외 대신 이력으로 남긴다. */
@@ -72,23 +72,24 @@ public class CurationRunner {
 	}
 
 	private RunResult complete(Begun begun) {
-		return begun.skipped() != null ? begun.skipped() : execute(begun.runId(), begun.setting(), begun.instructions());
+		return begun.skipped() != null ? begun.skipped() : execute(begun.runId(), begun.setting(), begun.instructions(), begun.tuning());
 	}
 
 	private Begun begin(TriggerType triggerType) {
 		CurationSetting setting = settings.get();
+		TuningSnapshot tuningSnapshot = tuning.snapshot();
 		boolean external = setting.agentId() != null;
 		UUID agentId = external ? setting.agentId() : SystemAgent.ID;
 		UUID runId = recorder.start(new RunStart(triggerType, agentId, external ? null : setting.llmModelId()));
 		Optional<String> unmet = unmetCondition(setting);
 		if (unmet.isPresent()) {
 			recorder.finish(runId, RunStatus.SKIPPED, unmet.get());
-			return new Begun(runId, setting, Map.of(), new RunResult(runId, RunStatus.SKIPPED));
+			return new Begun(runId, setting, Map.of(), tuningSnapshot, new RunResult(runId, RunStatus.SKIPPED));
 		}
 		try {
-			return new Begun(runId, setting, instructions.snapshot(), null);
+			return new Begun(runId, setting, instructions.snapshot(), tuningSnapshot, null);
 		} catch (Exception e) {
-			return new Begun(runId, setting, Map.of(), failed(runId, e));
+			return new Begun(runId, setting, Map.of(), tuningSnapshot, failed(runId, e));
 		}
 	}
 
@@ -108,7 +109,7 @@ public class CurationRunner {
 	}
 
 	private RunResult execute(UUID runId, CurationSetting setting,
-		Map<InstructionDomain, InstructionView> snapshot) {
+		Map<InstructionDomain, InstructionView> snapshot, TuningSnapshot tuningSnapshot) {
 		try {
 			CurationExecutor.Session session = executor.open(setting.llmModelId());
 			if (session.model() != null)
@@ -123,7 +124,7 @@ public class CurationRunner {
 					used.add(domain);
 				}
 				return prompt;
-			}, Duration.ofSeconds(setting.itemTimeoutSeconds()));
+			}, Duration.ofSeconds(setting.itemTimeoutSeconds()), tuningSnapshot);
 			boolean processed = processItems(runId, setting, context);
 			return processed
 				? finish(runId, RunStatus.SUCCEEDED, null)
@@ -150,7 +151,7 @@ public class CurationRunner {
 				return processed > 0;
 			recorder.recordItem(runId, record.get());
 			consecutiveFailures = record.get().outcome() == ItemOutcome.FAILED ? consecutiveFailures + 1 : 0;
-			if (consecutiveFailures >= properties.maxConsecutiveFailures())
+			if (consecutiveFailures >= context.tuning().maxConsecutiveFailures())
 				throw new IllegalStateException("항목 처리가 연속 " + consecutiveFailures + "건 실패해 중단했다");
 		}
 		return true;
@@ -163,6 +164,6 @@ public class CurationRunner {
 
 	/** skipped가 있으면 이미 끝난 실행이다. */
 	private record Begun(UUID runId, CurationSetting setting, Map<InstructionDomain, InstructionView> instructions,
-		RunResult skipped) {
+		TuningSnapshot tuning, RunResult skipped) {
 	}
 }

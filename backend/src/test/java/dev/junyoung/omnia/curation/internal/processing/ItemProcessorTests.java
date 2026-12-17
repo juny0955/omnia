@@ -114,12 +114,14 @@ class ItemProcessorTests {
 		return context("당신은 큐레이터다.", timeout);
 	}
 
+	private DecisionProperties routingProperties = DecisionProperties.defaults();
+
 	private RunContext context(String systemPrompt, Duration timeout) {
 		try {
 			var builtin = new BuiltinExecutor(llmModels, knowledge, mock(ProjectDocumentReader.class),
 				props.toolLimits(), itemExecutor);
 			return new RunContext(agentId, builtin.open(modelId), builtin.openProject(modelId),
-				(domain, otherDomain) -> systemPrompt, timeout);
+				(domain, otherDomain) -> systemPrompt, timeout, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(routingProperties.enabled(), routingProperties.rejectBelow(), routingProperties.domainThreshold(), routingProperties.projectThreshold(), props.maxConsecutiveFailures(), props.maxChanges()));
 		} catch (Exception e) {
 			throw new IllegalStateException(e);
 		}
@@ -286,11 +288,12 @@ class ItemProcessorTests {
 	}
 
 	private ItemProcessor processorWith(DecisionProperties decisionProperties) {
+		routingProperties = decisionProperties;
 		var manager = mock(PlatformTransactionManager.class);
 		when(manager.getTransaction(any())).thenAnswer(invocation -> new SimpleTransactionStatus());
 		return new ItemProcessor(curation, props.decisionValidator(),
 			new ProjectDecisionValidator(props.maxChanges(), props.tools().maxBodyChars()),
-			new CurationRouter(decisions, decisionProperties, mock(ProjectReader.class)), itemExecutor,
+			new CurationRouter(decisions, mock(ProjectReader.class)), itemExecutor,
 			new TransactionTemplate(manager));
 	}
 

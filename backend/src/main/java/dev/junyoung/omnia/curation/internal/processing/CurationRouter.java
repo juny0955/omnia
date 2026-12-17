@@ -8,7 +8,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
-import dev.junyoung.omnia.curation.internal.DecisionProperties;
+import dev.junyoung.omnia.curation.internal.service.TuningSnapshot;
 import dev.junyoung.omnia.decision.ChoiceDecision;
 import dev.junyoung.omnia.decision.ChoiceQuestion;
 import dev.junyoung.omnia.decision.Decisions;
@@ -28,7 +28,6 @@ public class CurationRouter {
 	private static final String NONE = "해당 없음";
 
 	private final Decisions decisions;
-	private final DecisionProperties properties;
 	private final ProjectReader projects;
 
 	public record Target(UUID projectId) {
@@ -46,8 +45,8 @@ public class CurationRouter {
 		}
 	}
 
-	public Result route(ClaimedInbox item, UUID agentId) {
-		if (!properties.enabled()) {
+	public Result route(ClaimedInbox item, UUID agentId, TuningSnapshot properties) {
+		if (!properties.decisionEnabled()) {
 			return new Result(List.of(Target.knowledge()), null);
 		}
 		String content = item.content().length() <= DECISION_INPUT_MAX ? item.content()
@@ -66,7 +65,7 @@ public class CurationRouter {
 			targets.add(Target.knowledge());
 		}
 		if (project) {
-			UUID id = selectProject(item, state, agentId, subject);
+			UUID id = selectProject(item, state, agentId, subject, properties);
 			if (id != null) {
 				targets.add(Target.project(id));
 			}
@@ -74,7 +73,7 @@ public class CurationRouter {
 		return new Result(targets, targets.isEmpty() ? (project ? "해당 프로젝트 없음" : "어느 도메인도 아님") : null);
 	}
 
-	private UUID selectProject(ClaimedInbox item, String state, UUID agentId, Subject subject) {
+	private UUID selectProject(ClaimedInbox item, String state, UUID agentId, Subject subject, TuningSnapshot properties) {
 		Object hint = item.metadata() == null ? null : item.metadata().get("projectId");
 		if (hint instanceof String value) {
 			try {
