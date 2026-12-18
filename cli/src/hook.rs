@@ -47,6 +47,22 @@ impl sync::Prepared for Plan<'_> {
     }
 }
 
+fn hook_dir(config: &Path, name: &str) -> PathBuf {
+    config.join("hooks").join("omnia").join(name)
+}
+
+fn render_dir(dir: &Path) -> Result<String> {
+    let path = dir.to_str().ok_or("non UTF-8 installation path")?;
+    #[cfg(windows)]
+    let path = path.replace('\\', "/");
+    #[cfg(not(windows))]
+    let path = path.to_owned();
+    if path.contains(['"', '$', '`']) {
+        return Err("unsafe installation path".into());
+    }
+    Ok(path)
+}
+
 fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
     validate(asset)?;
     if asset.files.iter().any(|f| f.path.contains('/')) {
@@ -59,10 +75,7 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
         .ok_or("missing hooks.json")?;
     let mut data: Value = serde_json::from_str(&spec.content)?;
     let events = data.as_object_mut().ok_or("hooks.json must be an object")?;
-    let path = dir.to_str().ok_or("non UTF-8 installation path")?;
-    if path.contains(['"', '$', '`']) {
-        return Err("unsafe installation path".into());
-    }
+    let path = render_dir(dir)?;
     let mut groups = Vec::new();
     for (event, value) in events {
         if event.is_empty() {
@@ -131,7 +144,7 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
                             return Err(format!("interpreter not found: {first}").into());
                         }
                         let replacement = if exec {
-                            path.to_owned()
+                            path.clone()
                         } else {
                             format!("\"{path}\"")
                         };
@@ -140,7 +153,7 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
                         if let Some(args) = h.get_mut("args").and_then(Value::as_array_mut) {
                             for arg in args {
                                 *arg =
-                                    Value::String(arg.as_str().unwrap().replace("{{dir}}", path));
+                                    Value::String(arg.as_str().unwrap().replace("{{dir}}", &path));
                             }
                         }
                     }
@@ -280,7 +293,7 @@ fn apply(
         .map(|a| a.name.clone())
         .collect();
     for asset in assets.iter().filter(|a| a.target == "CLAUDE_CODE") {
-        let dir = config.join("hooks/omnia").join(&asset.name);
+        let dir = hook_dir(config, &asset.name);
         let incoming = match parse(asset, &dir) {
             Ok(v) => v,
             Err(e) => {
@@ -384,7 +397,7 @@ fn apply(
         if desired.contains(&name) {
             continue;
         }
-        let dir = config.join("hooks/omnia").join(&name);
+        let dir = hook_dir(config, &name);
         if !force
             && (!files_match(&dir, &old.files)
                 || old.groups.iter().any(|(e, g)| !contains(&settings, e, g)))
@@ -467,7 +480,7 @@ mod tests {
                 .unwrap()
                 .contains(&format!(
                     "\"{}\"",
-                    config.join("hooks/omnia/guard").display()
+                    render_dir(&config.join("hooks/omnia/guard")).unwrap()
                 ))
         );
         let script = config.join("hooks/omnia/guard/guard.py");
@@ -671,5 +684,28 @@ mod tests {
                 .any(|m| m.contains("Unsupported hook target: CODEX"))
         );
         assert!(!tmp.path().join("settings.json").exists());
+    }
+    #[cfg(windows)]
+    #[test]
+    fn windows_mixed_separators_produce_identical_groups() {
+        let a = asset("cargo {{dir}}/guard.py");
+        let native = Path::new(r"C:\Program Files\Claude\hooks\omnia\guard");
+        let mixed = Path::new(r"C:\Program Files\Claude\hooks/omnia/guard");
+        let groups = parse(&a, native).unwrap().groups;
+        assert_eq!(groups, parse(&a, mixed).unwrap().groups);
+        assert_eq!(
+            groups[0].1["hooks"][0]["command"],
+            "cargo \"C:/Program Files/Claude/hooks/omnia/guard\"/guard.py"
+        );
+        let mut exec = a;
+        exec.files[0].content = json!({"Event":[{"hooks":[{"type":"command","command":"cargo","args":["{{dir}}/guard.py"]}]}]}).to_string();
+        assert_eq!(
+            parse(&exec, native).unwrap().groups,
+            parse(&exec, mixed).unwrap().groups
+        );
+        assert_eq!(
+            parse(&exec, native).unwrap().groups[0].1["hooks"][0]["args"][0],
+            "C:/Program Files/Claude/hooks/omnia/guard/guard.py"
+        );
     }
 }
