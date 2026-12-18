@@ -277,6 +277,23 @@ fn cleanup(
     save_state(path, state)?;
     Ok(())
 }
+fn notice_user_plugin(
+    key: &str,
+    name: &str,
+    id: &str,
+    path: &Path,
+    state: &mut State,
+    reporter: &mut dyn Reporter,
+) -> Result<()> {
+    let notices = state.plugin_user_notices.entry(key.to_owned()).or_default();
+    if notices.get(name).is_none_or(|value| value != id) {
+        reporter.message(&format!("{id}: already installed by user; not managed"));
+        notices.insert(name.to_owned(), id.to_owned());
+        save_state(path, state)?;
+    }
+    Ok(())
+}
+
 fn apply_tool(
     target: &str,
     config: &Path,
@@ -303,7 +320,7 @@ fn apply_tool(
         Ok(v) => v,
         Err(e) => {
             reporter.message(&format!(
-                "{tool} plugin commands are not available; skipped ({e})"
+                "Error: {tool} plugin commands are not available; skipped ({e})"
             ));
             return Ok(());
         }
@@ -312,12 +329,19 @@ fn apply_tool(
         Ok(v) => v,
         Err(e) => {
             reporter.message(&format!(
-                "{tool} plugin commands are not available; skipped ({e})"
+                "Error: {tool} plugin commands are not available; skipped ({e})"
             ));
             return Ok(());
         }
     };
     let desired: BTreeSet<_> = selected.iter().map(|a| a.name.clone()).collect();
+    if let Some(notices) = state.plugin_user_notices.get_mut(&key) {
+        let old_len = notices.len();
+        notices.retain(|name, _| desired.contains(name));
+        if notices.len() != old_len {
+            save_state(path, state)?;
+        }
+    }
     let mut changed = false;
     for asset in selected {
         let spec = match parse(asset) {
@@ -342,7 +366,7 @@ fn apply_tool(
             continue;
         }
         if old.is_none() && installed.contains(&id) {
-            reporter.message(&format!("{id}: already installed by user; not managed"));
+            notice_user_plugin(&key, &asset.name, &id, path, state, reporter)?;
             continue;
         }
         let changes = vec![("Tool".into(), target.into()), ("Plugin".into(), id.clone()), ("Marketplace source".into(), new.source.clone()), ("Notice".into(), "Plugins may contain hooks, MCP servers, and commands, and will be installed without further confirmation".into())];
@@ -382,6 +406,7 @@ fn apply_tool(
                 }
                 installed.remove(&old.id);
                 changed = true;
+                reporter.outcome(sync::Outcome::Removed);
                 reporter.message(&format!("Removed: {}", old.id));
             }
             state.plugins.get_mut(&key).unwrap().remove(&asset.name);
@@ -406,7 +431,7 @@ fn apply_tool(
             }
         }
         if installed.contains(&id) && old.as_ref() != Some(&new) {
-            reporter.message(&format!("{id}: already installed by user; not managed"));
+            notice_user_plugin(&key, &asset.name, &id, path, state, reporter)?;
             continue;
         }
         if !markets.contains(&new.marketplace) {
@@ -487,7 +512,19 @@ fn apply_tool(
             .insert(asset.name.clone(), new);
         save_state(path, state)?;
         changed = true;
-        reporter.message(&format!("Installed: {id}"));
+        reporter.outcome(if old.is_some() {
+            sync::Outcome::Updated
+        } else {
+            sync::Outcome::Installed
+        });
+        reporter.message(&format!(
+            "{}: {id}",
+            if old.is_some() {
+                "Updated"
+            } else {
+                "Installed"
+            }
+        ));
     }
     let previous: BTreeMap<_, _> = state.plugins.get(&key).cloned().unwrap_or_default();
     for (name, old) in previous {
@@ -501,6 +538,7 @@ fn apply_tool(
             }
             installed.remove(&old.id);
             changed = true;
+            reporter.outcome(sync::Outcome::Removed);
             reporter.message(&format!("Removed: {}", old.id));
         }
         state.plugins.get_mut(&key).unwrap().remove(&name);
@@ -708,6 +746,22 @@ mod tests {
                 .iter()
                 .any(|m| m.contains("already installed by user"))
         );
+        report.messages.clear();
+        state = crate::sync::load_state(&tmp.path().join("state.json")).unwrap();
+        run(
+            &fake,
+            "CODEX",
+            &[asset("CODEX", "first")],
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        assert!(
+            !report
+                .messages
+                .iter()
+                .any(|m| m.contains("already installed by user"))
+        );
         report.deny = true;
         run(
             &fake,
@@ -751,6 +805,7 @@ mod tests {
         assert!(parse(&invalid).is_err());
         let old: State = serde_json::from_str(r#"{"installs":{}}"#).unwrap();
         assert!(old.plugins.is_empty());
+        assert!(old.plugin_user_notices.is_empty());
     }
     #[test]
     fn source_and_asset_format() {

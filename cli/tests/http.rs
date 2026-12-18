@@ -115,19 +115,20 @@ fn instruction_sync_lifecycle() {
             cmd.arg("--force");
         }
         let out = cmd.output().unwrap();
-        assert!(
-            out.status.success(),
-            "{}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        String::from_utf8_lossy(&out.stdout).into_owned()
+        let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+        assert_eq!(out.status.success(), !stdout.contains("Conflict:"));
+        if stdout.contains("Conflict:") {
+            assert_eq!(out.status.code(), Some(1));
+        }
+        assert!(stdout.contains("Sync complete:"));
+        stdout
     };
     let path = config.join("AGENTS.md");
     std::fs::write(&path, "personal\n").unwrap();
     run(false);
     assert!(std::fs::read_to_string(&path).unwrap().contains("first"));
     let timestamp = std::fs::metadata(&path).unwrap().modified().unwrap();
-    run(false);
+    assert!(run(false).contains("Sync complete: no changes"));
     assert_eq!(
         timestamp,
         std::fs::metadata(&path).unwrap().modified().unwrap()
@@ -272,4 +273,28 @@ fn login_options_and_retry() {
             assert!(String::from_utf8_lossy(&out.stderr).contains("usage:"));
         }
     }
+}
+
+#[test]
+fn help_and_invalid_command_exit_status() {
+    for args in [&[][..], &["-h"][..], &["--help"][..], &["help"][..]] {
+        let out = Command::new(env!("CARGO_BIN_EXE_omnia"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let stdout = String::from_utf8(out.stdout).unwrap();
+        for command in ["login", "sync", "import", "--version"] {
+            assert!(stdout.contains(command));
+        }
+        assert!(out.stderr.is_empty());
+    }
+    assert!(
+        !Command::new(env!("CARGO_BIN_EXE_omnia"))
+            .arg("invalid")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
 }

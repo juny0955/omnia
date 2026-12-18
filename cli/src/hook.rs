@@ -31,8 +31,8 @@ impl Target {
     }
     fn notice(self) -> &'static str {
         match self {
-            Self::Claude => "적용하면 실행 중인 Claude Code 세션에도 바로 반영됩니다",
-            Self::Codex => "Codex에서 /hooks로 승인해야 실행됩니다",
+            Self::Claude => "Changes also apply to running Claude Code sessions",
+            Self::Codex => "Approve hooks in Codex using /hooks before they can run",
         }
     }
 }
@@ -321,6 +321,14 @@ fn warn_missing(
         }
     }
 }
+fn references_path(value: &Value, path: &str) -> bool {
+    match value {
+        Value::String(s) => s.contains(path) || s.replace(['"', '\''], "").contains(path),
+        Value::Array(items) => items.iter().any(|item| references_path(item, path)),
+        Value::Object(items) => items.values().any(|item| references_path(item, path)),
+        _ => false,
+    }
+}
 fn remove_groups(settings: &mut Value, groups: &[(String, Value)]) {
     let root = settings.as_object_mut().unwrap();
     if let Some(hooks) = root.get_mut("hooks").and_then(Value::as_object_mut) {
@@ -407,6 +415,9 @@ fn apply(
                 } else {
                     "Error"
                 };
+                if label == "Warning" {
+                    reporter.outcome(sync::Outcome::Failed);
+                }
                 reporter.message(&format!("{label}: {}: {e}", asset.name));
                 continue;
             }
@@ -492,7 +503,20 @@ fn apply(
             .or_default()
             .insert(asset.name.clone(), incoming);
         save_state(state_path, state)?;
-        reporter.message(&format!("Installed: {}", asset.name));
+        reporter.outcome(if old.is_some() {
+            sync::Outcome::Updated
+        } else {
+            sync::Outcome::Installed
+        });
+        reporter.message(&format!(
+            "{}: {}",
+            if old.is_some() {
+                "Updated"
+            } else {
+                "Installed"
+            },
+            asset.name
+        ));
         if target == Target::Codex {
             reporter.message(target.notice());
         }
@@ -517,11 +541,22 @@ fn apply(
         write_settings(&settings_path, &settings)?;
         for file in old.files.keys() {
             let path = dir.join(file);
+            if path.exists()
+                && settings
+                    .get("hooks")
+                    .is_some_and(|hooks| references_path(hooks, &path.to_string_lossy()))
+            {
+                reporter.message(&format!(
+                    "Warning: a preserved hook references the script being removed: {}",
+                    path.display()
+                ));
+            }
             if path.exists() {
                 fs::remove_file(path)?;
             }
         }
         let _ = fs::remove_dir(&dir);
+        let _ = fs::remove_dir(config.join("hooks").join("omnia"));
         if let Some(entries) = state.hooks.get_mut(&key) {
             entries.remove(&name);
             if entries.is_empty() {
@@ -529,6 +564,7 @@ fn apply(
             }
         }
         save_state(state_path, state)?;
+        reporter.outcome(sync::Outcome::Removed);
         reporter.message(&format!("Removed: {name}"));
     }
     Ok(())
@@ -629,6 +665,8 @@ mod tests {
         )
         .unwrap();
         assert!(!script.exists());
+        assert!(!config.join("hooks/omnia").exists());
+        assert!(report.messages.iter().any(|m| m == "Updated: guard"));
         assert_eq!(read_settings(&settings_path).unwrap(), original);
         assert!(load_state(&state_path).unwrap().hooks.is_empty());
     }
@@ -800,6 +838,12 @@ mod tests {
             2
         );
         assert!(state.hooks.is_empty());
+        assert!(
+            report
+                .messages
+                .iter()
+                .any(|m| m.contains("preserved hook references the script being removed"))
+        );
     }
     #[test]
     fn codex_install_update_conflict_force_delete_and_notices() {
@@ -838,12 +882,12 @@ mod tests {
             report
                 .messages
                 .iter()
-                .any(|m| m.contains("Codex에서 /hooks로 승인해야 실행됩니다"))
+                .any(|m| m.contains("Approve hooks in Codex using /hooks before they can run"))
         );
         assert!(
             report.approvals[0]
                 .iter()
-                .any(|(_, m)| m.contains("Codex에서 /hooks로 승인해야 실행됩니다"))
+                .any(|(_, m)| m.contains("Approve hooks in Codex using /hooks before they can run"))
         );
         let script = config.join("hooks/omnia/guard/guard.py");
         a.files[1].content = "new".into();

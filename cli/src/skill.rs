@@ -190,172 +190,191 @@ pub fn apply(
         .iter()
         .map(|p| p.dir.to_string_lossy().into_owned())
         .collect();
+    let mut failure = None;
     for item in plan {
-        let key = item
-            .dir
-            .to_str()
-            .ok_or("non UTF-8 installation path")?
-            .to_owned();
-        if let Err(e) = safe_existing(&item.dir) {
-            reporter.message(&format!("Conflict: {key}: {e}"));
-            continue;
-        }
-        let installed: BTreeMap<String, String> = item
-            .asset
-            .files
-            .iter()
-            .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
-            .collect();
-        let old = state.installs.get(&key).cloned();
-        let mut tracked = old.clone().unwrap_or_default();
-        tracked.extend(installed.clone());
-        let actual = match scan(&item.dir, Some(&tracked)) {
-            Ok(v) => v,
-            Err(e) => {
+        let result = (|| -> Result<()> {
+            let key = item
+                .dir
+                .to_str()
+                .ok_or("non UTF-8 installation path")?
+                .to_owned();
+            if let Err(e) = safe_existing(&item.dir) {
                 reporter.message(&format!("Conflict: {key}: {e}"));
-                continue;
+                return Ok(());
             }
-        };
-        if item.dir.exists() && actual == installed && old.as_ref() != Some(&installed) {
-            let mut next = state.clone();
-            next.installs.insert(key.clone(), installed);
-            save_state(state_path, &next)?;
-            *state = next;
-            reporter.message(&format!("Registered: {key}"));
-            continue;
-        }
-        if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
-            reporter.message(&format!("Conflict: local changes in {key}"));
-            continue;
-        }
-        if item.dir.exists() && old.is_none() {
-            if actual == installed {
+            let installed: BTreeMap<String, String> = item
+                .asset
+                .files
+                .iter()
+                .map(|file| (file.path.clone(), hash(file.content.as_bytes())))
+                .collect();
+            let old = state.installs.get(&key).cloned();
+            let mut tracked = old.clone().unwrap_or_default();
+            tracked.extend(installed.clone());
+            let actual = match scan(&item.dir, Some(&tracked)) {
+                Ok(v) => v,
+                Err(e) => {
+                    reporter.message(&format!("Conflict: {key}: {e}"));
+                    return Ok(());
+                }
+            };
+            if item.dir.exists() && actual == installed && old.as_ref() != Some(&installed) {
                 let mut next = state.clone();
                 next.installs.insert(key.clone(), installed);
                 save_state(state_path, &next)?;
                 *state = next;
                 reporter.message(&format!("Registered: {key}"));
-            } else {
-                reporter.message(&format!("Conflict: {key} is not managed"));
+                return Ok(());
             }
-            continue;
-        }
-        if item.dir.exists() && old.as_ref() == Some(&installed) && actual == installed {
-            continue;
-        }
-        let mut changes = Vec::new();
-        let incoming: BTreeSet<_> = item.asset.files.iter().map(|f| f.path.as_str()).collect();
-        for file in &item.asset.files {
-            let new_hash = hash(file.content.as_bytes());
-            if actual.get(&file.path) != Some(&new_hash) {
-                let before = fs::read(item.dir.join(&file.path))
-                    .ok()
-                    .map(|v| String::from_utf8_lossy(&v).into_owned());
-                let was_risky = before.as_ref().is_some_and(|content| {
-                    risky(&AssetFile {
-                        path: file.path.clone(),
-                        content: content.clone(),
-                    })
-                });
-                if risky(file) || was_risky {
+            if item.dir.exists() && !force && old.as_ref().is_some_and(|o| *o != actual) {
+                reporter.message(&format!("Conflict: local changes in {key}"));
+                return Ok(());
+            }
+            if item.dir.exists() && old.is_none() {
+                if actual == installed {
+                    let mut next = state.clone();
+                    next.installs.insert(key.clone(), installed);
+                    save_state(state_path, &next)?;
+                    *state = next;
+                    reporter.message(&format!("Registered: {key}"));
+                } else {
+                    reporter.message(&format!("Conflict: {key} is not managed"));
+                }
+                return Ok(());
+            }
+            if item.dir.exists() && old.as_ref() == Some(&installed) && actual == installed {
+                return Ok(());
+            }
+            let mut changes = Vec::new();
+            let incoming: BTreeSet<_> = item.asset.files.iter().map(|f| f.path.as_str()).collect();
+            for file in &item.asset.files {
+                let new_hash = hash(file.content.as_bytes());
+                if actual.get(&file.path) != Some(&new_hash) {
+                    let before = fs::read(item.dir.join(&file.path))
+                        .ok()
+                        .map(|v| String::from_utf8_lossy(&v).into_owned());
+                    let was_risky = before.as_ref().is_some_and(|content| {
+                        risky(&AssetFile {
+                            path: file.path.clone(),
+                            content: content.clone(),
+                        })
+                    });
+                    if risky(file) || was_risky {
+                        changes.push((
+                            file.path.clone(),
+                            format!(
+                                "Before:\n{}\nAfter:\n{}",
+                                before.as_deref().unwrap_or("(absent)"),
+                                file.content
+                            ),
+                        ));
+                    }
+                }
+            }
+            for path in actual
+                .keys()
+                .filter(|path| !incoming.contains(path.as_str()))
+            {
+                let bytes = fs::read(item.dir.join(path))?;
+                let content = String::from_utf8_lossy(&bytes).into_owned();
+                if risky(&AssetFile {
+                    path: path.clone(),
+                    content: content.clone(),
+                }) {
                     changes.push((
-                        file.path.clone(),
-                        format!(
-                            "Before:\n{}\nAfter:\n{}",
-                            before.as_deref().unwrap_or("(absent)"),
-                            file.content
-                        ),
+                        path.clone(),
+                        format!("Before:\n{content}\nAfter: (removed)"),
                     ));
                 }
             }
-        }
-        for path in actual
-            .keys()
-            .filter(|path| !incoming.contains(path.as_str()))
-        {
-            let bytes = fs::read(item.dir.join(path))?;
-            let content = String::from_utf8_lossy(&bytes).into_owned();
-            if risky(&AssetFile {
-                path: path.clone(),
-                content: content.clone(),
-            }) {
-                changes.push((
-                    path.clone(),
-                    format!("Before:\n{content}\nAfter: (removed)"),
-                ));
+            if !changes.is_empty() && !reporter.approve(&item.asset.name, &changes) {
+                reporter.message(&format!("Pending approval: {key}"));
+                return Ok(());
             }
-        }
-        if !changes.is_empty() && !reporter.approve(&item.asset.name, &changes) {
-            reporter.message(&format!("Pending approval: {key}"));
-            continue;
-        }
-        let parent = item.dir.parent().ok_or("invalid installation directory")?;
-        fs::create_dir_all(parent)?;
-        let stage = tempfile::Builder::new()
-            .prefix(".omnia-stage-")
-            .tempdir_in(parent)?;
-        for file in &item.asset.files {
-            let path = stage.path().join(&file.path);
-            if let Some(parent) = path.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::write(&path, file.content.as_bytes())?;
-            #[cfg(unix)]
-            if file.content.starts_with("#!") {
-                use std::os::unix::fs::PermissionsExt;
-                let mode = if actual.get(&file.path) == Some(&hash(file.content.as_bytes())) {
-                    fs::metadata(item.dir.join(&file.path))?
-                        .permissions()
-                        .mode()
-                        & 0o777
-                } else {
-                    0o755
-                };
-                fs::set_permissions(&path, fs::Permissions::from_mode(mode))?;
-            }
-        }
-        preserve_ignored(&item.dir, stage.path(), old.as_ref())?;
-        let backup = tempfile::Builder::new()
-            .prefix(".omnia-backup-")
-            .tempdir_in(parent)?;
-        let backup_path = backup.path().join("previous");
-        let had_existing = item.dir.exists();
-        if had_existing {
-            fs::rename(&item.dir, &backup_path)?;
-        }
-        if let Err(error) = fs::rename(stage.path(), &item.dir) {
-            if had_existing && let Err(restore_error) = fs::rename(&backup_path, &item.dir) {
-                let saved = backup.keep();
-                return Err(format!(
-                    "{error}; restore failed: {restore_error}; backup: {}",
-                    saved.display()
-                )
-                .into());
-            }
-            return Err(error.into());
-        }
-        let mut next_state = state.clone();
-        next_state.installs.insert(key.clone(), installed);
-        if let Err(error) = save_state(state_path, &next_state) {
-            let restore = fs::remove_dir_all(&item.dir).and_then(|()| {
-                if had_existing {
-                    fs::rename(&backup_path, &item.dir)
-                } else {
-                    Ok(())
+            let parent = item.dir.parent().ok_or("invalid installation directory")?;
+            fs::create_dir_all(parent)?;
+            let stage = tempfile::Builder::new()
+                .prefix(".omnia-stage-")
+                .tempdir_in(parent)?;
+            for file in &item.asset.files {
+                let path = stage.path().join(&file.path);
+                if let Some(parent) = path.parent() {
+                    fs::create_dir_all(parent)?;
                 }
-            });
-            if let Err(restore_error) = restore {
-                let saved = backup.keep();
-                return Err(format!(
-                    "{error}; restore failed: {restore_error}; backup: {}",
-                    saved.display()
-                )
-                .into());
+                fs::write(&path, file.content.as_bytes())?;
+                #[cfg(unix)]
+                if file.content.starts_with("#!") {
+                    use std::os::unix::fs::PermissionsExt;
+                    let mode = if actual.get(&file.path) == Some(&hash(file.content.as_bytes())) {
+                        fs::metadata(item.dir.join(&file.path))?
+                            .permissions()
+                            .mode()
+                            & 0o777
+                    } else {
+                        0o755
+                    };
+                    fs::set_permissions(&path, fs::Permissions::from_mode(mode))?;
+                }
             }
-            return Err(error);
+            preserve_ignored(&item.dir, stage.path(), old.as_ref())?;
+            let backup = tempfile::Builder::new()
+                .prefix(".omnia-backup-")
+                .tempdir_in(parent)?;
+            let backup_path = backup.path().join("previous");
+            let had_existing = item.dir.exists();
+            if had_existing {
+                fs::rename(&item.dir, &backup_path)?;
+            }
+            if let Err(error) = fs::rename(stage.path(), &item.dir) {
+                if had_existing && let Err(restore_error) = fs::rename(&backup_path, &item.dir) {
+                    let saved = backup.keep();
+                    return Err(format!(
+                        "{error}; restore failed: {restore_error}; backup: {}",
+                        saved.display()
+                    )
+                    .into());
+                }
+                return Err(error.into());
+            }
+            let mut next_state = state.clone();
+            next_state.installs.insert(key.clone(), installed);
+            if let Err(error) = save_state(state_path, &next_state) {
+                let restore = fs::remove_dir_all(&item.dir).and_then(|()| {
+                    if had_existing {
+                        fs::rename(&backup_path, &item.dir)
+                    } else {
+                        Ok(())
+                    }
+                });
+                if let Err(restore_error) = restore {
+                    let saved = backup.keep();
+                    return Err(format!(
+                        "{error}; restore failed: {restore_error}; backup: {}",
+                        saved.display()
+                    )
+                    .into());
+                }
+                return Err(error);
+            }
+            *state = next_state;
+            let outcome = if had_existing {
+                sync::Outcome::Updated
+            } else {
+                sync::Outcome::Installed
+            };
+            reporter.outcome(outcome);
+            reporter.message(&format!(
+                "{}: {key}",
+                if had_existing { "Updated" } else { "Installed" }
+            ));
+            Ok(())
+        })();
+        if let Err(e) = result {
+            failure = Some(e);
         }
-        *state = next_state;
-        reporter.message(&format!("Installed: {key}"));
+    }
+    if let Some(error) = failure {
+        return Err(error);
     }
     let previous: Vec<_> = state.installs.keys().cloned().collect();
     for key in previous {
@@ -385,9 +404,11 @@ pub fn apply(
             }
         };
         let mut remaining = old.clone();
+        let mut removed = false;
         for (path, expected) in old {
             if actual.get(&path) == Some(&expected) {
                 fs::remove_file(dir.join(&path))?;
+                removed = true;
                 remaining.remove(&path);
             } else if !actual.contains_key(&path) {
                 remaining.remove(&path);
@@ -410,6 +431,9 @@ pub fn apply(
             }
         }
         clean_empty(&dir);
+        if removed {
+            reporter.outcome(sync::Outcome::Removed);
+        }
         save_state(state_path, state)?;
     }
     Ok(())

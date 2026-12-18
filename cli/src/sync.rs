@@ -42,6 +42,8 @@ pub struct State {
     pub plugins: BTreeMap<String, BTreeMap<String, PluginState>>,
     #[serde(default)]
     pub plugin_marketplaces: BTreeMap<String, BTreeSet<String>>,
+    #[serde(default)]
+    pub plugin_user_notices: BTreeMap<String, BTreeMap<String, String>>,
 }
 #[derive(Clone, Serialize, Deserialize, PartialEq)]
 pub struct PluginState {
@@ -143,7 +145,31 @@ pub fn save_state(path: &Path, state: &State) -> Result<()> {
     tmp.persist(path)?;
     Ok(())
 }
+#[derive(Clone, Copy)]
+pub enum Outcome {
+    Installed,
+    Updated,
+    Removed,
+    Conflict,
+    Failed,
+}
+
+#[derive(Default)]
+pub struct SyncSummary {
+    pub installed: usize,
+    pub updated: usize,
+    pub removed: usize,
+    pub conflicts: usize,
+    pub failed: usize,
+}
+impl SyncSummary {
+    pub fn failed(&self) -> bool {
+        self.conflicts > 0 || self.failed > 0
+    }
+}
+
 pub trait Reporter {
+    fn outcome(&mut self, _outcome: Outcome) {}
     fn message(&mut self, message: &str);
     fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool;
 }
@@ -173,11 +199,42 @@ pub trait Prepared {
 
 pub(crate) struct ReporterRef<'a>(pub &'a mut dyn Reporter);
 impl Reporter for ReporterRef<'_> {
+    fn outcome(&mut self, outcome: Outcome) {
+        self.0.outcome(outcome);
+    }
     fn message(&mut self, message: &str) {
         self.0.message(message);
     }
     fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool {
         self.0.approve(name, changes)
+    }
+}
+
+struct SummaryReporter<'a> {
+    inner: &'a mut dyn Reporter,
+    summary: SyncSummary,
+}
+impl Reporter for SummaryReporter<'_> {
+    fn message(&mut self, message: &str) {
+        if message.starts_with("Conflict:") {
+            self.outcome(Outcome::Conflict);
+        } else if message.starts_with("Error:") {
+            self.outcome(Outcome::Failed);
+        }
+        self.inner.message(message);
+    }
+    fn approve(&mut self, name: &str, changes: &[(String, String)]) -> bool {
+        self.inner.approve(name, changes)
+    }
+    fn outcome(&mut self, outcome: Outcome) {
+        match outcome {
+            Outcome::Installed => self.summary.installed += 1,
+            Outcome::Updated => self.summary.updated += 1,
+            Outcome::Removed => self.summary.removed += 1,
+            Outcome::Conflict => self.summary.conflicts += 1,
+            Outcome::Failed => self.summary.failed += 1,
+        }
+        self.inner.outcome(outcome);
     }
 }
 
@@ -187,14 +244,81 @@ pub fn run(
     state_path: &Path,
     force: bool,
     reporter: &mut dyn Reporter,
-) -> Result<()> {
+) -> Result<SyncSummary> {
     let plans: Vec<_> = handlers
         .iter()
         .map(|handler| handler.prepare(assets))
-        .collect::<Result<_>>()?;
+        .collect();
     let mut state = load_state(state_path)?;
+    let mut reporter = SummaryReporter {
+        inner: reporter,
+        summary: SyncSummary::default(),
+    };
     for plan in plans {
-        plan.apply(state_path, &mut state, force, reporter)?;
+        let plan = match plan {
+            Ok(plan) => plan,
+            Err(error) => {
+                reporter.message(&format!("Error: {error}"));
+                continue;
+            }
+        };
+        if let Err(e) = plan.apply(state_path, &mut state, force, &mut reporter) {
+            reporter.message(&format!("Error: {e}"));
+        }
     }
-    Ok(())
+    Ok(reporter.summary)
+}
+
+#[cfg(test)]
+mod summary_tests {
+    use super::*;
+
+    struct TestHandler(bool);
+    struct TestPlan(bool);
+    impl Handler for TestHandler {
+        fn kind(&self) -> &'static str {
+            "TEST"
+        }
+        fn prepare(&self, _: &[Asset]) -> Result<Box<dyn Prepared + '_>> {
+            Ok(Box::new(TestPlan(self.0)))
+        }
+    }
+    impl Prepared for TestPlan {
+        fn apply(
+            self: Box<Self>,
+            _: &Path,
+            _: &mut State,
+            _: bool,
+            reporter: &mut dyn Reporter,
+        ) -> Result<()> {
+            if self.0 {
+                reporter.message("Conflict: test");
+            } else {
+                reporter.outcome(Outcome::Installed);
+            }
+            Ok(())
+        }
+    }
+    struct Report;
+    impl Reporter for Report {
+        fn message(&mut self, _: &str) {}
+        fn approve(&mut self, _: &str, _: &[(String, String)]) -> bool {
+            true
+        }
+    }
+    #[test]
+    fn aggregates_and_continues_after_conflict() {
+        let tmp = tempfile::tempdir().unwrap();
+        let summary = run(
+            &[&TestHandler(true), &TestHandler(false)],
+            &[],
+            &tmp.path().join("state.json"),
+            false,
+            &mut Report,
+        )
+        .unwrap();
+        assert_eq!(summary.conflicts, 1);
+        assert_eq!(summary.installed, 1);
+        assert!(summary.failed());
+    }
 }
