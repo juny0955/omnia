@@ -16,6 +16,7 @@ import { MachinesPage } from './machines/MachinesPage.tsx'
 import { MonitoringPage } from './monitoring/MonitoringPage.tsx'
 import { ModelsPage } from './models/ModelsPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
+import { ProjectDocumentPage } from './project/ProjectDocumentPage.tsx'
 import { ProjectDetailPage } from './project/ProjectDetailPage.tsx'
 import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
@@ -78,6 +79,7 @@ function App() {
           ))}
           <Route path="/agents" element={<Navigate to="/machines" replace />} />
           <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
+          <Route path="/projects/:projectId/documents/:documentId" element={<ProjectDocumentPage />} />
           <Route path="/knowledge/:documentId" element={<DocumentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
