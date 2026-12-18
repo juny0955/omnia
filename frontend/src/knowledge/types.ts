@@ -24,3 +24,11 @@ export type Tag = { name: string; documentCount: number }
 
 export const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+export type GraphRelation = 'RELATED' | 'PREREQUISITE' | 'PART_OF' | 'SUPERSEDES'
+
+export type GraphNode = { id: string; title: string; tags: string[]; updatedAt: string; linkCount: number }
+
+export type GraphLink = { source: string; target: string; relation: GraphRelation }
+
+export type KnowledgeGraph = { nodes: GraphNode[]; links: GraphLink[] }

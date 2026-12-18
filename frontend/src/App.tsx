@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { UNAUTHORIZED } from './api/client.ts'
 import { LoginPage } from './auth/LoginPage.tsx'
@@ -22,6 +22,8 @@ import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
 import { RuntimePage } from './runtime/RuntimePage.tsx'
 import { SettingsPage } from './settings/SettingsPage.tsx'
+
+const GraphPage = lazy(() => import('./knowledge/GraphPage.tsx').then((m) => ({ default: m.GraphPage })))
 
 const ELEMENTS: Record<string, ReactNode> = {
   '/': <OverviewPage />,
@@ -80,6 +82,7 @@ function App() {
           <Route path="/agents" element={<Navigate to="/machines" replace />} />
           <Route path="/projects/:projectId" element={<ProjectDetailPage />} />
           <Route path="/projects/:projectId/documents/:documentId" element={<ProjectDocumentPage />} />
+          <Route path="/knowledge/graph" element={<Suspense fallback={<p className="note">불러오는 중…</p>}><GraphPage /></Suspense>} />
           <Route path="/knowledge/:documentId" element={<DocumentPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
