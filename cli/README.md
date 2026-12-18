@@ -54,9 +54,9 @@ HOOK 자산은 대상을 Claude Code, Codex, 공통 중에서 고릅니다. 공�
 
 스크립트는 `<설정 폴더>/hooks/omnia/<자산 이름>/`에 실행 권한으로 설치합니다. `{{dir}}`는 이 경로로 바뀌며, `command`에서는 따옴표로 감싸 넣습니다. 그룹은 Claude Code의 `settings.json`, Codex의 `hooks.json`에서 해당 이벤트 목록 끝에 추가합니다. 다른 설정 키와 사용자가 만든 훅은 그대로 둡니다.
 
-Claude Code는 `command`, `prompt`, `agent` 유형을 쓸 수 있고, Codex는 `command`만 쓸 수 있습니다.
+Claude Code는 `command`, `prompt`, `agent` 유형을 쓸 수 있고, Codex는 `command`만 쓸 수 있습니다. `command`의 첫 단어는 PATH에 있는 인터프리터이거나 자산에 포함된 `{{dir}}/` 파일이어야 합니다. 찾지 못하면 경고를 출력하고 해당 자산을 건너뜁니다.
 
-공통 훅은 두 도구에서 모두 동작하는 부분만 쓸 수 있습니다. 이벤트는 `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PostCompact`, `Stop`, `Interrupt` 12개이고, 그룹은 `matcher`와 `hooks`, 훅은 `type`이 `command`이며 `command`, `timeout`(양의 정수), `statusMessage`, `async`만 허용합니다. 그 밖의 필드는 거부합니다. 스크립트가 받는 `tool_input` 형식은 도구마다 다릅니다. Codex의 `apply_patch`는 패치 형식이고 Claude Code의 `Edit`는 `file_path`와 `old_string`이므로 스크립트가 양쪽 입력을 모두 처리해야 합니다. Codex의 `matcher`는 `Bash`를 `exec_command`로, `Edit`와 `Write`를 `apply_patch`로도 인식합니다. `command`의 첫 단어는 PATH에 있는 인터프리터이거나 자산에 포함된 `{{dir}}/` 파일이어야 합니다. 찾지 못하면 경고를 출력하고 해당 자산을 건너뜁니다.
+공통 훅은 두 도구에서 모두 동작하는 부분만 쓸 수 있습니다. 이벤트는 `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PostCompact`, `Stop`, `Interrupt` 12개이고, 그룹은 `matcher`와 `hooks`, 훅은 `type`이 `command`이며 `command`, `timeout`(양의 정수), `statusMessage`, `async`만 허용합니다. 그 밖의 필드는 거부합니다. 스크립트가 받는 `tool_input` 형식은 도구마다 다릅니다. Codex의 `apply_patch`는 패치 형식이고 Claude Code의 `Edit`는 `file_path`와 `old_string`이므로 스크립트가 양쪽 입력을 모두 처리해야 합니다. Codex의 `matcher`는 `Bash`를 `exec_command`로, `Edit`와 `Write`를 `apply_patch`로도 인식합니다.
 
 설치하거나 바뀔 때는 그룹과 스크립트 내용을 보여 주고 승인을 받습니다. 터미널이 없으면 대기 상태로 남습니다. Claude Code는 실행 중인 세션에도 바로 반영됩니다. Codex는 `/hooks`에서 승인해야 실행됩니다.
 
