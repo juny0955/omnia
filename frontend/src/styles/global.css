@@ -1228,12 +1228,13 @@ a.overview-row:hover {
   grid-auto-flow: column;
   gap: 12px;
   overflow-x: auto;
+  height: max(360px, calc(100dvh - 260px));
   padding-bottom: 8px;
 }
 
 .column {
   display: flex;
-  min-height: 240px;
+  min-height: 0;
   flex-direction: column;
   gap: 8px;
   padding: 12px;
@@ -1259,8 +1260,11 @@ a.overview-row:hover {
 
 .column-body {
   display: flex;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
   gap: 8px;
+  overflow-y: auto;
 }
 
 .draggable[data-dragging='true'] {

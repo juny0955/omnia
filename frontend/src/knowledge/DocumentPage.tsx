@@ -51,14 +51,10 @@ function Document({ id }: { id: string }) {
         {document.tags[0] && ` / ${document.tags[0]}`}
       </p>
       <h1>{document.title}</h1>
-      {tab !== 'Document' && (
-        <>
-          <div className="chips">
-            {document.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}
-          </div>
-          <p className="document-info">Version {document.version} · 수정일 {formatDotted(document.updatedAt)}</p>
-        </>
-      )}
+      <div className="chips">
+        {document.tags.map((tag) => <span key={tag} className="chip">{tag}</span>)}
+      </div>
+      <p className="document-info">Version {document.version} · 수정일 {formatDotted(document.updatedAt)}</p>
 
       <div className="document-tabs">
         <Tabs options={TABS} value={tab} onChange={setTab} />
@@ -68,33 +64,22 @@ function Document({ id }: { id: string }) {
         <div className="content-with-aside knowledge-document-layout">
           <Markdown className="document-body">{document.body}</Markdown>
           <aside className="knowledge-document-aside">
-      <div className="chips">
-        {document.tags.map((tag) => (
-          <span key={tag} className="chip">
-            {tag}
-          </span>
-        ))}
-      </div>
-      <p className="document-info">
-        Version {document.version} · 수정일 {formatDotted(document.updatedAt)}
-      </p>
-
-          {document.links.length > 0 && (
-            <section className="document-section">
-              <h2>관련 문서</h2>
-              {document.links.map((link) => (
-                <DocumentLink key={`${link.documentId}-${link.relation}-${link.direction}`} {...link} />
-              ))}
-            </section>
-          )}
-          {sources.length > 0 && (
-            <section className="document-section">
-              <h2>출처</h2>
-              {sources.map((source, index) => (
-                <p key={index}>{source}</p>
-              ))}
-            </section>
-          )}
+            {document.links.length > 0 && (
+              <section className="document-section">
+                <h2>관련 문서</h2>
+                {document.links.map((link) => (
+                  <DocumentLink key={`${link.documentId}-${link.relation}-${link.direction}`} {...link} />
+                ))}
+              </section>
+            )}
+            {sources.length > 0 && (
+              <section className="document-section">
+                <h2>출처</h2>
+                {sources.map((source, index) => (
+                  <p key={index}>{source}</p>
+                ))}
+              </section>
+            )}
           </aside>
         </div>
       )}

@@ -1,16 +1,31 @@
+.ops-settings .card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
 .ops-settings .settings-card {
-  padding: 20px;
+  padding: 14px 16px;
 }
 
 .ops-settings .settings-card h2 {
-  margin: 0 0 18px;
+  margin: 0 0 10px;
+  font-size: 15px;
 }
 
 .ops-settings .settings-form {
   display: grid;
-  gap: 18px;
+  gap: 6px;
 }
 
-.ops-settings .settings-form .note {
+.ops-settings .settings-form .note,
+.ops-settings .settings-status {
   margin: 0;
+}
+
+.ops-settings .settings-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
 }

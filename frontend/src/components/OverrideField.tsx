@@ -1,3 +1,5 @@
+import './override-field.css'
+
 export type SettingSource = 'DATABASE' | 'CONFIGURATION' | 'DEFAULT'
 
 export type SettingValue<T> = {
@@ -41,23 +43,40 @@ type OverrideFieldProps = CommonProps & {
   step?: number | string
 }
 
-export function OverrideField({ label, name, hint, setting, value, onChange, type = 'text', step, clear, onClearChange, disabled }: OverrideFieldProps) {
+function ClearControl({ setting, fallback, clear, onClearChange, disabled }: {
+  setting: { source: SettingSource; fallbackSource: SettingSource }
+  fallback: string
+  clear: boolean
+  onClearChange: (clear: boolean) => void
+  disabled?: boolean
+}) {
+  if (setting.source !== 'DATABASE') return null
   return (
-    <div className="field">
-      <label htmlFor={name}>{label} <SettingSourceBadge source={setting.source} /></label>
+    <button className="button button-secondary ov-clear" type="button" disabled={disabled} title={`해제하면 ${fallback}(${sourceLabels[setting.fallbackSource]})가 적용됩니다.`} onClick={() => onClearChange(!clear)}>{clear ? '해제 취소' : '재정의 해제'}</button>
+  )
+}
+
+function Notes({ hint, clear, database }: { hint?: string; clear: boolean; database: boolean }) {
+  return (
+    <>
+      {hint && <p className="note ov-note">{hint}</p>}
+      {database && clear && <p className="note ov-note">저장하면 재정의가 해제됩니다.</p>}
+    </>
+  )
+}
+
+export function OverrideField({ label, name, hint, setting, value, onChange, type = 'text', step, clear, onClearChange, disabled }: OverrideFieldProps) {
+  const fallback = typeof setting.fallbackValue === 'boolean' ? (setting.fallbackValue ? '사용' : '사용 안 함') : String(setting.fallbackValue)
+  return (
+    <div className="ov-row">
+      <label className="ov-label" htmlFor={name}>{label} <SettingSourceBadge source={setting.source} /></label>
       {type === 'boolean' ? (
-        <label className="check"><input id={name} name={name} type="checkbox" checked={Boolean(value)} disabled={disabled || clear} onChange={(event) => onChange(event.target.checked)} /> 사용</label>
+        <label className="check ov-control"><input id={name} name={name} type="checkbox" checked={Boolean(value)} disabled={disabled || clear} onChange={(event) => onChange(event.target.checked)} /> 사용</label>
       ) : (
-        <input className="input" id={name} name={name} type={type} step={step} value={String(value)} disabled={disabled || clear} onChange={(event) => onChange(event.target.value)} />
+        <input className={`input ov-control ${type === 'number' ? 'ov-short' : 'ov-medium'}`} id={name} name={name} type={type} step={step} value={String(value)} disabled={disabled || clear} onChange={(event) => onChange(event.target.value)} />
       )}
-      {hint && <p className="note">{hint}</p>}
-      {setting.source === 'DATABASE' && (
-        <>
-          <p className="note">해제하면 {typeof setting.fallbackValue === 'boolean' ? (setting.fallbackValue ? '사용' : '사용 안 함') : String(setting.fallbackValue)}({sourceLabels[setting.fallbackSource]})가 적용됩니다.</p>
-          <div><button className="button button-secondary" type="button" disabled={disabled} onClick={() => onClearChange(!clear)}>{clear ? '재정의 해제 취소' : '설정 재정의 해제'}</button></div>
-          {clear && <p className="note">저장하면 재정의가 해제됩니다.</p>}
-        </>
-      )}
+      <ClearControl setting={setting} fallback={fallback} clear={clear} onClearChange={onClearChange} disabled={disabled} />
+      <Notes hint={hint} clear={clear} database={setting.source === 'DATABASE'} />
     </div>
   )
 }
@@ -68,18 +87,11 @@ export function SecretOverrideField({ label, name, hint, setting, value, onChang
   onChange: (value: string) => void
 }) {
   return (
-    <div className="field">
-      <label htmlFor={name}>{label} <SettingSourceBadge source={setting.source} /></label>
-      <p className="note">{setting.configured ? '설정됨' : '설정되지 않음'}</p>
-      <input className="input" id={name} name={name} type="password" autoComplete="new-password" value={value} disabled={disabled || clear} placeholder={setting.configured ? '새 키로 교체' : '키 입력'} onChange={(event) => onChange(event.target.value)} />
-      {hint && <p className="note">{hint}</p>}
-      {setting.source === 'DATABASE' && (
-        <>
-          <p className="note">해제하면 {setting.fallbackConfigured ? '설정됨' : '설정되지 않음'}({sourceLabels[setting.fallbackSource]})이 적용됩니다.</p>
-          <div><button className="button button-secondary" type="button" disabled={disabled} onClick={() => onClearChange(!clear)}>{clear ? '재정의 해제 취소' : '설정 재정의 해제'}</button></div>
-          {clear && <p className="note">저장하면 재정의가 해제됩니다.</p>}
-        </>
-      )}
+    <div className="ov-row">
+      <label className="ov-label" htmlFor={name}>{label} <SettingSourceBadge source={setting.source} /></label>
+      <input className="input ov-control ov-medium" id={name} name={name} type="password" autoComplete="new-password" value={value} disabled={disabled || clear} placeholder={setting.configured ? '설정됨 · 새 키로 교체' : '키 입력'} onChange={(event) => onChange(event.target.value)} />
+      <ClearControl setting={setting} fallback={setting.fallbackConfigured ? '설정됨' : '설정되지 않음'} clear={clear} onClearChange={onClearChange} disabled={disabled} />
+      <Notes hint={hint} clear={clear} database={setting.source === 'DATABASE'} />
     </div>
   )
 }
