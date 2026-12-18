@@ -281,6 +281,13 @@ fn run_one(
     }
     sync::save_state(state_path, &next)?;
     *state = next;
+    reporter.outcome(if desired.is_none() {
+        sync::Outcome::Removed
+    } else if current.is_some() {
+        sync::Outcome::Updated
+    } else {
+        sync::Outcome::Installed
+    });
     Ok(())
 }
 

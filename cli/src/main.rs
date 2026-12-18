@@ -69,6 +69,12 @@ fn login(root: &Path, server: String) -> Result<(), Box<dyn Error>> {
 fn run() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
+        None | Some("-h" | "--help" | "help") if args.len() == 0 => {
+            println!(
+                "Usage:\n  omnia login [--no-sync] <server-url>\n  omnia sync [--force]\n  omnia import <skill-folder>... [--target common|claude-code|codex]\n  omnia --version"
+            );
+            Ok(())
+        }
         Some("--version") => {
             println!(
                 "omnia {}",
@@ -321,13 +327,26 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         }
         assets.push(asset);
     }
-    sync::run(
+    let summary = sync::run(
         &handlers,
         &assets,
         &dir.join("state.json"),
         force,
         &mut TerminalReporter,
     )?;
+    if summary.installed + summary.updated + summary.removed + summary.conflicts + summary.failed
+        == 0
+    {
+        println!("Sync complete: no changes");
+    } else {
+        println!(
+            "Sync complete: {} installed, {} updated, {} removed, {} conflicts, {} failed",
+            summary.installed, summary.updated, summary.removed, summary.conflicts, summary.failed
+        );
+    }
+    if summary.failed() {
+        return Err("sync completed with conflicts or failures".into());
+    }
     Ok(())
 }
 
