@@ -20,6 +20,7 @@ spring:
       server:
         protocol: stateless
 omnia:
+  version: ${OMNIA_VERSION:dev}
   admin:
     password-hash: ${OMNIA_ADMIN_PASSWORD_HASH}
   llm:
