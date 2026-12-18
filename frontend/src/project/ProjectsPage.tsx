@@ -3,6 +3,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useResource } from '../api/useResource.ts'
+import { ListStatus } from '../components/ListStatus.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { CreateProjectDialog, EditProjectDialog } from './ProjectDialogs.tsx'
 import { ProjectStatusBadge } from './ProjectStatusBadge.tsx'
@@ -38,13 +39,7 @@ export function ProjectsPage() {
         </div>
       </PageHeader>
 
-      {projects.loading && <p className="note">불러오는 중…</p>}
-      {projects.error && (
-        <p className="error" role="alert">
-          {projects.error}
-        </p>
-      )}
-      {projects.data?.length === 0 && <p className="note">프로젝트가 없습니다.</p>}
+      <ListStatus loading={projects.loading} error={projects.error} empty={projects.data?.length === 0} emptyText={'프로젝트가 없습니다.'} />
       <ul className="card-list project-list">
         {projects.data?.map((project) => (
           <li key={project.id} className="inbox-item project-item dense-row">
