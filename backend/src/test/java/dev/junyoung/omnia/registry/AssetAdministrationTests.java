@@ -248,5 +248,16 @@ class AssetAdministrationTests {
 		}
 		assertThat(versionCount(id)).isEqualTo(2);
 	}
+	@Test
+	@DisplayName("훅 게시도 파일 형식을 검증한다")
+	void validatesHookPublication() {
+		UUID id = administration.register(new RegisterAssetCommand(AssetType.HOOK, "hook-publish", AssetTarget.CLAUDE_CODE, null,
+			List.of(new AssetFile("hooks.json", "{}"))));
+		assertThat(administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("hooks.json", "{\"Stop\":[{\"hooks\":[{\"type\":\"agent\",\"prompt\":\"x\"}]}]}")))))
+			.isEqualTo(new AssetPublishResult(2, true));
+		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("hooks.json", "{\"Stop\":[]}")))))
+			.isInstanceOf(IllegalArgumentException.class);
+		assertThat(versionCount(id)).isEqualTo(2);
+	}
 
 }
