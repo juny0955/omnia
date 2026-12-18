@@ -286,7 +286,13 @@ fn help_and_invalid_command_exit_status() {
             .unwrap();
         assert!(out.status.success());
         let stdout = String::from_utf8(out.stdout).unwrap();
-        for command in ["login", "sync", "import", "--version"] {
+        for command in [
+            "login",
+            "sync",
+            "import",
+            "update [--version <tag>]",
+            "--version",
+        ] {
             assert!(stdout.contains(command));
         }
         assert!(out.stderr.is_empty());
