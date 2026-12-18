@@ -541,10 +541,14 @@ fn apply(
         write_settings(&settings_path, &settings)?;
         for file in old.files.keys() {
             let path = dir.join(file);
+            #[cfg(windows)]
+            let reference_path = path.to_string_lossy().replace('\\', "/");
+            #[cfg(not(windows))]
+            let reference_path = path.to_string_lossy();
             if path.exists()
                 && settings
                     .get("hooks")
-                    .is_some_and(|hooks| references_path(hooks, &path.to_string_lossy()))
+                    .is_some_and(|hooks| references_path(hooks, &reference_path))
             {
                 reporter.message(&format!(
                     "Warning: a preserved hook references the script being removed: {}",
