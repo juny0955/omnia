@@ -3,6 +3,7 @@ import { ChevronRight, FileText, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource.ts'
+import { ListStatus } from '../components/ListStatus.tsx'
 import { Pager } from '../components/Pager.tsx'
 import { formatDate, type DocumentSummary, type KnowledgeStats, type Tag } from './types.ts'
 
@@ -84,13 +85,7 @@ export function KnowledgePage() {
 
       </div>
 
-      {documents.loading && <p className="note">불러오는 중…</p>}
-      {documents.error && (
-        <p className="error" role="alert">
-          {documents.error}
-        </p>
-      )}
-      {documents.data?.length === 0 && <p className="note">{search || tag ? '검색 결과가 없습니다.' : '문서가 없습니다.'}</p>}
+      <ListStatus loading={documents.loading} error={documents.error} empty={documents.data?.length === 0} emptyText={search || tag ? '검색 결과가 없습니다.' : '문서가 없습니다.'} />
       <ul className="card-list knowledge-list">
         {documents.data?.map((document) => (
           <li key={document.id}>

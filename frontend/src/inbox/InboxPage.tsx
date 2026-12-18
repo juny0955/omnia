@@ -2,6 +2,7 @@ import './InboxPage.css'
 import { useState } from 'react'
 import type { Agent } from '../agents/types.ts'
 import { useResource } from '../api/useResource.ts'
+import { ListStatus } from '../components/ListStatus.tsx'
 import { Pager } from '../components/Pager.tsx'
 import { InboxBadge } from './InboxBadge.tsx'
 import { InboxDialog } from './InboxDialog.tsx'
@@ -59,13 +60,7 @@ export function InboxPage() {
         </select>
       </div>
 
-      {items.loading && <p className="note">불러오는 중…</p>}
-      {items.error && (
-        <p className="error" role="alert">
-          {items.error}
-        </p>
-      )}
-      {items.data?.length === 0 && <p className="note">항목이 없습니다.</p>}
+      <ListStatus loading={items.loading} error={items.error} empty={items.data?.length === 0} emptyText={'항목이 없습니다.'} />
       <ul className="card-list inbox-list">
         {items.data?.map((item) => (
           <li key={item.id} className="inbox-item dense-row">

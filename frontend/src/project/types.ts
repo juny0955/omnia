@@ -14,9 +14,12 @@ export type Project = {
   goal: string
   repositoryUrl: string | null
   status: ProjectStatus
+  taskCounts: TaskCounts
   createdAt: string
   updatedAt: string
 }
+
+export type TaskCounts = { todo: number; inProgress: number; blocked: number; done: number; cancelled: number }
 
 export const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE', 'CANCELLED'] as const
 export type TaskStatus = (typeof TASK_STATUSES)[number]
