@@ -23,4 +23,7 @@ public interface KnowledgeReader {
 
 	/** 태그와 태그별 문서 수를 이름순으로 돌려준다. */
 	List<TagCount> listTags();
+
+	/** 문서 전체와 링크 전체를 한 번에 읽는다. */
+	KnowledgeGraph graph();
 }

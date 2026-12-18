@@ -26,6 +26,7 @@ import dev.junyoung.omnia.knowledge.read.DocumentLinkView;
 import dev.junyoung.omnia.knowledge.read.DocumentListItem;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.DocumentSummary;
+import dev.junyoung.omnia.knowledge.read.KnowledgeGraph;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import dev.junyoung.omnia.knowledge.read.KnowledgeStats;
 import dev.junyoung.omnia.knowledge.LinkDirection;
@@ -86,6 +87,23 @@ public class DocumentRepository {
 			tags.getOrDefault(r.get(DOCUMENT.ID), List.of()),
 			r.get(DOCUMENT.VERSION),
 			r.get(DOCUMENT.UPDATED_AT)));
+	}
+
+	public KnowledgeGraph graph() {
+		var rows = dsl.select(DOCUMENT.ID, DOCUMENT.TITLE, DOCUMENT.UPDATED_AT)
+			.from(DOCUMENT)
+			.orderBy(DOCUMENT.UPDATED_AT.desc(), DOCUMENT.ID.asc())
+			.fetch();
+		Map<UUID, List<String>> tags = tagsOf(rows.getValues(DOCUMENT.ID));
+		var nodes = rows.map(r -> new KnowledgeGraph.Node(
+			r.get(DOCUMENT.ID),
+			r.get(DOCUMENT.TITLE),
+			tags.getOrDefault(r.get(DOCUMENT.ID), List.of()),
+			r.get(DOCUMENT.UPDATED_AT)));
+		var links = dsl.select(DOCUMENT_LINK.FROM_ID, DOCUMENT_LINK.TO_ID, DOCUMENT_LINK.RELATION)
+			.from(DOCUMENT_LINK)
+			.fetch(r -> new KnowledgeGraph.Edge(r.value1(), r.value2(), LinkRelation.valueOf(r.value3())));
+		return new KnowledgeGraph(nodes, links);
 	}
 
 	private Matching matching(List<String> terms, String tag) {
