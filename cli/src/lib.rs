@@ -9,3 +9,5 @@ pub mod sync_instruction;
 pub mod hook;
 
 pub mod plugin;
+
+pub mod version;
