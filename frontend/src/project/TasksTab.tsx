@@ -5,7 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { CreateTaskDialog } from './CreateTaskDialog.tsx'
 import { TaskBoard } from './TaskBoard.tsx'
 import { TaskDialog } from './TaskDialog.tsx'
-import { type Task, type TaskStatus } from './types.ts'
+import { TASK_PRIORITY_LABELS, type Task, type TaskPriority, type TaskStatus } from './types.ts'
 
 const COLUMNS: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE']
 const CONFLICT = '다른 곳에서 먼저 변경되어 목록을 다시 불러왔습니다.'
@@ -17,6 +17,8 @@ export function TasksTab({ projectId, tasks, reload }: Props) {
   const [items, setItems] = useState(tasks)
   const [source, setSource] = useState(tasks)
   const [showCancelled, setShowCancelled] = useState(false)
+  const [query, setQuery] = useState('')
+  const [priority, setPriority] = useState<TaskPriority | ''>('')
   const [notice, setNotice] = useState('')
   const [creating, setCreating] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -28,7 +30,12 @@ export function TasksTab({ projectId, tasks, reload }: Props) {
   }
 
   const open = items.find((task) => task.id === openId)
-  const visible = showCancelled ? items : items.filter((task) => task.status !== 'CANCELLED')
+  const visible = items.filter(
+    (task) =>
+      (showCancelled || task.status !== 'CANCELLED') &&
+      (!priority || task.priority === priority) &&
+      task.title.toLowerCase().includes(query.trim().toLowerCase()),
+  )
 
   async function save(task: Task, patch: TaskPatch) {
     try {
@@ -61,6 +68,27 @@ export function TasksTab({ projectId, tasks, reload }: Props) {
   return (
     <>
       <div className="inbox-toolbar filter-toolbar project-tab-toolbar">
+        <input
+          type="search"
+          className="input pill"
+          aria-label="작업 검색"
+          placeholder="제목 검색"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <select
+          className="input pill"
+          aria-label="우선순위"
+          value={priority}
+          onChange={(event) => setPriority(event.target.value as TaskPriority | '')}
+        >
+          <option value="">모든 우선순위</option>
+          {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map((key) => (
+            <option key={key} value={key}>
+              {TASK_PRIORITY_LABELS[key]}
+            </option>
+          ))}
+        </select>
         <label className="check">
           <input type="checkbox" checked={showCancelled} onChange={(event) => setShowCancelled(event.target.checked)} />
           취소된 작업 보기
