@@ -263,6 +263,13 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         claude: hook_config("CLAUDE_CODE"),
         codex: hook_config("CODEX"),
     };
+    let plugin_handler = omnia::plugin::Handler::new(
+        instruction_tools
+            .iter()
+            .filter(|t| t.target != "HERMES")
+            .map(|t| (t.target, t.path.parent().unwrap().to_path_buf()))
+            .collect(),
+    );
     let skill_handler = omnia::skill::Handler(tools);
     let instruction_handler = omnia::sync_instruction::Handler(instruction_tools);
     let mut handlers: Vec<&dyn sync::Handler> = Vec::new();
@@ -270,6 +277,7 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     let client = client()?;
     handlers.push(&instruction_handler);
     handlers.push(&hook_handler);
+    handlers.push(&plugin_handler);
     let get = |path: &str| -> Result<reqwest::blocking::Response, Box<dyn Error>> {
         Ok(client
             .get(format!("{}{}", credentials.server, path))

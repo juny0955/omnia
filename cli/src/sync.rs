@@ -38,6 +38,16 @@ pub struct State {
     pub instructions: BTreeMap<String, String>,
     #[serde(default)]
     pub hooks: BTreeMap<String, BTreeMap<String, HookState>>,
+    #[serde(default)]
+    pub plugins: BTreeMap<String, BTreeMap<String, PluginState>>,
+    #[serde(default)]
+    pub plugin_marketplaces: BTreeMap<String, BTreeSet<String>>,
+}
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
+pub struct PluginState {
+    pub id: String,
+    pub marketplace: String,
+    pub source: String,
 }
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct HookState {
