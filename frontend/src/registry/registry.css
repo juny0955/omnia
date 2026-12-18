@@ -11,3 +11,70 @@
 .registry-script-upload {
   justify-content: flex-start;
 }
+
+.dialog .registry-hint {
+  color: var(--ink-subtle);
+  font-size: 13px;
+}
+
+.registry-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+
+.registry-callout svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--primary-hover);
+}
+
+.registry-rules {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.registry-rules summary {
+  padding: 8px 12px;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.registry-rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 12px;
+}
+
+.registry-rules-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.registry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registry-code-chip {
+  padding: 1px 8px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  background: var(--surface-1);
+  color: var(--ink);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+}
