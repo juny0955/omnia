@@ -44,7 +44,10 @@ class KnowledgeGraphAdminApiTests {
 		UUID b = document("B");
 		UUID c = document("C");
 		UUID lonely = document("외톨이");
-		link(a, b, "RELATED");
+		// RELATED는 DB 제약상 from_id < to_id여야 해서 문자열(=PostgreSQL uuid) 순서로 정렬한다.
+		UUID low = a.toString().compareTo(b.toString()) < 0 ? a : b;
+		UUID high = low.equals(a) ? b : a;
+		link(low, high, "RELATED");
 		link(c, a, "PART_OF");
 		jdbc.sql("INSERT INTO knowledge.tag (name) VALUES ('java')").update();
 		jdbc.sql("INSERT INTO knowledge.document_tag (document_id, tag_id) SELECT ?, id FROM knowledge.tag WHERE name = 'java'")
@@ -60,7 +63,7 @@ class KnowledgeGraphAdminApiTests {
 			.andExpect(jsonPath("$.nodes[?(@.id=='" + b + "')].linkCount").value(1))
 			.andExpect(jsonPath("$.nodes[?(@.id=='" + c + "')].linkCount").value(1))
 			.andExpect(jsonPath("$.nodes[?(@.id=='" + lonely + "')].linkCount").value(0))
-			.andExpect(jsonPath("$.links[?(@.source=='" + a + "' && @.target=='" + b + "')].relation")
+			.andExpect(jsonPath("$.links[?(@.source=='" + low + "' && @.target=='" + high + "')].relation")
 				.value("RELATED"))
 			.andExpect(jsonPath("$.links[?(@.source=='" + c + "' && @.target=='" + a + "')].relation")
 				.value("PART_OF"));
