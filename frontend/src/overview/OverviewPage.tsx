@@ -35,14 +35,6 @@ export function OverviewPage() {
   const busy = projects.data?.filter((project) => project.status === 'ACTIVE' && project.taskCounts.inProgress + project.taskCounts.blocked > 0)
   const t = telemetry.data
   const topTools = t ? [...t.tools].sort((a, b) => b.calls - a.calls).slice(0, 3) : []
-  const recentRuns = runs.data?.slice(0, 20) ?? []
-  const badRuns = recentRuns.filter((run) => run.status === 'FAILED' || run.status === 'ABORTED').length
-  const alerts = [
-    (inbox.data?.failed ?? 0) > 0 && { to: '/inbox', text: `Inbox 처리 실패 ${inbox.data?.failed}건` },
-    badRuns > 0 && { to: '/executions', text: `최근 실행 ${recentRuns.length}건 중 실패·중단 ${badRuns}건` },
-    // 5% 기준은 임의 값이라 운영하며 조정한다.
-    t && t.total > 0 && t.failed / t.total >= 0.05 && { to: '/monitoring', text: `MCP 실패율 ${rate(t.failed, t.total)}` },
-  ].filter((alert) => alert !== false && alert !== undefined)
   const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error || projects.error
 
   const stats = [
@@ -59,14 +51,6 @@ export function OverviewPage() {
         <p className="error" role="alert">
           {error}
         </p>
-      )}
-
-      {alerts.length > 0 && (
-        <div className="overview-alert" role="status">
-          {alerts.map((alert) => (
-            <Link key={alert.to} to={alert.to}>{alert.text}</Link>
-          ))}
-        </div>
       )}
 
       <div className="overview-grid">

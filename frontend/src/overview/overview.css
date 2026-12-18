@@ -23,14 +23,3 @@
 @media (max-width: 720px) {
   .overview-page .overview-monitoring { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.overview-alert {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  padding: 8px 12px;
-  border: 1px solid var(--danger);
-  border-radius: 6px;
-  color: var(--danger);
-  font-size: 13px;
-}
