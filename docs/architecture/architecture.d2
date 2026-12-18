@@ -1,4 +1,4 @@
-direction: right
+direction: down
 
 vars: {
   d2-config: {
@@ -19,7 +19,7 @@ classes: {
 machine: 내 머신 {
   style: {fill: "#FAFAFA"; stroke: "#D5D8DE"; border-radius: 10}
   agent: "AI 에이전트\nClaude Code\nCodex" {class: client}
-  cli: "omnia CLI\n스킬 · 지침 설치" {class: client}
+  cli: "omnia CLI\n스킬 · 지침 · 훅 · 플러그인 설치" {class: client}
 }
 user: 사용자 {class: client}
 
@@ -35,7 +35,7 @@ omnia: Omnia {
   }
   decision: 판단 {class: judge}
   sync: 동기화 API {class: entry}
-  registry: "Registry\n머신별로 허용한 스킬 · 지침" {class: core}
+  registry: "Registry\n머신별로 허용한\n스킬 · 지침 · 훅 · 플러그인" {class: core}
   dashboard: "웹 대시보드\n지식 · 프로젝트 · 머신 · 자산 · 설정 관리" {class: entry}
   mcp -> inbox: 제출
   mcp -> documents: 검색 · 조회 · 작업 기록
@@ -53,4 +53,6 @@ omnia.sync -> machine.cli: 동기화
 user -> omnia.dashboard
 omnia.curator -> llm
 omnia.decision -> jev
-omnia -> db
+omnia.documents.knowledge -> db
+omnia.documents.project -> db
+omnia.registry -> db
