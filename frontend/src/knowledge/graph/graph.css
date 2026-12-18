@@ -1,0 +1,131 @@
+.graph-canvas {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline, #23252a);
+  border-radius: 12px;
+  background: #000;
+}
+
+.graph-canvas canvas {
+  display: block;
+}
+
+.graph-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: calc(100vh - 48px);
+  min-height: 480px;
+}
+
+.graph-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.graph-stage .graph-canvas {
+  height: 100%;
+}
+
+.graph-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.graph-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--hairline, #23252a);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.graph-legend button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: currentColor;
+}
+
+.graph-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.graph-relations {
+  display: flex;
+  gap: 12px;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.graph-relations i {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.graph-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  padding: 14px;
+  border: 1px solid var(--hairline, #23252a);
+  border-radius: 12px;
+  background: rgb(15 16 17 / 88%);
+  backdrop-filter: blur(8px);
+}
+
+.graph-panel h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.graph-panel small {
+  color: var(--ink-muted);
+}
+
+.graph-local {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.graph-local-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.graph-unsupported {
+  padding: 24px;
+  color: var(--ink-muted);
+}
+
+.graph-local-controls .button[aria-pressed='true'] {
+  border-color: var(--primary);
+}

@@ -1,8 +1,9 @@
 import './KnowledgePage.css'
-import { ChevronRight, FileText, Search } from 'lucide-react'
+import { ChevronRight, FileText, Network, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useResource } from '../api/useResource.ts'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { ListStatus } from '../components/ListStatus.tsx'
 import { Pager } from '../components/Pager.tsx'
 import { formatDate, type DocumentSummary, type KnowledgeStats, type Tag } from './types.ts'
@@ -41,7 +42,11 @@ export function KnowledgePage() {
 
   return (
     <div className="panel-page knowledge-page">
-      <h1>Knowledge</h1>
+      <PageHeader title="Knowledge">
+        <Link className="button button-secondary link-plain" to="graph">
+          <Network size={16} aria-hidden /> 그래프
+        </Link>
+      </PageHeader>
 
       <dl className="stats knowledge-summary">
         {STATS.map((stat) => (

@@ -1,11 +1,13 @@
 import './DocumentPage.css'
 import { FileText } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useResource } from '../api/useResource.ts'
 import { Markdown } from '../components/Markdown.tsx'
 import { Tabs } from '../components/Tabs.tsx'
 import type { DocumentChange, DocumentDetail } from './types.ts'
+
+const LocalGraph = lazy(() => import('./graph/LocalGraph.tsx'))
 
 const formatDotted = (value: string) =>
   new Date(value).toLocaleDateString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).replaceAll('-', '.')
@@ -100,6 +102,12 @@ function Document({ id }: { id: string }) {
             </div>
           ))}
         </>
+      )}
+
+      {tab === 'Relations' && (
+        <Suspense fallback={<p className="note">그래프를 불러오는 중…</p>}>
+          <LocalGraph documentId={id} />
+        </Suspense>
       )}
 
       {tab === 'Relations' &&
