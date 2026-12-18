@@ -1,5 +1,6 @@
 package dev.junyoung.omnia.api.internal.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -33,7 +34,7 @@ class SecurityConfig {
 
 	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.
 	@Bean
-	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens, Machines machines) {
+	SecurityFilterChain filterChain(HttpSecurity http, AgentAuthentication authentication, AdminTokenStore adminTokens, Machines machines, @Value("${omnia.version:dev}") String version) {
 		return http
 			.csrf(AbstractHttpConfigurer::disable)
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,6 +47,7 @@ class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, DASHBOARD_PATHS).permitAll()
 				.anyRequest().authenticated())
 			.exceptionHandling(handling -> handling.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+			.addFilterBefore(new MachineVersionFilter(version), AuthorizationFilter.class)
 			.addFilterBefore(new BearerTokenFilter(authentication, adminTokens, machines), AuthorizationFilter.class)
 			.build();
 	}

@@ -21,7 +21,8 @@ import dev.junyoung.omnia.agent.administration.AgentAdministration;
 import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.api.internal.admin.AdminTokenStore;
 
-@SpringBootTest
+@DisplayName("머신 동기화 API")
+@SpringBootTest(properties = "omnia.version=v1.2.3")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @Transactional
@@ -30,6 +31,22 @@ class MachineSyncApiTests {
 	@Autowired AgentAdministration agents;
 	@Autowired Machines machines;
 	@Autowired AdminTokenStore tokens;
+
+	@Test
+	@DisplayName("머신 API 성공과 오류에 버전 헤더를 제공한다")
+	void returnsVersionHeaders() throws Exception {
+		UUID machine = machines.create("version-machine", null);
+		String auth = "Bearer " + machines.issueToken(machine, null).token();
+		for (String path : new String[] {"/api/machine/me", "/api/machine/assets", "/api/machine/assets/" + UUID.randomUUID()}) {
+			mvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, auth))
+				.andExpect(header().string("X-Omnia-Server-Version", "v1.2.3"))
+				.andExpect(header().string("X-Omnia-Min-Cli-Version", "v0.9.0"));
+			mvc.perform(get(path)).andExpect(status().isUnauthorized())
+				.andExpect(header().string("X-Omnia-Server-Version", "v1.2.3"))
+				.andExpect(header().string("X-Omnia-Min-Cli-Version", "v0.9.0"));
+		}
+		mvc.perform(get("/api/admin/login")).andExpect(header().doesNotExist("X-Omnia-Server-Version"));
+	}
 
 	@Test
 	@DisplayName("허용된 최신 자산과 신원을 조회한다")

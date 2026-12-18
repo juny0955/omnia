@@ -21,6 +21,10 @@ fn home() -> Result<PathBuf, Box<dyn Error>> {
 }
 fn client() -> Result<reqwest::blocking::Client, Box<dyn Error>> {
     Ok(reqwest::blocking::Client::builder()
+        .user_agent(format!(
+            "omnia-cli/{}",
+            option_env!("OMNIA_VERSION").unwrap_or("development")
+        ))
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(30))
         .build()?)
@@ -47,11 +51,15 @@ fn login(root: &Path, server: String) -> Result<(), Box<dyn Error>> {
         return Err("invalid server URL".into());
     }
     let server = server.trim_end_matches('/').to_string();
-    client()?
+    let response = client()?
         .get(format!("{server}/api/machine/me"))
         .bearer_auth(&token)
         .send()?
         .error_for_status()?;
+    omnia::version::check(
+        &response,
+        option_env!("OMNIA_VERSION").unwrap_or("development"),
+    )?;
     let dir = root.join(".omnia");
     fs::create_dir_all(&dir)?;
     let mut tmp = tempfile::NamedTempFile::new_in(&dir)?;
@@ -291,6 +299,11 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
             .send()?
             .error_for_status()?)
     };
+    let response = get("/api/machine/me")?;
+    omnia::version::check(
+        &response,
+        option_env!("OMNIA_VERSION").unwrap_or("development"),
+    )?;
     let list: Vec<Summary> = get("/api/machine/assets")?.json()?;
     let mut assets = Vec::new();
     for summary in list {

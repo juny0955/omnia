@@ -14,7 +14,7 @@ fn login_sync_and_unauthorized_preserves_files() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let server = thread::spawn(move || {
-        for i in 0..4 {
+        for i in 0..5 {
             let (mut stream, _) = listener.accept().unwrap();
             let mut request = [0; 8192];
             let n = stream.read(&mut request).unwrap();
@@ -25,12 +25,12 @@ fn login_sync_and_unauthorized_preserves_files() {
                     .contains("authorization: bearer omnm_test")
             );
             let (status, body) = match i {
-                0 => ("200 OK", "{}"),
-                1 => (
+                0 | 1 => ("200 OK", "{}"),
+                2 => (
                     "200 OK",
                     r#"[{"id":"12345678-1234-1234-1234-123456789abc","type":"SKILL","name":"demo","target":"CODEX","version":1}]"#,
                 ),
-                2 => (
+                3 => (
                     "200 OK",
                     r#"{"type":"SKILL","name":"demo","target":"CODEX","version":1,"files":[{"path":"SKILL.md","content":"hello"}]}"#,
                 ),
@@ -82,13 +82,15 @@ fn instruction_sync_lifecycle() {
     let body = Arc::new(Mutex::new(Some("first".to_string())));
     let server_body = body.clone();
     let server = thread::spawn(move || {
-        for _ in 0..11 {
+        for _ in 0..17 {
             let (mut stream, _) = listener.accept().unwrap();
             let mut request = [0; 8192];
             let n = stream.read(&mut request).unwrap();
             let request = String::from_utf8_lossy(&request[..n]);
             let current = server_body.lock().unwrap().clone();
-            let response = if request.starts_with("GET /api/machine/assets/") {
+            let response = if request.starts_with("GET /api/machine/me") {
+                "{}".to_owned()
+            } else if request.starts_with("GET /api/machine/assets/") {
                 serde_json::json!({"type":"INSTRUCTION", "name":"demo", "target":"CODEX", "version":1, "files":[{"path":"INSTRUCTION.md", "content":current.unwrap()}]}).to_string()
             } else if current.is_some() {
                 r#"[{"id":"12345678-1234-1234-1234-123456789abc","type":"INSTRUCTION","name":"demo","target":"CODEX","version":1}]"#.to_owned()
@@ -297,4 +299,92 @@ fn help_and_invalid_command_exit_status() {
             .status
             .success()
     );
+}
+
+#[test]
+fn version_headers_on_login_and_sync() {
+    let current = option_env!("OMNIA_VERSION").unwrap_or("development");
+    for (command, server_version, minimum, expected) in [
+        ("login", Some("v1.0.0"), Some("v0.9.1"), "blocked"),
+        ("sync", Some("v1.0.0"), Some("v0.9.1"), "blocked"),
+        ("login", Some("v1.0.0"), Some("v0.9.0"), "warning"),
+        ("sync", Some("v1.0.0"), Some("v0.9.0"), "warning"),
+        ("login", None, None, "skip"),
+        ("login", Some("dev"), Some("v9.0.0"), "skip"),
+        ("login", Some("bad"), Some("v9.0.0"), "skip"),
+    ] {
+        if current != "v0.9.0" && current != "development" {
+            continue;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(tmp.path()).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let should_block = expected == "blocked" && current != "development";
+        let requests = if command == "sync" && !should_block {
+            2
+        } else {
+            1
+        };
+        let server = thread::spawn(move || {
+            for index in 0..requests {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = [0; 8192];
+                let n = stream.read(&mut request).unwrap();
+                let request = String::from_utf8_lossy(&request[..n]).to_ascii_lowercase();
+                assert!(request.contains(&format!("user-agent: omnia-cli/{current}")));
+                let body = if index == 0 { "{}" } else { "[]" };
+                let headers = match (server_version, minimum) {
+                    (Some(server), Some(minimum)) => format!(
+                        "X-Omnia-Server-Version: {server}\r\nX-Omnia-Min-Cli-Version: {minimum}\r\n"
+                    ),
+                    _ => String::new(),
+                };
+                write!(stream, "HTTP/1.1 200 OK\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+            }
+        });
+        std::fs::create_dir(root.join(".omnia")).unwrap();
+        std::fs::write(
+            root.join(".omnia/credentials.json"),
+            format!(r#"{{"server":"http://{addr}","token":"omnm_test"}}"#),
+        )
+        .unwrap();
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_omnia"));
+        cmd.env("HOME", &root)
+            .env("USERPROFILE", &root)
+            .env("CODEX_HOME", root.join("none"))
+            .env("CLAUDE_CONFIG_DIR", root.join("none"));
+        if command == "login" {
+            cmd.args(["login", "--no-sync", &format!("http://{addr}")])
+                .stdin(Stdio::piped());
+        } else {
+            cmd.arg("sync");
+        }
+        let mut child = cmd
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        if command == "login" {
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(b"omnm_test\n")
+                .unwrap();
+        }
+        let out = child.wait_with_output().unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(
+            out.status.code(),
+            Some(if should_block { 1 } else { 0 }),
+            "{err}"
+        );
+        assert_eq!(err.contains("too old for the server"), should_block);
+        assert_eq!(
+            err.contains("A newer CLI (v1.0.0) is available. Run `omnia update`."),
+            expected == "warning" && current != "development"
+        );
+        server.join().unwrap();
+    }
 }
