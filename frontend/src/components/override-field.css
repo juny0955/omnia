@@ -9,16 +9,30 @@
   font-size: 13px;
 }
 
-.ov-short {
-  max-width: 120px;
+.ov-row .input {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
 }
 
-.ov-medium {
-  max-width: 280px;
+.ov-row .check {
+  min-height: 30px;
+  gap: 6px;
+  font-size: 13px;
 }
 
-.ov-clear {
-  padding: 4px 10px;
+.ov-row .ov-short {
+  max-width: 88px;
+}
+
+.ov-row .ov-medium {
+  max-width: 210px;
+}
+
+.ov-row .ov-clear {
+  min-height: 30px;
+  padding: 0 10px;
   font-size: 12px;
 }
 
