@@ -32,12 +32,14 @@ function validate(files: FileEntry[]) {
 function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: FileEntry[]; onClose: () => void; onSaved: () => void }) {
   const [files, setFiles] = useState(initial)
   const [type, setType] = useState('SKILL')
+  const [target, setTarget] = useState('COMMON')
   const [instructionContent, setInstructionContent] = useState(() => asset?.type === 'INSTRUCTION' ? initial.find(file => file.path === 'INSTRUCTION.md')?.content ?? '' : '')
   const [hookContent, setHookContent] = useState(() => asset?.type === 'HOOK' ? initial.find(file => file.path === 'hooks.json')?.content ?? '' : '')
   const [scripts, setScripts] = useState<FileEntry[]>(() => asset?.type === 'HOOK' ? initial.filter(file => file.path !== 'hooks.json') : [])
   const [scriptError, setScriptError] = useState('')
   const isInstruction = (asset?.type ?? type) === 'INSTRUCTION'
   const isHook = (asset?.type ?? type) === 'HOOK'
+  const hookTarget = asset?.target ?? target
   function update(index: number, patch: Partial<FileEntry>) { setFiles(files.map((f, i) => i === index ? { ...f, ...patch } : f)) }
   return <FormDialog title={asset ? `${asset.name} 새 버전` : '자산 등록'} wide submitLabel={asset ? '게시' : '등록'} onClose={onClose} onSubmit={async form => {
     const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : isHook ? [{ path: 'hooks.json', content: hookContent }, ...scripts] : files
@@ -54,8 +56,8 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
   }}>
     {!asset && <>
       <label className="field">이름<input className="input" name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
-      <label className="field">유형<select className="input" value={type} onChange={e => setType(e.target.value)}>{types.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></label>
-      <label className="field">대상 도구<select className="input" name="target" key={type}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
+      <label className="field">유형<select className="input" value={type} onChange={e => { setType(e.target.value); setTarget(['HOOK', 'PLUGIN'].includes(e.target.value) ? 'CLAUDE_CODE' : 'COMMON') }}>{types.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></label>
+      <label className="field">대상 도구<select className="input" name="target" value={target} onChange={e => setTarget(e.target.value)}>{targets.filter(t => (t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)) && (type !== 'HOOK' || t !== 'HERMES')).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
       <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
     </>}
     {isInstruction ? <>
@@ -63,8 +65,8 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
       <label className="field">본문<textarea className="input mono" rows={8} value={instructionContent} onChange={e => setInstructionContent(e.target.value)} /></label>
       <div className="actions"><label className="button button-secondary">텍스트 파일 업로드<input type="file" hidden onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) setInstructionContent(await file.text()) }} /></label></div>
     </> : isHook ? <>
-      <p className="note">Claude Code settings.json의 hooks에 들어갈 JSON입니다. 스크립트 경로는 {'{{dir}}'}로 적습니다.</p>
-      <label className="field">훅 설정<textarea className="input mono" rows={8} value={hookContent} onChange={e => setHookContent(e.target.value)} placeholder={'{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 {{dir}}/guard.py"}]}]}'} /></label>
+      <p className="note">{hookTarget === 'CODEX' ? <>Codex hooks.json의 hooks에 들어갈 JSON입니다. command 유형만 실행되며, 스크립트 경로는 {'{{dir}}'}로 적습니다. 동기화 후 Codex에서 /hooks로 승인해야 실행됩니다.</> : <>Claude Code settings.json의 hooks에 들어갈 JSON입니다. 스크립트 경로는 {'{{dir}}'}로 적습니다.</>}</p>
+      <label className="field">훅 설정<textarea className="input mono" rows={8} value={hookContent} onChange={e => setHookContent(e.target.value)} placeholder={hookTarget === 'CODEX' ? '{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 {{dir}}/guard.py"}]}]}' : '{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3","args":["{{dir}}/guard.py"]}]}]}'} /></label>
       <div className="field">스크립트
         {scripts.map(file => <div className="dense-row registry-script-row" key={file.path}><span className="mono">{file.path}</span><button type="button" className="button button-secondary" onClick={() => setScripts(current => current.filter(script => script.path !== file.path))} aria-label={`${file.path} 삭제`}>삭제</button></div>)}
         <div className="actions registry-script-upload"><label className="button button-secondary">스크립트 업로드<input type="file" multiple hidden onChange={async e => {
