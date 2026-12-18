@@ -16,6 +16,7 @@ export function SettingsForm({
   onSubmitting: () => void
 }) {
   const [agentId, setAgentId] = useState(setting.agentId ?? '')
+  const [cron, setCron] = useState(setting.cron ?? '')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -87,12 +88,17 @@ export function SettingsForm({
       </div>
       <div className="ov-row">
         <label className="ov-label" htmlFor="curation-cron">크론</label>
-        <input className="input ov-control ov-medium" id="curation-cron" name="cron" autoComplete="off" defaultValue={setting.cron ?? ''} placeholder="초 분 시 일 월 요일" />
+        <input className="input ov-control ov-medium" id="curation-cron" name="cron" autoComplete="off" value={cron} onChange={(e) => setCron(e.target.value)} placeholder="초 분 시 일 월 요일" />
         <p className="note ov-note ov-wide">Spring 6필드 형식입니다. 비우면 수동으로만 실행합니다.</p>
       </div>
       <div className="ov-row">
         <label className="ov-label" htmlFor="curation-zone">시간대</label>
         <input className="input ov-control ov-medium" id="curation-zone" name="zone" autoComplete="off" defaultValue={setting.zone} required />
+        {!setting.cron && cron.trim() && (
+          <label className="check ov-control">
+            <input type="checkbox" required /> 이 시간대로 스케줄을 실행합니다
+          </label>
+        )}
       </div>
       <div className="ov-row">
         <label className="ov-label" htmlFor="curation-max">실행당 최대 항목 수</label>

@@ -19,13 +19,15 @@ public record UpdateSettingCommand(boolean enabled, UUID llmModelId, UUID agentI
 			if (cron.isEmpty() || cron.length() > CRON_MAX || !CronExpression.isValidExpression(cron))
 				throw new IllegalArgumentException("cron must be a valid 6-field cron expression");
 		}
-		if (zone == null || zone.isBlank() || zone.strip().length() > ZONE_MAX)
-			throw new IllegalArgumentException("zone must not be blank");
-		zone = zone.strip();
-		try {
-			ZoneId.of(zone);
-		} catch (DateTimeException e) {
-			throw new IllegalArgumentException("zone must be a valid time zone id");
+		if (zone != null) {
+			if (zone.isBlank() || zone.strip().length() > ZONE_MAX)
+				throw new IllegalArgumentException("zone must not be blank");
+			zone = zone.strip();
+			try {
+				ZoneId.of(zone);
+			} catch (DateTimeException e) {
+				throw new IllegalArgumentException("zone must be a valid time zone id");
+			}
 		}
 		if (maxItemsPerRun <= 0)
 			throw new IllegalArgumentException("maxItemsPerRun must be positive");

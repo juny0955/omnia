@@ -127,6 +127,19 @@ class CurationAdminApiTests {
 		assertThat(JsonPath.<Integer>read(updated, "$.maxItemsPerRun")).isEqualTo(7);
 	}
 
+
+	@Test
+	@DisplayName("시간대를 생략하면 저장된 시간대를 유지한다")
+	void omittedZonePreservesStoredZone() throws Exception {
+		UUID modelId = UUID.randomUUID();
+		String body = settingBody(modelId, null, "0 0 3 * * *");
+		json(put(BASE + "/settings"), body.replace("\"enabled\":true", "\"enabled\":true,\"zone\":\"Europe/Paris\""))
+			.andExpect(status().isNoContent());
+		json(put(BASE + "/settings"), body).andExpect(status().isNoContent());
+		assertThat(JsonPath.<String>read(getJson(BASE + "/settings").andReturn().getResponse().getContentAsString(),
+			"$.zone")).isEqualTo("Europe/Paris");
+	}
+
 	@Test
 	@DisplayName("크론 없이도 켤 수 있다")
 	void settingWithoutCron() throws Exception {

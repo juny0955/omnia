@@ -53,7 +53,7 @@ public class SettingRepository {
 			.set(SETTING.LLM_MODEL_ID, command.llmModelId())
 			.set(SETTING.AGENT_ID, command.agentId())
 			.set(SETTING.CRON, command.cron())
-			.set(SETTING.ZONE, command.zone())
+			.set(SETTING.ZONE, DSL.coalesce(DSL.val(command.zone(), SETTING.ZONE), SETTING.ZONE))
 			.set(SETTING.MAX_ITEMS_PER_RUN, command.maxItemsPerRun())
 			.set(SETTING.ITEM_TIMEOUT_SECONDS, command.itemTimeoutSeconds())
 			.set(SETTING.UPDATED_AT, DSL.currentOffsetDateTime())
