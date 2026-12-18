@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentDetailResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeDocumentResponse;
+import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeGraphResponse;
 import dev.junyoung.omnia.api.internal.controller.dto.KnowledgeTagResponse;
 import dev.junyoung.omnia.ingestion.query.InboxQuery;
 import dev.junyoung.omnia.ingestion.query.TargetHistory;
@@ -48,6 +49,11 @@ class KnowledgeAdminController {
 			throw new DocumentNotFoundException(documentId);
 		}
 		return inbox.historyOf("knowledge", "document", documentId);
+	}
+
+	@GetMapping("/graph")
+	KnowledgeGraphResponse graph() {
+		return KnowledgeGraphResponse.from(knowledge.graph());
 	}
 
 	@GetMapping("/stats")

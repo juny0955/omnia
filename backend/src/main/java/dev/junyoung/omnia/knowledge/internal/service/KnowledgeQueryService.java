@@ -15,6 +15,7 @@ import dev.junyoung.omnia.knowledge.read.DocumentListItem;
 import dev.junyoung.omnia.knowledge.read.DocumentListQuery;
 import dev.junyoung.omnia.knowledge.read.DocumentSummary;
 import dev.junyoung.omnia.knowledge.read.KnowledgeReader;
+import dev.junyoung.omnia.knowledge.read.KnowledgeGraph;
 import dev.junyoung.omnia.knowledge.read.KnowledgeSearchQuery;
 import dev.junyoung.omnia.knowledge.read.KnowledgeStats;
 import dev.junyoung.omnia.knowledge.read.TagCount;
@@ -54,5 +55,10 @@ public class KnowledgeQueryService implements KnowledgeReader {
 	@Override
 	public List<TagCount> listTags() {
 		return documentRepository.listTags();
+	}
+
+	@Override
+	public KnowledgeGraph graph() {
+		return documentRepository.graph();
 	}
 }
