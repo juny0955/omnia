@@ -56,6 +56,7 @@ jobs:
       - uses: docker/build-push-action@v7
         with:
           context: backend
+          build-args: OMNIA_VERSION=${{ env.TAG }}
           platforms: linux/arm64
           push: true
           tags: ${{ env.IMAGE }}:${{ env.TAG }}
