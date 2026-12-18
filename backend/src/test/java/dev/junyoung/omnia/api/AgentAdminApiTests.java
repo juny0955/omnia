@@ -60,7 +60,7 @@ class AgentAdminApiTests {
 	@Test
 	@DisplayName("에이전트를 만들고 토큰을 발급하면 그 토큰으로 인증된다")
 	void createsAgentAndIssuesWorkingToken() throws Exception {
-		String agentBody = createAgent("hermes", "[\"ingestion:submit\"]")
+		String agentBody = createAgent("vps-agent", "[\"ingestion:submit\"]")
 			.andExpect(status().isCreated())
 			.andReturn().getResponse().getContentAsString();
 		String agentId = JsonPath.read(agentBody, "$.id");
@@ -88,7 +88,7 @@ class AgentAdminApiTests {
 	@Test
 	@DisplayName("expiresInSeconds를 주면 만료 시각이 응답에 포함된다")
 	void issuesTokenWithExpiry() throws Exception {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		issueToken(agentId.toString(), "{\"expiresInSeconds\":3600}")
 			.andExpect(status().isCreated())
@@ -98,7 +98,7 @@ class AgentAdminApiTests {
 	@Test
 	@DisplayName("토큰을 폐기하면 인증에 실패하고 다시 폐기해도 204")
 	void revokesToken() throws Exception {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 		IssuedToken issued = administration.issueToken(agentId, null);
 
 		revoke(issued.credentialId()).andExpect(status().isNoContent());
@@ -111,14 +111,14 @@ class AgentAdminApiTests {
 	@DisplayName("이름이 비었거나 알 수 없는 권한이면 400")
 	void rejectsInvalidInput() throws Exception {
 		createAgent(" ", "[]").andExpect(status().isBadRequest());
-		createAgent("hermes", "[\"nope:nope\"]").andExpect(status().isBadRequest())
+		createAgent("vps-agent", "[\"nope:nope\"]").andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("nope:nope")));
 	}
 
 	@Test
 	@DisplayName("expiresInSeconds가 0 이하면 400")
 	void rejectsNonPositiveExpiry() throws Exception {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		issueToken(agentId.toString(), "{\"expiresInSeconds\":0}").andExpect(status().isBadRequest());
 	}
@@ -133,9 +133,9 @@ class AgentAdminApiTests {
 	@Test
 	@DisplayName("같은 이름의 에이전트는 409")
 	void rejectsDuplicateName() throws Exception {
-		createAgent("hermes", "[]").andExpect(status().isCreated());
+		createAgent("vps-agent", "[]").andExpect(status().isCreated());
 
-		createAgent("hermes", "[]").andExpect(status().isConflict());
+		createAgent("vps-agent", "[]").andExpect(status().isConflict());
 	}
 
 	@Test
@@ -221,7 +221,7 @@ class AgentAdminApiTests {
 		mvc.perform(post("/api/admin/agents").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"x\"}"))
 			.andExpect(status().isUnauthorized());
 
-		UUID agentId = administration.createAgent("hermes", null,
+		UUID agentId = administration.createAgent("vps-agent", null,
 			Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
 		IssuedToken agent = administration.issueToken(agentId, null);
 		mvc.perform(post("/api/admin/agents").header(HttpHeaders.AUTHORIZATION, "Bearer " + agent.token())

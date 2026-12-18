@@ -42,12 +42,12 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("에이전트를 만들면 ACTIVE 상태와 권한이 저장된다")
 	void createsActiveAgentWithPermissions() {
-		UUID agentId = administration.createAgent("hermes", "VPS 에이전트",
+		UUID agentId = administration.createAgent("vps-agent", "VPS 에이전트",
 			Set.of(Permission.INGESTION_SUBMIT, Permission.CURATION_PROCESS));
 
 		Map<String, Object> row = jdbc.sql("select name, description, status from agent.agent where id = :id")
 			.param("id", agentId).query().singleRow();
-		assertThat(row).containsEntry("name", "hermes")
+		assertThat(row).containsEntry("name", "vps-agent")
 			.containsEntry("description", "VPS 에이전트")
 			.containsEntry("status", "ACTIVE");
 		assertThat(permissionsOf(agentId)).containsExactlyInAnyOrder("ingestion:submit", "curation:process");
@@ -159,16 +159,16 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("같은 이름의 에이전트는 만들 수 없다")
 	void rejectsDuplicateName() {
-		administration.createAgent("hermes", null, Set.of());
+		administration.createAgent("vps-agent", null, Set.of());
 
-		assertThatThrownBy(() -> administration.createAgent("hermes", null, Set.of()))
+		assertThatThrownBy(() -> administration.createAgent("vps-agent", null, Set.of()))
 			.isInstanceOf(DuplicateAgentNameException.class);
 	}
 
 	@Test
 	@DisplayName("발급한 토큰으로 인증할 수 있다")
 	void issuedTokenAuthenticates() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of(Permission.INGESTION_SUBMIT));
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of(Permission.INGESTION_SUBMIT));
 
 		IssuedToken issued = administration.issueToken(agentId, null);
 
@@ -180,7 +180,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("DB에는 평문이 아닌 해시만 저장된다")
 	void storesOnlyHash() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		IssuedToken issued = administration.issueToken(agentId, null);
 
@@ -198,7 +198,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("ttl을 주면 만료 시각이 설정되고 없으면 만료가 없다")
 	void setsExpiryOnlyWhenTtlGiven() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		IssuedToken limited = administration.issueToken(agentId, Duration.ofHours(1));
 		IssuedToken unlimited = administration.issueToken(agentId, null);
@@ -211,7 +211,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("토큰을 여러 개 발급해도 서로 다르고 모두 유효하다")
 	void issuesIndependentTokens() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		IssuedToken first = administration.issueToken(agentId, null);
 		IssuedToken second = administration.issueToken(agentId, null);
@@ -224,7 +224,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("폐기한 토큰만 인증에 실패한다")
 	void revokesOnlyTargetToken() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 		IssuedToken old = administration.issueToken(agentId, null);
 		IssuedToken fresh = administration.issueToken(agentId, null);
 
@@ -237,7 +237,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("이미 폐기한 토큰을 다시 폐기해도 오류가 없다")
 	void revokeIsIdempotent() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 		IssuedToken issued = administration.issueToken(agentId, null);
 
 		administration.revokeToken(issued.credentialId());
@@ -249,7 +249,7 @@ class AgentAdministrationTests {
 	@Test
 	@DisplayName("0 이하의 ttl은 거부한다")
 	void rejectsNonPositiveTtl() {
-		UUID agentId = administration.createAgent("hermes", null, Set.of());
+		UUID agentId = administration.createAgent("vps-agent", null, Set.of());
 
 		assertThatThrownBy(() -> administration.issueToken(agentId, Duration.ZERO))
 			.isInstanceOf(IllegalArgumentException.class);
