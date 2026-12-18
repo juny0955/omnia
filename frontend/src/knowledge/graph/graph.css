@@ -125,3 +125,7 @@
   padding: 24px;
   color: var(--ink-muted);
 }
+
+.graph-local-controls .button[aria-pressed='true'] {
+  border-color: var(--primary);
+}

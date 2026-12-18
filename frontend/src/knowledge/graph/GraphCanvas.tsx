@@ -178,7 +178,7 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
     frame = requestAnimationFrame(loop)
 
     g.cameraPosition({ x: 0, y: 0, z: 900 })
-    const intro = setTimeout(() => g.cameraPosition({ x: 0, y: 40, z: 360 }, { x: 0, y: 0, z: 0 }, 3000), 200)
+    const intro = setTimeout(() => g.cameraPosition({ x: 0, y: 30, z: cache.current.size > 15 ? 360 : 170 }, { x: 0, y: 0, z: 0 }, 3000), 200)
 
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth
