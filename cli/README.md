@@ -14,7 +14,7 @@ Windows x86_64에서는 PowerShell 5.1 이상으로 실행합니다.
 irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 ```
 
-저장소를 받은 경우에는 `sh cli/install.sh` 또는 `powershell -ExecutionPolicy Bypass -File cli/install.ps1`을 실행해도 됩니다. 최신 정식 릴리스를 내려받아 SHA256SUMS를 검증한 뒤 기존 바이너리를 교체합니다. 업데이트할 때도 같은 명령을 실행합니다.
+저장소를 받은 경우에는 `sh cli/install.sh` 또는 `powershell -ExecutionPolicy Bypass -File cli/install.ps1`을 실행해도 됩니다. 최신 정식 릴리스를 내려받아 SHA256SUMS를 검증한 뒤 기존 바이너리를 교체합니다. 설치 후 `omnia update`로 최신 정식 릴리스로 업데이트할 수 있으며, `omnia update --version <tag>`로 특정 릴리스나 Pre-release를 지정할 수 있습니다. 설치 스크립트를 다시 실행해 업데이트할 수도 있습니다. 직접 빌드한 development 버전은 설치 스크립트로 교체해야 합니다.
 
 특정 릴리스나 Pre-release를 설치하려면 `OMNIA_VERSION`에 태그를 지정합니다. `OMNIA_INSTALL_DIR`로 설치 경로를 바꿀 수 있습니다. 기본 경로는 Unix의 `~/.local/bin`과 Windows의 `%LOCALAPPDATA%\Omnia\bin`입니다. PATH에 해당 경로가 없으면 직접 추가하세요. 제거하려면 설치 디렉터리의 `omnia` 또는 `omnia.exe`를 삭제합니다. 인증 정보와 동기화한 스킬, 지침, 훅, 플러그인은 별도로 남습니다.
 

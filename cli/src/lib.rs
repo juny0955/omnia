@@ -10,4 +10,5 @@ pub mod hook;
 
 pub mod plugin;
 
+pub mod update;
 pub mod version;

@@ -75,11 +75,12 @@ fn login(root: &Path, server: String) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 fn run() -> Result<(), Box<dyn Error>> {
+    omnia::update::cleanup_old();
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
         None | Some("-h" | "--help" | "help") if args.len() == 0 => {
             println!(
-                "Usage:\n  omnia login [--no-sync] <server-url>\n  omnia sync [--force]\n  omnia import <skill-folder>... [--target common|claude-code|codex]\n  omnia --version"
+                "Usage:\n  omnia login [--no-sync] <server-url>\n  omnia sync [--force]\n  omnia import <skill-folder>... [--target common|claude-code|codex]\n  omnia update [--version <tag>]\n  omnia --version"
             );
             Ok(())
         }
@@ -89,6 +90,18 @@ fn run() -> Result<(), Box<dyn Error>> {
                 option_env!("OMNIA_VERSION").unwrap_or("development")
             );
             Ok(())
+        }
+        Some("update") => {
+            let usage = "usage: omnia update [--version <tag>]";
+            let version = match args.next().as_deref() {
+                None => None,
+                Some("--version") => Some(args.next().ok_or(usage)?),
+                _ => return Err(usage.into()),
+            };
+            if args.next().is_some() || version.as_deref() == Some("") {
+                return Err(usage.into());
+            }
+            omnia::update::run(version.as_deref())
         }
         Some("login") => {
             let usage = "usage: omnia login [--no-sync] <server-url>";
@@ -185,7 +198,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             sync_command(&home()?, force)
         }
-        _ => Err("usage: omnia login [--no-sync] <server-url> | sync [--force]".into()),
+        _ => Err("usage: omnia login [--no-sync] <server-url> | sync [--force] | update [--version <tag>]".into()),
     }
 }
 fn main() {
