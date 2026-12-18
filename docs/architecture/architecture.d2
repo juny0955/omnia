@@ -8,53 +8,49 @@ vars: {
 }
 
 classes: {
-  client: {style: {fill: "#F4F4F5"; stroke: "#A1A1AA"; border-radius: 8}}
-  entry: {style: {fill: "#EEF2FF"; stroke: "#6366F1"; border-radius: 8}}
-  core: {style: {fill: "#ECFDF5"; stroke: "#10B981"; border-radius: 8}}
-  judge: {style: {fill: "#FFF7ED"; stroke: "#F59E0B"; border-radius: 8}}
-  store: {style: {fill: "#F5F3FF"; stroke: "#8B5CF6"}}
-  ext: {style: {fill: "#FFFFFF"; stroke: "#A1A1AA"; stroke-dash: 4; border-radius: 8}}
+  client: {style: {fill: "#FFFFFF"; stroke: "#A3A8B3"; border-radius: 8}}
+  entry: {style: {fill: "#EEF1FF"; stroke: "#5E6AD2"; border-radius: 8}}
+  core: {style: {fill: "#EBFBF3"; stroke: "#1F9D66"; border-radius: 8}}
+  judge: {style: {fill: "#FFF5E8"; stroke: "#E08A1E"; border-radius: 8}}
+  store: {style: {fill: "#F5F0FF"; stroke: "#8B5CF6"; border-radius: 8}}
+  ext: {style: {fill: "#FFFFFF"; stroke: "#A3A8B3"; stroke-dash: 4; border-radius: 8}}
 }
 
-**.style.font-size: 26
-(** -> **)[*].style.font-size: 22
-omnia.style.font-size: 30
-
-agents: 외부 AI 에이전트 {
-  grid-columns: 1
-  style: {fill: "#FAFAFA"; stroke: "#D4D4D8"; border-radius: 12}
-  claude: Claude {class: client}
-  codex: Codex {class: client}
-  chatgpt: ChatGPT {class: client}
-  hermes: Hermes {class: client}
-  more: ... {class: client; style.stroke-dash: 4}
+machine: 내 머신 {
+  style: {fill: "#FAFAFA"; stroke: "#D5D8DE"; border-radius: 10}
+  agent: "AI 에이전트\nClaude Code\nCodex" {class: client}
+  cli: "omnia CLI\n스킬 · 지침 설치" {class: client}
 }
 user: 사용자 {class: client}
 
 omnia: Omnia {
-  style: {fill: "#FAFAFA"; stroke: "#D4D4D8"; border-radius: 12}
-
+  style: {fill: "#FAFAFA"; stroke: "#D5D8DE"; border-radius: 10}
   mcp: MCP 서버 {class: entry}
-  dashboard: 웹 대시보드 {class: entry}
   inbox: Inbox {class: core}
   curator: 큐레이터 {class: core}
-  knowledge: Knowledge {class: core}
+  documents: "" {
+    style: {fill: transparent; stroke: "#1F9D66"; stroke-dash: 4; border-radius: 8}
+    knowledge: "Knowledge\n지식 문서" {class: core}
+    project: "Project\n문서 · 작업" {class: core}
+  }
   decision: 판단 {class: judge}
-
+  sync: 동기화 API {class: entry}
+  registry: "Registry\n머신별로 허용한 스킬 · 지침" {class: core}
+  dashboard: "웹 대시보드\n지식 · 프로젝트 · 머신 · 자산 · 설정 관리" {class: entry}
   mcp -> inbox: 제출
-  mcp -> knowledge: 검색
+  mcp -> documents: 검색 · 조회 · 작업 기록
   mcp -> decision: 판단 요청
   inbox -> curator
-  curator -> knowledge: 정리
+  curator -> documents: 정리
   curator -> decision: 사전 판단
+  registry -> sync
 }
-
 llm: LLM {class: ext}
 jev: Jev {class: ext}
-db: PostgreSQL {shape: cylinder; class: store}
-
-agents -> omnia.mcp: MCP
+db: PostgreSQL {class: store}
+machine.agent -> omnia.mcp: MCP
+omnia.sync -> machine.cli: 동기화
 user -> omnia.dashboard
-omnia.curator -> llm: 호출
+omnia.curator -> llm
 omnia.decision -> jev
 omnia -> db
