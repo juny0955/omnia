@@ -141,5 +141,13 @@ class AssetAdminApiTests {
 			.andExpect(jsonPath("$[*].machineId").value(org.hamcrest.Matchers.hasItem(oldMachine)))
 			.andExpect(jsonPath("$[*].machineId").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem(newMachine))));
 	}
+	@Test
+	@DisplayName("잘못된 훅 등록은 400을 반환한다")
+	void rejectsInvalidHook() throws Exception {
+		String auth = "Bearer " + tokens.issue().token();
+		mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"type\":\"HOOK\",\"name\":\"bad-hook\",\"target\":\"CLAUDE_CODE\",\"files\":[{\"path\":\"hooks.json\",\"content\":\"not json\"}]}"))
+			.andExpect(status().isBadRequest());
+	}
 
 }

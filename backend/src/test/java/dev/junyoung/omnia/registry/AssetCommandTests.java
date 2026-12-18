@@ -80,4 +80,60 @@ class AssetCommandTests {
 			List.of(new AssetFile("INSTRUCTION.md", "<!-- omnia:end --> x")));
 	}
 
+	@Test
+	@DisplayName("훅 설정과 평면 스크립트를 등록한다")
+	void acceptsHookFiles() {
+		String json = """
+			{"FutureEvent":[{"matcher":"Bash","extra":true,"hooks":[
+			  {"type":"command","command":"python3","args":["{{dir}}/guard.py"],"async":true,"shell":"bash","timeout":0.5,"statusMessage":"실행","if":"조건","other":{}},
+			  {"type":"prompt","prompt":"확인","model":"model"},
+			  {"type":"agent","prompt":"검사","model":"model"}]}]}
+			""";
+		var files = List.of(new AssetFile("hooks.json", json), new AssetFile("guard.py", "print('ok')"));
+		assertThat(new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CLAUDE_CODE, null, files).files()).hasSize(2);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"not json", "{} {}", "[]", "{\"\":[]}", "{\"Event\":[]}", "{\"Event\":[1]}",
+		"{\"Event\":[{\"matcher\":1,\"hooks\":[{}]}]}", "{\"Event\":[{}]}", "{\"Event\":[{\"hooks\":[]}]}",
+		"{\"Event\":[{\"hooks\":[1]}]}", "{\"Event\":[{\"hooks\":[{\"type\":\"http\"}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"mcp_tool\"}]}]}", "{\"Event\":[{\"hooks\":[{\"type\":\"command\"}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"prompt\"}]}]}", "{\"Event\":[{\"hooks\":[{\"type\":\"agent\",\"prompt\":1}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"args\":[1]}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"async\":\"true\"}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"shell\":\"sh\"}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"x\",\"model\":null}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"x\",\"timeout\":0}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"agent\",\"prompt\":\"x\",\"statusMessage\":false}]}]}",
+		"{\"Event\":[{\"hooks\":[{\"type\":\"agent\",\"prompt\":\"x\",\"if\":2}]}]}"
+	})
+	@DisplayName("잘못된 훅 설정을 거부한다")
+	void rejectsInvalidHookJson(String json) {
+		assertThatIllegalArgumentException().isThrownBy(() -> registerHook(List.of(new AssetFile("hooks.json", json))))
+			.withMessageStartingWith("invalid hook:");
+	}
+
+	@Test
+	@DisplayName("훅 설정 누락과 하위 폴더를 거부한다")
+	void rejectsMissingHookConfigAndNestedFiles() {
+		assertThatIllegalArgumentException().isThrownBy(() -> registerHook(List.of(new AssetFile("script.py", ""))))
+			.withMessageContaining("hooks.json");
+		assertThatIllegalArgumentException().isThrownBy(() -> registerHook(List.of(new AssetFile("hooks.json", "{}"), new AssetFile("sub/script.py", ""))))
+			.withMessageContaining("sub/script.py");
+		assertThatIllegalArgumentException().isThrownBy(() -> new AssetFile("sub\\script.py", ""));
+	}
+
+	@Test
+	@DisplayName("잘못된 핸들러의 위치를 표시한다")
+	void reportsInvalidHandlerLocation() {
+		String json = "{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"},{\"type\":\"http\"}]}]}";
+		assertThatIllegalArgumentException().isThrownBy(() -> registerHook(List.of(new AssetFile("hooks.json", json))))
+			.withMessage("invalid hook: PreToolUse[0].hooks[1].type");
+	}
+
+	private static RegisterAssetCommand registerHook(List<AssetFile> files) {
+		return new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CLAUDE_CODE, null, files);
+	}
+
 }
