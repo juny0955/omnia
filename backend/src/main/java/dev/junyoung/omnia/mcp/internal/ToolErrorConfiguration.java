@@ -57,8 +57,7 @@ class ToolErrorConfiguration {
 					? agent.agentId() : null;
 				McpCall.Status status = state.error instanceof AccessDeniedException ? McpCall.Status.DENIED
 					: state.error != null || Boolean.TRUE.equals(result.isError()) ? McpCall.Status.FAILED : McpCall.Status.SUCCEEDED;
-				int responseBytes = result.content().stream().filter(TextContent.class::isInstance)
-					.map(TextContent.class::cast).mapToInt(c -> c.text().getBytes(StandardCharsets.UTF_8).length).sum();
+				int responseBytes = responseBytes(result, json);
 				recorder.getObject().record(new McpCall(spec.tool().name(), agentId, status,
 					state.error == null ? null : state.error.getClass().getSimpleName(),
 					(System.nanoTime() - startNanos) / 1_000_000,
@@ -67,6 +66,12 @@ class ToolErrorConfiguration {
 			}
 			return result;
 		});
+	}
+
+	static int responseBytes(CallToolResult result, JsonMapper json) {
+		if (result.structuredContent() != null) return json.writeValueAsBytes(result.structuredContent()).length;
+		return result.content().stream().filter(TextContent.class::isInstance)
+			.map(TextContent.class::cast).mapToInt(c -> c.text().getBytes(StandardCharsets.UTF_8).length).sum();
 	}
 
 	private static CallToolResult deduplicate(CallToolResult result) {
