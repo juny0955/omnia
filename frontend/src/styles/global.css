@@ -1228,7 +1228,7 @@ a.overview-row:hover {
   grid-auto-flow: column;
   gap: 12px;
   overflow-x: auto;
-  height: max(360px, calc(100dvh - 260px));
+  height: max(360px, calc(100dvh - 310px));
   padding-bottom: 8px;
 }
 
@@ -1259,6 +1259,7 @@ a.overview-row:hover {
 }
 
 .column-body {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
