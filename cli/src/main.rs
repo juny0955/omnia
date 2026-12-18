@@ -252,12 +252,20 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
             });
         }
     }
+    let hook_handler = omnia::hook::Handler(
+        instruction_tools
+            .iter()
+            .find(|t| t.target == "CLAUDE_CODE")
+            .and_then(|t| t.path.parent())
+            .map(Path::to_path_buf),
+    );
     let skill_handler = omnia::skill::Handler(tools);
     let instruction_handler = omnia::sync_instruction::Handler(instruction_tools);
     let mut handlers: Vec<&dyn sync::Handler> = Vec::new();
     handlers.push(&skill_handler);
     let client = client()?;
     handlers.push(&instruction_handler);
+    handlers.push(&hook_handler);
     let get = |path: &str| -> Result<reqwest::blocking::Response, Box<dyn Error>> {
         Ok(client
             .get(format!("{}{}", credentials.server, path))
