@@ -44,8 +44,7 @@ fn login_sync_and_unauthorized_preserves_files() {
         c.env("HOME", &root)
             .env("USERPROFILE", &root)
             .env("CODEX_HOME", &config)
-            .env("CLAUDE_CONFIG_DIR", root.join("no-claude"))
-            .env("HERMES_HOME", root.join("no-hermes"));
+            .env("CLAUDE_CONFIG_DIR", root.join("no-claude"));
         c
     };
     let mut login = command()
@@ -111,7 +110,6 @@ fn instruction_sync_lifecycle() {
             .env("USERPROFILE", &root)
             .env("CODEX_HOME", &config)
             .env("CLAUDE_CONFIG_DIR", root.join("no-claude"))
-            .env("HERMES_HOME", root.join("no-hermes"))
             .arg("sync");
         if force {
             cmd.arg("--force");
@@ -211,8 +209,7 @@ fn login_options_and_retry() {
             c.env("HOME", &root)
                 .env("USERPROFILE", &root)
                 .env_remove("CODEX_HOME")
-                .env_remove("CLAUDE_CONFIG_DIR")
-                .env_remove("HERMES_HOME");
+                .env_remove("CLAUDE_CONFIG_DIR");
             c
         };
         let url = format!("http://{addr}");

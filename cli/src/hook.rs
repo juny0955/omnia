@@ -802,35 +802,6 @@ mod tests {
         assert!(state.hooks.is_empty());
     }
     #[test]
-    fn unsupported_target_is_skipped() {
-        use crate::sync::Handler as _;
-        let tmp = tempfile::tempdir().unwrap();
-        let handler = Handler {
-            claude: Some(tmp.path().to_path_buf()),
-            codex: None,
-        };
-        let mut a = asset("cargo {{dir}}/guard.py");
-        a.target = "HERMES".into();
-        let mut report = Report::default();
-        handler
-            .prepare(&[a])
-            .unwrap()
-            .apply(
-                &tmp.path().join("state.json"),
-                &mut State::default(),
-                false,
-                &mut report,
-            )
-            .unwrap();
-        assert!(
-            report
-                .messages
-                .iter()
-                .any(|m| m.contains("Unsupported hook target: HERMES"))
-        );
-        assert!(!tmp.path().join("settings.json").exists());
-    }
-    #[test]
     fn codex_install_update_conflict_force_delete_and_notices() {
         let tmp = tempfile::tempdir().unwrap();
         let config = tmp.path().join("codex home");

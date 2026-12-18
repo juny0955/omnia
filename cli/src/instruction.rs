@@ -207,13 +207,10 @@ fn run_one(
     let key = path.to_str().ok_or("non UTF-8 path")?.to_owned();
     let before = read(path)?;
     let input = before.as_deref().unwrap_or("");
-    let (current, outside) = match markers(input) {
+    let current = match markers(input) {
         Markers::Invalid => return Err("invalid Omnia markers".into()),
-        Markers::Absent => (None, input.to_owned()),
-        Markers::Section { whole, content } => (
-            Some(input[content].replace("\r\n", "\n")),
-            format!("{}{}", &input[..whole.start], &input[whole.end..]),
-        ),
+        Markers::Absent => None,
+        Markers::Section { content, .. } => Some(input[content].replace("\r\n", "\n")),
     };
     let tracked = state.instructions.get(&key);
     if desired.is_none() && current.is_none() {
@@ -234,12 +231,6 @@ fn run_one(
             *state = next;
         }
         return Ok(());
-    }
-    if job.tool.target == "HERMES"
-        && desired.is_some()
-        && (before.is_none() || outside.trim().is_empty())
-    {
-        return Err("Hermes requires existing non-Omnia identity".into());
     }
     if desired.is_none() && tracked.is_none() {
         return Err("unmanaged section".into());
@@ -335,9 +326,7 @@ pub fn apply(
             ));
             continue;
         }
-        // Every alias must satisfy its own tool-specific constraints.
-        let hermes = entries.iter().find(|(tool, _)| tool.target == "HERMES");
-        let (tool, _) = hermes.unwrap_or(&entries[0]);
+        let (tool, _) = &entries[0];
         let preserve_symlink = entries.iter().any(|(item, _)| {
             fs::symlink_metadata(&item.path).is_ok_and(|m| m.file_type().is_symlink())
         });
@@ -397,7 +386,7 @@ mod apply_tests {
             Some("specific a\n\nspecific b\n")
         );
         assert_eq!(
-            desired(&items, "HERMES").unwrap().as_deref(),
+            desired(&items, "CLAUDE_CODE").unwrap().as_deref(),
             Some("common a\n\ncommon b\n")
         );
         for bad in [" ", "<!-- omnia:begin -->", "<!-- omnia:end -->"] {
@@ -453,23 +442,13 @@ mod apply_tests {
         assert!(report.0.iter().any(|s| s.contains("Conflict")));
     }
     #[test]
-    fn hermes_and_override_and_old_state() {
+    fn override_and_old_state() {
         let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join("SOUL.md");
         let state_path = tmp.path().join("state.json");
         fs::write(&state_path, r#"{"installs":{}}"#).unwrap();
         let mut state = sync::load_state(&state_path).unwrap();
         let mut report = Report::default();
-        let tools = [InstructionTool {
-            target: "HERMES",
-            path: path.clone(),
-        }];
         let a = [asset("a", "COMMON", "one")];
-        apply(&a, &tools, &state_path, &mut state, false, &mut report);
-        assert!(!path.exists());
-        fs::write(&path, "identity\n").unwrap();
-        apply(&a, &tools, &state_path, &mut state, false, &mut report);
-        assert!(fs::read_to_string(&path).unwrap().contains("one"));
         let codex = [InstructionTool {
             target: "CODEX",
             path: tmp.path().join("AGENTS.md"),
