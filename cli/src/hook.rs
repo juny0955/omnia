@@ -6,7 +6,36 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub struct Handler(pub Option<PathBuf>);
+pub struct Handler {
+    pub claude: Option<PathBuf>,
+    pub codex: Option<PathBuf>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Target {
+    Claude,
+    Codex,
+}
+impl Target {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Claude => "CLAUDE_CODE",
+            Self::Codex => "CODEX",
+        }
+    }
+    fn settings(self) -> &'static str {
+        match self {
+            Self::Claude => "settings.json",
+            Self::Codex => "hooks.json",
+        }
+    }
+    fn notice(self) -> &'static str {
+        match self {
+            Self::Claude => "적용하면 실행 중인 Claude Code 세션에도 바로 반영됩니다",
+            Self::Codex => "Codex에서 /hooks로 승인해야 실행됩니다",
+        }
+    }
+}
 
 impl sync::Handler for Handler {
     fn kind(&self) -> &'static str {
@@ -14,7 +43,8 @@ impl sync::Handler for Handler {
     }
     fn prepare(&self, assets: &[Asset]) -> Result<Box<dyn sync::Prepared + '_>> {
         Ok(Box::new(Plan {
-            config: self.0.as_deref(),
+            claude: self.claude.as_deref(),
+            codex: self.codex.as_deref(),
             assets: assets
                 .iter()
                 .filter(|a| a.kind == "HOOK")
@@ -24,7 +54,8 @@ impl sync::Handler for Handler {
     }
 }
 struct Plan<'a> {
-    config: Option<&'a Path>,
+    claude: Option<&'a Path>,
+    codex: Option<&'a Path>,
     assets: Vec<Asset>,
 }
 impl sync::Prepared for Plan<'_> {
@@ -36,14 +67,24 @@ impl sync::Prepared for Plan<'_> {
         reporter: &mut dyn Reporter,
     ) -> Result<()> {
         for asset in &self.assets {
-            if asset.target != "CLAUDE_CODE" {
+            if !matches!(asset.target.as_str(), "CLAUDE_CODE" | "CODEX") {
                 reporter.message(&format!("Unsupported hook target: {}", asset.target));
             }
         }
-        let Some(config) = self.config else {
-            return Ok(());
-        };
-        apply(config, &self.assets, state_path, state, force, reporter)
+        for (target, config) in [(Target::Claude, self.claude), (Target::Codex, self.codex)] {
+            if let Some(config) = config {
+                apply(
+                    config,
+                    target,
+                    &self.assets,
+                    state_path,
+                    state,
+                    force,
+                    reporter,
+                )?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -78,6 +119,27 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
     let path = render_dir(dir)?;
     let mut groups = Vec::new();
     for (event, value) in events {
+        if asset.target == "CODEX"
+            && !matches!(
+                event.as_str(),
+                "PreToolUse"
+                    | "PermissionRequest"
+                    | "PostToolUse"
+                    | "PreCompact"
+                    | "PostCompact"
+                    | "SessionStart"
+                    | "SessionEnd"
+                    | "UserPromptSubmit"
+                    | "SubagentStart"
+                    | "SubagentStop"
+                    | "Stop"
+                    | "Interrupt"
+                    | "PreModelRequest"
+                    | "PostModelRequest"
+            )
+        {
+            return Err("unsupported Codex event".into());
+        }
         if event.is_empty() {
             return Err("empty event".into());
         }
@@ -98,27 +160,45 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
             for hook in hooks {
                 let h = hook.as_object_mut().ok_or("hook must be an object")?;
                 for field in ["statusMessage", "if"] {
+                    if field == "if" && asset.target == "CODEX" {
+                        continue;
+                    }
                     if h.get(field).is_some_and(|v| !v.is_string()) {
                         return Err(format!("{field} must be a string").into());
                     }
                 }
-                if h.get("timeout")
-                    .is_some_and(|v| !v.as_f64().is_some_and(|n| n > 0.0))
-                {
+                if h.get("timeout").is_some_and(|v| {
+                    if asset.target == "CODEX" {
+                        v.as_u64().is_none()
+                    } else {
+                        !v.as_f64().is_some_and(|n| n > 0.0)
+                    }
+                }) {
                     return Err("invalid timeout".into());
                 }
                 let kind = h
                     .get("type")
                     .and_then(Value::as_str)
                     .ok_or("missing hook type")?;
+                if asset.target == "CODEX"
+                    && (kind != "command"
+                        || h.contains_key("args")
+                        || h.get("commandWindows").is_some_and(|v| !v.is_string())
+                        || h.get("onFailure")
+                            .is_some_and(|v| !matches!(v.as_str(), Some("continue" | "block"))))
+                {
+                    return Err("invalid Codex hook".into());
+                }
                 match kind {
                     "command" => {
                         if h.get("async").is_some_and(|v| !v.is_boolean())
                             || h.get("args").is_some_and(|v| {
                                 !v.as_array().is_some_and(|a| a.iter().all(Value::is_string))
                             })
-                            || h.get("shell")
-                                .is_some_and(|v| !matches!(v.as_str(), Some("bash" | "powershell")))
+                            || (asset.target != "CODEX"
+                                && h.get("shell").is_some_and(|v| {
+                                    !matches!(v.as_str(), Some("bash" | "powershell"))
+                                }))
                         {
                             return Err("invalid command field".into());
                         }
@@ -127,10 +207,22 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
                             .and_then(Value::as_str)
                             .ok_or("missing command")?;
                         let exec = h.contains_key("args");
-                        let first = if exec {
-                            command
+                        let interpreter_command = if cfg!(windows) && asset.target == "CODEX" {
+                            h.get("commandWindows")
+                                .and_then(Value::as_str)
+                                .unwrap_or(command)
                         } else {
-                            command.split_whitespace().next().unwrap_or("")
+                            command
+                        };
+                        let first = if exec {
+                            interpreter_command
+                        } else if asset.target == "CODEX"
+                            && interpreter_command.starts_with(['"', '\''])
+                        {
+                            let quote = interpreter_command.chars().next().unwrap();
+                            interpreter_command[1..].split(quote).next().unwrap_or("")
+                        } else {
+                            interpreter_command.split_whitespace().next().unwrap_or("")
                         };
                         if let Some(script) = first.strip_prefix("{{dir}}/") {
                             if !asset
@@ -150,6 +242,13 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
                         };
                         let command = command.replace("{{dir}}", &replacement);
                         h.insert("command".into(), Value::String(command));
+                        if asset.target == "CODEX"
+                            && let Some(windows) = h.get_mut("commandWindows")
+                        {
+                            *windows = Value::String(
+                                windows.as_str().unwrap().replace("{{dir}}", &replacement),
+                            );
+                        }
                         if let Some(args) = h.get_mut("args").and_then(Value::as_array_mut) {
                             for arg in args {
                                 *arg =
@@ -206,14 +305,19 @@ fn contains(settings: &Value, event: &str, group: &Value) -> bool {
         .and_then(Value::as_array)
         .is_some_and(|a| a.contains(group))
 }
-fn warn_missing(settings: &Value, groups: &[(String, Value)], reporter: &mut dyn Reporter) {
+fn warn_missing(
+    settings: &Value,
+    settings_path: &Path,
+    groups: &[(String, Value)],
+    reporter: &mut dyn Reporter,
+) {
     for (event, group) in groups {
         if !contains(settings, event, group) {
             let matcher = group
                 .get("matcher")
                 .and_then(Value::as_str)
                 .unwrap_or("(none)");
-            reporter.message(&format!("Warning: recorded group changed or missing; left untouched: event {event}, matcher {matcher}. Remove it from settings.json manually if needed."));
+            reporter.message(&format!("Warning: recorded group changed or missing; left untouched: event {event}, matcher {matcher}. Remove it from {} manually if needed.", settings_path.display()));
         }
     }
 }
@@ -269,13 +373,14 @@ fn files_match(dir: &Path, files: &BTreeMap<String, String>) -> bool {
 }
 fn apply(
     config: &Path,
+    target: Target,
     assets: &[Asset],
     state_path: &Path,
     state: &mut State,
     force: bool,
     reporter: &mut dyn Reporter,
 ) -> Result<()> {
-    let settings_path = config.join("settings.json");
+    let settings_path = config.join(target.settings());
     let key = settings_path
         .to_str()
         .ok_or("non UTF-8 settings path")?
@@ -289,10 +394,10 @@ fn apply(
     };
     let desired: BTreeSet<_> = assets
         .iter()
-        .filter(|a| a.target == "CLAUDE_CODE")
+        .filter(|a| a.target == target.name())
         .map(|a| a.name.clone())
         .collect();
-    for asset in assets.iter().filter(|a| a.target == "CLAUDE_CODE") {
+    for asset in assets.iter().filter(|a| a.target == target.name()) {
         let dir = hook_dir(config, &asset.name);
         let incoming = match parse(asset, &dir) {
             Ok(v) => v,
@@ -350,10 +455,7 @@ fn apply(
                 .filter(|f| f.path != "hooks.json")
                 .map(|f| (f.path.clone(), f.content.clone())),
         );
-        changes.push((
-            "Notice".into(),
-            "적용하면 실행 중인 Claude Code 세션에도 바로 반영됩니다".into(),
-        ));
+        changes.push(("Notice".into(), target.notice().into()));
         if !reporter.approve(&asset.name, &changes) {
             reporter.message(&format!("Pending approval: {}", asset.name));
             continue;
@@ -378,7 +480,7 @@ fn apply(
                 }
             }
             if force {
-                warn_missing(&settings, &old.groups, reporter);
+                warn_missing(&settings, &settings_path, &old.groups, reporter);
             }
             remove_groups(&mut settings, &old.groups);
         }
@@ -391,6 +493,9 @@ fn apply(
             .insert(asset.name.clone(), incoming);
         save_state(state_path, state)?;
         reporter.message(&format!("Installed: {}", asset.name));
+        if target == Target::Codex {
+            reporter.message(target.notice());
+        }
     }
     let previous = state.hooks.get(&key).cloned().unwrap_or_default();
     for (name, old) in previous {
@@ -406,7 +511,7 @@ fn apply(
             continue;
         }
         if force {
-            warn_missing(&settings, &old.groups, reporter);
+            warn_missing(&settings, &settings_path, &old.groups, reporter);
         }
         remove_groups(&mut settings, &old.groups);
         write_settings(&settings_path, &settings)?;
@@ -438,12 +543,14 @@ mod tests {
     struct Report {
         messages: Vec<String>,
         deny: bool,
+        approvals: Vec<Vec<(String, String)>>,
     }
     impl Reporter for Report {
         fn message(&mut self, message: &str) {
             self.messages.push(message.into());
         }
-        fn approve(&mut self, _: &str, _: &[(String, String)]) -> bool {
+        fn approve(&mut self, _: &str, changes: &[(String, String)]) -> bool {
+            self.approvals.push(changes.to_vec());
             !self.deny
         }
     }
@@ -464,6 +571,7 @@ mod tests {
         let a = asset("cargo {{dir}}/guard.py");
         apply(
             &config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -490,6 +598,7 @@ mod tests {
         b.files[1].content = "new".into();
         apply(
             &config,
+            Target::Claude,
             std::slice::from_ref(&b),
             &state_path,
             &mut state,
@@ -500,6 +609,7 @@ mod tests {
         assert_eq!(fs::read_to_string(&script).unwrap(), "local");
         apply(
             &config,
+            Target::Claude,
             std::slice::from_ref(&b),
             &state_path,
             &mut state,
@@ -508,7 +618,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(fs::read_to_string(&script).unwrap(), "new");
-        apply(&config, &[], &state_path, &mut state, false, &mut report).unwrap();
+        apply(
+            &config,
+            Target::Claude,
+            &[],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
         assert!(!script.exists());
         assert_eq!(read_settings(&settings_path).unwrap(), original);
         assert!(load_state(&state_path).unwrap().hooks.is_empty());
@@ -548,6 +667,7 @@ mod tests {
         };
         apply(
             config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -560,6 +680,7 @@ mod tests {
         report.deny = false;
         apply(
             config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -576,7 +697,16 @@ mod tests {
             json!({"hooks":{"PreToolUse":[group]}}).to_string(),
         )
         .unwrap();
-        apply(config, &[a], &state_path, &mut state, false, &mut report).unwrap();
+        apply(
+            config,
+            Target::Claude,
+            &[a],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
         assert_eq!(
             read_settings(&settings_path).unwrap()["hooks"]["PreToolUse"]
                 .as_array()
@@ -598,6 +728,7 @@ mod tests {
         let a = asset("cargo {{dir}}/guard.py");
         apply(
             config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -610,6 +741,7 @@ mod tests {
         write_settings(&settings_path, &settings).unwrap();
         apply(
             config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -626,6 +758,7 @@ mod tests {
         );
         apply(
             config,
+            Target::Claude,
             std::slice::from_ref(&a),
             &state_path,
             &mut state,
@@ -649,7 +782,16 @@ mod tests {
         let mut settings = read_settings(&settings_path).unwrap();
         settings["hooks"]["PreToolUse"][1]["matcher"] = json!("edited again");
         write_settings(&settings_path, &settings).unwrap();
-        apply(config, &[], &state_path, &mut state, true, &mut report).unwrap();
+        apply(
+            config,
+            Target::Claude,
+            &[],
+            &state_path,
+            &mut state,
+            true,
+            &mut report,
+        )
+        .unwrap();
         assert_eq!(
             read_settings(&settings_path).unwrap()["hooks"]["PreToolUse"]
                 .as_array()
@@ -663,9 +805,12 @@ mod tests {
     fn unsupported_target_is_skipped() {
         use crate::sync::Handler as _;
         let tmp = tempfile::tempdir().unwrap();
-        let handler = Handler(Some(tmp.path().to_path_buf()));
+        let handler = Handler {
+            claude: Some(tmp.path().to_path_buf()),
+            codex: None,
+        };
         let mut a = asset("cargo {{dir}}/guard.py");
-        a.target = "CODEX".into();
+        a.target = "HERMES".into();
         let mut report = Report::default();
         handler
             .prepare(&[a])
@@ -681,10 +826,179 @@ mod tests {
             report
                 .messages
                 .iter()
-                .any(|m| m.contains("Unsupported hook target: CODEX"))
+                .any(|m| m.contains("Unsupported hook target: HERMES"))
         );
         assert!(!tmp.path().join("settings.json").exists());
     }
+    #[test]
+    fn codex_install_update_conflict_force_delete_and_notices() {
+        let tmp = tempfile::tempdir().unwrap();
+        let config = tmp.path().join("codex home");
+        fs::create_dir(&config).unwrap();
+        let settings = config.join("hooks.json");
+        let original = json!({"description":"사용자 설정", "hooks":{"PreToolUse":[{"matcher":"user", "hooks":[{"type":"command","command":"cargo"}]}]}});
+        fs::write(&settings, serde_json::to_vec(&original).unwrap()).unwrap();
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let mut report = Report::default();
+        let mut a = asset("cargo {{dir}}/guard.py");
+        a.target = "CODEX".into();
+        apply(
+            &config,
+            Target::Codex,
+            &[a.clone()],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        let installed = read_settings(&settings).unwrap();
+        assert_eq!(installed["description"], original["description"]);
+        assert_eq!(
+            installed["hooks"]["PreToolUse"][0],
+            original["hooks"]["PreToolUse"][0]
+        );
+        assert_eq!(
+            installed["hooks"]["PreToolUse"].as_array().unwrap().len(),
+            2
+        );
+        assert!(
+            report
+                .messages
+                .iter()
+                .any(|m| m.contains("Codex에서 /hooks로 승인해야 실행됩니다"))
+        );
+        assert!(
+            report.approvals[0]
+                .iter()
+                .any(|(_, m)| m.contains("Codex에서 /hooks로 승인해야 실행됩니다"))
+        );
+        let script = config.join("hooks/omnia/guard/guard.py");
+        a.files[1].content = "new".into();
+        apply(
+            &config,
+            Target::Codex,
+            &[a.clone()],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(&script).unwrap(), "new");
+        fs::write(&script, "local").unwrap();
+        a.files[1].content = "newer".into();
+        apply(
+            &config,
+            Target::Codex,
+            &[a.clone()],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(&script).unwrap(), "local");
+        apply(
+            &config,
+            Target::Codex,
+            &[a],
+            &state_path,
+            &mut state,
+            true,
+            &mut report,
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(&script).unwrap(), "newer");
+        apply(
+            &config,
+            Target::Codex,
+            &[],
+            &state_path,
+            &mut state,
+            false,
+            &mut report,
+        )
+        .unwrap();
+        assert_eq!(read_settings(&settings).unwrap(), original);
+        assert!(!script.exists());
+    }
+
+    #[test]
+    fn codex_validation_and_windows_substitution() {
+        let mut a = asset("cargo {{dir}}/guard.py");
+        a.target = "CODEX".into();
+        let dir = Path::new("/space path/hook");
+        for hook in [
+            json!({"type":"prompt","prompt":"x"}),
+            json!({"type":"command","command":"cargo","args":[]}),
+            json!({"type":"command","command":"cargo","timeout":1.5}),
+            json!({"type":"command","command":"cargo","timeout":-1}),
+        ] {
+            a.files[0].content = json!({"PreToolUse":[{"hooks":[hook]}]}).to_string();
+            assert!(parse(&a, dir).is_err());
+        }
+        a.files[0].content =
+            json!({"Unknown":[{"hooks":[{"type":"command","command":"cargo"}]}]}).to_string();
+        assert!(parse(&a, dir).is_err());
+        a.files[0].content = json!({"PreToolUse":[{"hooks":[{"type":"command","command":"cargo {{dir}}/guard.py", "commandWindows":"cargo {{dir}}/guard.py", "timeout":0}]}]}).to_string();
+        let parsed = parse(&a, dir).unwrap();
+        let expected = format!("cargo \"{}\"/guard.py", render_dir(dir).unwrap());
+        assert_eq!(parsed.groups[0].1["hooks"][0]["command"], expected);
+        assert_eq!(parsed.groups[0].1["hooks"][0]["commandWindows"], expected);
+    }
+
+    #[test]
+    fn targets_write_only_their_own_files() {
+        use crate::sync::Handler as _;
+        let tmp = tempfile::tempdir().unwrap();
+        let claude = tmp.path().join("claude");
+        let codex = tmp.path().join("codex");
+        fs::create_dir(&claude).unwrap();
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: Some(claude.clone()),
+            codex: Some(codex.clone()),
+        };
+        let a = asset("cargo {{dir}}/guard.py");
+        let mut b = a.clone();
+        b.target = "CODEX".into();
+        b.name = "codex-guard".into();
+        handler
+            .prepare(&[a, b])
+            .unwrap()
+            .apply(
+                &tmp.path().join("state.json"),
+                &mut State::default(),
+                false,
+                &mut Report::default(),
+            )
+            .unwrap();
+        assert!(claude.join("hooks/omnia/guard/guard.py").exists());
+        assert!(!claude.join("hooks/omnia/codex-guard").exists());
+        assert!(codex.join("hooks/omnia/codex-guard/guard.py").exists());
+        assert!(!codex.join("hooks/omnia/guard").exists());
+        assert!(claude.join("settings.json").exists());
+        assert!(codex.join("hooks.json").exists());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn codex_windows_command_selects_interpreter_and_normalizes_paths() {
+        let mut a = asset("missing-unix-interpreter");
+        a.target = "CODEX".into();
+        a.files[0].content = json!({"PreToolUse":[{"hooks":[{"type":"command","command":"missing-unix-interpreter {{dir}}/guard.py", "commandWindows":"cargo {{dir}}/guard.py"}]}]}).to_string();
+        let native = Path::new(r"C:\Program Files\Codex\hooks\omnia\guard");
+        let mixed = Path::new(r"C:\Program Files\Codex\hooks/omnia/guard");
+        let groups = parse(&a, native).unwrap().groups;
+        assert_eq!(groups, parse(&a, mixed).unwrap().groups);
+        assert_eq!(
+            groups[0].1["hooks"][0]["commandWindows"],
+            "cargo \"C:/Program Files/Codex/hooks/omnia/guard\"/guard.py"
+        );
+    }
+
     #[cfg(windows)]
     #[test]
     fn windows_mixed_separators_produce_identical_groups() {
