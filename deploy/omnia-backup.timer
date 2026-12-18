@@ -2,7 +2,7 @@
 Description=Omnia DB backup (daily)
 
 [Timer]
-OnCalendar=*-*-* 04:00:00 Asia/Seoul
+OnCalendar=*-*-* 19:00:00 UTC
 Persistent=true
 
 [Install]

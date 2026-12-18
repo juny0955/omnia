@@ -128,6 +128,16 @@ class CurationAdminApiTests {
 	}
 
 	@Test
+	@DisplayName("시간대를 생략하면 저장된 시간대를 유지한다")
+	void omittedZonePreservesStoredZone() throws Exception {
+		jdbc.sql("UPDATE curation.setting SET zone = 'Europe/Paris'").update();
+		json(put(BASE + "/settings"), settingBody(UUID.randomUUID(), null, "0 0 3 * * *"))
+			.andExpect(status().isNoContent());
+		assertThat(JsonPath.<String>read(getJson(BASE + "/settings").andReturn().getResponse().getContentAsString(),
+			"$.zone")).isEqualTo("Europe/Paris");
+	}
+
+	@Test
 	@DisplayName("크론 없이도 켤 수 있다")
 	void settingWithoutCron() throws Exception {
 		json(put(BASE + "/settings"), settingBody(UUID.randomUUID(), null, null)).andExpect(status().isNoContent());

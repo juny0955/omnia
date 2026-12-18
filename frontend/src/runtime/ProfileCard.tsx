@@ -147,7 +147,7 @@ export function ProfileCard({ profile, options, onChange }: Props) {
           <TextField
             label="시간대"
             name="zone"
-            defaultValue={editing.schedule?.zone ?? 'Asia/Seoul'}
+            defaultValue={editing.schedule?.zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC'}
             maxLength={50}
             required
           />

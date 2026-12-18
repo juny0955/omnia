@@ -37,8 +37,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class CurationAdminController {
 
-	private static final String DEFAULT_ZONE = "Asia/Seoul";
-
 	private final CurationAdministration administration;
 	private final CurationRunHistory history;
 
@@ -62,7 +60,7 @@ class CurationAdminController {
 	ResponseEntity<Void> updateSetting(@RequestBody UpdateCurationSettingRequest request) {
 		administration.updateSetting(new UpdateSettingCommand(required(request.enabled(), "enabled"),
 			request.llmModelId(), request.agentId(), request.cron(),
-			request.zone() == null ? DEFAULT_ZONE : request.zone(),
+			request.zone(),
 			required(request.maxItemsPerRun(), "maxItemsPerRun"),
 			required(request.itemTimeoutSeconds(), "itemTimeoutSeconds")));
 		return ResponseEntity.noContent().build();

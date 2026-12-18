@@ -1,0 +1,1 @@
+ALTER TABLE runtime.schedule ALTER COLUMN zone SET DEFAULT 'UTC';

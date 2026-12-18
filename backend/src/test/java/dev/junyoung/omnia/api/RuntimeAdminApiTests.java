@@ -128,7 +128,7 @@ class RuntimeAdminApiTests {
 	}
 
 	@Test
-	@DisplayName("스케줄 트리거를 추가·조회·수정·삭제하고 zone을 생략하면 Asia/Seoul이다")
+	@DisplayName("스케줄 트리거를 추가·조회·수정·삭제하고 zone을 생략하면 UTC다")
 	void scheduleLifecycle() throws Exception {
 		UUID agentId = agents.createAgent(AgentType.INTERNAL, "runtime-api-schedule", null, Set.of());
 		String profileId = registerProfile(agentId, "스케줄");
@@ -142,7 +142,7 @@ class RuntimeAdminApiTests {
 			.andReturn().getResponse().getContentAsString();
 		List<Map<String, Object>> triggers = JsonPath.read(list, "$");
 		assertThat(triggers).singleElement().satisfies(t -> assertThat(t)
-			.containsEntry("cron", "0 0 3 * * *").containsEntry("zone", "Asia/Seoul")
+			.containsEntry("cron", "0 0 3 * * *").containsEntry("zone", "UTC")
 			.containsEntry("type", "SCHEDULE").containsEntry("enabled", true));
 
 		json(put("/api/admin/runtime/triggers/" + triggerId),

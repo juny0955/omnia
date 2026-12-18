@@ -1,0 +1,1 @@
+ALTER TABLE curation.setting ALTER COLUMN zone SET DEFAULT 'UTC';
