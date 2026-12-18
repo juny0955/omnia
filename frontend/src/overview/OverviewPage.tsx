@@ -8,6 +8,7 @@ import { RunBadge } from '../executions/RunBadge.tsx'
 import type { Run } from '../executions/types.ts'
 import type { InboxStats } from '../inbox/types.ts'
 import type { Telemetry } from '../monitoring/types.ts'
+import type { Project } from '../project/types.ts'
 import { formatDate, type DocumentSummary, type KnowledgeStats } from '../knowledge/types.ts'
 
 const rate = (part: number, total: number) => total ? `${(part / total * 100).toFixed(1)}%` : '—'
@@ -30,6 +31,8 @@ export function OverviewPage() {
   const notable = runs.data
     ?.filter((run) => run.succeededItems + run.failedItems > 0 || run.status === 'FAILED' || run.status === 'ABORTED')
     .slice(0, 5)
+  const projects = useResource<Project[]>('/api/admin/projects')
+  const busy = projects.data?.filter((project) => project.status === 'ACTIVE' && project.taskCounts.inProgress + project.taskCounts.blocked > 0)
   const t = telemetry.data
   const topTools = t ? [...t.tools].sort((a, b) => b.calls - a.calls).slice(0, 3) : []
   const badRuns = runs.data?.slice(0, 20).filter((run) => run.status === 'FAILED' || run.status === 'ABORTED').length ?? 0
@@ -39,7 +42,7 @@ export function OverviewPage() {
     // 5% 기준은 임의 값이라 운영하며 조정한다.
     t && t.total > 0 && t.failed / t.total >= 0.05 && { to: '/monitoring', text: `MCP 실패율 ${rate(t.failed, t.total)}` },
   ].filter((alert) => alert !== false && alert !== undefined)
-  const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error
+  const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error || projects.error
 
   const stats = [
     { label: 'Inbox 처리 대기', value: inbox.data?.pending, to: '/inbox' },
@@ -104,6 +107,23 @@ export function OverviewPage() {
             ))}
           </>
         )}
+      </section>
+
+      <section className="overview-section">
+        <header>
+          <h2>활성 프로젝트</h2>
+          <Link to="/projects">모두 보기</Link>
+        </header>
+        {busy?.length === 0 && <p className="note">진행 중이거나 막힌 작업이 있는 프로젝트가 없습니다.</p>}
+        {busy?.map(({ id, name, taskCounts: c }) => {
+          const counted = c.todo + c.inProgress + c.blocked + c.done
+          return (
+            <Link key={id} className="overview-row" to={`/projects/${id}`}>
+              <span>{name}</span>
+              <small>진행 중 {c.inProgress} · 막힘 {c.blocked} · 진행률 {counted === 0 ? 0 : Math.round((c.done / counted) * 100)}%</small>
+            </Link>
+          )
+        })}
       </section>
 
       <div className="overview-grid">
