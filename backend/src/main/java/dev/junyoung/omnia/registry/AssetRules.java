@@ -70,11 +70,9 @@ public final class AssetRules {
 			throw new IllegalArgumentException("invalid instruction files");
 		}
 		if (type == AssetType.HOOK) {
-			if (target == AssetTarget.HERMES) throw invalidHook("Hermes 훅은 아직 지원하지 않습니다");
 			validateHookFiles(target, files);
 		}
 		if (type == AssetType.PLUGIN) {
-			if (target == AssetTarget.HERMES) throw invalidPlugin("Hermes 플러그인은 아직 지원하지 않습니다");
 			if (target != AssetTarget.CLAUDE_CODE && target != AssetTarget.CODEX) throw invalidPlugin("target");
 			validatePluginFiles(files);
 		}

@@ -210,7 +210,7 @@ public class Asset extends TableImpl<AssetRecord> {
             Internal.createCheck(this, DSL.name("asset_check"), "((updated_at >= created_at))", true),
             Internal.createCheck(this, DSL.name("asset_kind_check"), "(((type)::text = ANY ((ARRAY['SKILL'::character varying, 'INSTRUCTION'::character varying, 'MCP'::character varying, 'HOOK'::character varying, 'PLUGIN'::character varying])::text[])))", true),
             Internal.createCheck(this, DSL.name("asset_name_check"), "((btrim((name)::text) <> ''::text))", true),
-            Internal.createCheck(this, DSL.name("asset_target_check"), "(((target)::text = ANY ((ARRAY['COMMON'::character varying, 'CLAUDE_CODE'::character varying, 'CODEX'::character varying, 'HERMES'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("asset_target_check"), "(((target)::text = ANY ((ARRAY['COMMON'::character varying, 'CLAUDE_CODE'::character varying, 'CODEX'::character varying])::text[])))", true),
             Internal.createCheck(this, DSL.name("asset_target_required_check"), "((((type)::text <> ALL ((ARRAY['HOOK'::character varying, 'PLUGIN'::character varying])::text[])) OR ((target)::text <> 'COMMON'::text)))", true),
             Internal.createCheck(this, DSL.name("asset_type_check"), "((btrim((type)::text) <> ''::text))", true)
         );

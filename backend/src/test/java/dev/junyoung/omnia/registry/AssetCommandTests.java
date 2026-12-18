@@ -36,7 +36,6 @@ class AssetCommandTests {
 		for (var files : List.of(List.of(new AssetFile("other", "")), List.of(config, new AssetFile("other", "")))) {
 			assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.CODEX, null, files)).withMessageStartingWith("invalid plugin:");
 		}
-		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.HERMES, null, List.of(config))).withMessageContaining("Hermes 플러그인은 아직 지원하지 않습니다");
 	}
 	@ParameterizedTest
 	@ValueSource(strings = {"", "/absolute", "../a", "a/../b", "a//b", "a/./b", "C:/a", "a\\b", "a/"})
@@ -184,13 +183,6 @@ class AssetCommandTests {
 	void rejectsInvalidCodexHook(String json) {
 		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CODEX, null,
 			List.of(new AssetFile("hooks.json", json)))).withMessageStartingWith("invalid hook:");
-	}
-
-	@Test
-	@DisplayName("Hermes 훅 등록을 거부한다")
-	void rejectsHermesHook() {
-		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.HERMES, null,
-			List.of(new AssetFile("hooks.json", "{}")))).withMessageContaining("Hermes 훅은 아직 지원하지 않습니다");
 	}
 
 	private static RegisterAssetCommand registerHook(List<AssetFile> files) {
