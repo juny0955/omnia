@@ -52,13 +52,14 @@ class AssetCommandTests {
 			List.of(new AssetFile("a", "1"), new AssetFile("a", "2"))));
 	}
 	@Test
-	@DisplayName("훅과 플러그인은 특정 도구가 필요하다")
-	void requiresSpecificTarget() {
-		for (AssetType type : List.of(AssetType.HOOK, AssetType.PLUGIN)) {
-			assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(type, "name",
-				AssetTarget.COMMON, null, List.of(new AssetFile("a", ""))));
-		}
+	@DisplayName("공통 플러그인을 허용한다")
+	void acceptsCommonPlugin() {
+		var json = "{\"marketplace\":{\"name\":\"market\",\"source\":\"owner/repo\"},\"plugin\":\"tool\"}";
+		assertThat(new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.COMMON, null, List.of(new AssetFile("plugin.json", json))).files()).hasSize(1);
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.COMMON, null,
+			List.of(new AssetFile("plugin.json", "{}")))).withMessageStartingWith("invalid plugin:");
 	}
+
 	@Test
 	@DisplayName("파일 순서는 정규화하고 내용은 보존한다")
 	void normalizesFileOrder() {
@@ -182,6 +183,38 @@ class AssetCommandTests {
 	@DisplayName("Codex 형식에 맞지 않는 훅을 거부한다")
 	void rejectsInvalidCodexHook(String json) {
 		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CODEX, null,
+			List.of(new AssetFile("hooks.json", json)))).withMessageStartingWith("invalid hook:");
+	}
+
+	@Test
+	@DisplayName("공통 명령 훅을 허용한다")
+	void acceptsCommonHook() {
+		String json = """
+			{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 {{dir}}/guard.py",
+			"timeout":10,"async":true,"statusMessage":"실행"}]}],"Stop":[{"hooks":[{"type":"command","command":"x"}]}]}
+			""";
+		var files = List.of(new AssetFile("hooks.json", json), new AssetFile("guard.py", "print('ok')"));
+		assertThat(new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.COMMON, null, files).files()).hasSize(2);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"{\"InstructionsLoaded\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}",
+		"{\"PreModelRequest\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"x\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"args\":[]}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"shell\":\"bash\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"if\":\"y\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"commandWindows\":\"y\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"onFailure\":\"block\"}]}]}",
+		"{\"Stop\":[{\"extra\":1,\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"timeout\":-1}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"timeout\":0}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"timeout\":1.5}]}]}"
+	})
+	@DisplayName("공통 훅의 교집합 밖 설정을 거부한다")
+	void rejectsNonCommonHook(String json) {
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.COMMON, null,
 			List.of(new AssetFile("hooks.json", json)))).withMessageStartingWith("invalid hook:");
 	}
 
