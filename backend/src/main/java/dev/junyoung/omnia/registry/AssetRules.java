@@ -14,6 +14,9 @@ public final class AssetRules {
 	static final int FILE_CONTENT_MAX = 100_000;
 	static final int FILE_COUNT_MAX = 50;
 
+	private static final java.util.Set<String> CODEX_EVENTS = java.util.Set.of(
+		"PreToolUse", "PermissionRequest", "PostToolUse", "PreCompact", "PostCompact", "SessionStart", "SessionEnd",
+		"UserPromptSubmit", "SubagentStart", "SubagentStop", "Stop", "Interrupt", "PreModelRequest", "PostModelRequest");
 	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 	private static final JsonMapper JSON = JsonMapper.builder()
 		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
@@ -60,18 +63,19 @@ public final class AssetRules {
 		}
 		return files.stream().sorted(java.util.Comparator.comparing(AssetFile::path)).toList();
 	}
-	public static void validateTypeFiles(AssetType type, java.util.List<AssetFile> files) {
+	public static void validateTypeFiles(AssetType type, AssetTarget target, java.util.List<AssetFile> files) {
 		if (type == AssetType.INSTRUCTION && (files.size() != 1 || !files.get(0).path().equals("INSTRUCTION.md")
 			|| files.get(0).content().isBlank() || files.get(0).content().contains("<!-- omnia:begin -->")
 			|| files.get(0).content().contains("<!-- omnia:end -->"))) {
 			throw new IllegalArgumentException("invalid instruction files");
 		}
 		if (type == AssetType.HOOK) {
-			validateHookFiles(files);
+			if (target == AssetTarget.HERMES) throw invalidHook("Hermes 훅은 아직 지원하지 않습니다");
+			validateHookFiles(target, files);
 		}
 	}
 
-	private static void validateHookFiles(java.util.List<AssetFile> files) {
+	private static void validateHookFiles(AssetTarget target, java.util.List<AssetFile> files) {
 		AssetFile config = files.stream().filter(file -> file.path().equals("hooks.json")).findFirst()
 			.orElseThrow(() -> new IllegalArgumentException("invalid hook: hooks.json missing"));
 		for (AssetFile file : files) {
@@ -91,7 +95,7 @@ public final class AssetRules {
 		for (var event : root.properties()) {
 			String name = event.getKey();
 			JsonNode groups = event.getValue();
-			if (name.isEmpty() || !groups.isArray() || groups.isEmpty()) {
+			if (name.isEmpty() || (target == AssetTarget.CODEX && !CODEX_EVENTS.contains(name)) || !groups.isArray() || groups.isEmpty()) {
 				throw invalidHook(name.isEmpty() ? "event name" : name);
 			}
 			for (int i = 0; i < groups.size(); i++) {
@@ -102,9 +106,29 @@ public final class AssetRules {
 				JsonNode hooks = group.get("hooks");
 				if (hooks == null || !hooks.isArray() || hooks.isEmpty()) throw invalidHook(path + ".hooks");
 				for (int j = 0; j < hooks.size(); j++) {
-					validateHandler(hooks.get(j), path + ".hooks[" + j + "]");
+					if (target == AssetTarget.CODEX) validateCodexHandler(hooks.get(j), path + ".hooks[" + j + "]");
+					else validateHandler(hooks.get(j), path + ".hooks[" + j + "]");
 				}
 			}
+		}
+	}
+
+	private static void validateCodexHandler(JsonNode hook, String path) {
+		if (!hook.isObject()) throw invalidHook(path);
+		JsonNode type = hook.get("type");
+		if (type == null || !type.isString() || !type.asString().equals("command")) throw invalidHook(path + ".type");
+		requiredString(hook, "command", path);
+		if (hook.has("args")) throw invalidHook(path + ".args");
+		JsonNode timeout = hook.get("timeout");
+		if (timeout != null && (!timeout.isIntegralNumber() || timeout.bigIntegerValue().signum() < 0
+			|| timeout.bigIntegerValue().bitLength() > 64)) throw invalidHook(path + ".timeout");
+		JsonNode async = hook.get("async");
+		if (async != null && !async.isBoolean()) throw invalidHook(path + ".async");
+		optionalString(hook, "statusMessage", path);
+		optionalString(hook, "commandWindows", path);
+		JsonNode onFailure = hook.get("onFailure");
+		if (onFailure != null && (!onFailure.isString() || !java.util.Set.of("continue", "block").contains(onFailure.asString()))) {
+			throw invalidHook(path + ".onFailure");
 		}
 	}
 

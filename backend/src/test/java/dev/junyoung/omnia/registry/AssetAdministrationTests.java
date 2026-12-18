@@ -264,6 +264,18 @@ class AssetAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("Codex 훅 새 버전에도 대상 규칙을 적용한다")
+	void validatesCodexHookPublish() {
+		UUID id = administration.register(new RegisterAssetCommand(AssetType.HOOK, "codex-publish", AssetTarget.CODEX, null,
+			List.of(new AssetFile("hooks.json", "{}"))));
+		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("hooks.json",
+			"{\"Stop\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"x\"}]}]}")))))
+			.isInstanceOf(IllegalArgumentException.class).hasMessageContaining(".type");
+		assertThat(administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("hooks.json",
+			"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}")))).created()).isTrue();
+	}
+
+	@Test
 	@DisplayName("자산을 삭제하면 버전과 파일과 접근 권한도 삭제된다")
 	void deletesAssetAndRelatedRows() {
 		UUID assetId = register("delete-asset", "v1");
