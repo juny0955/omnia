@@ -16,7 +16,7 @@ irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 
 저장소를 받은 경우에는 `sh cli/install.sh` 또는 `powershell -ExecutionPolicy Bypass -File cli/install.ps1`을 실행해도 됩니다. 최신 정식 릴리스를 내려받아 SHA256SUMS를 검증한 뒤 기존 바이너리를 교체합니다. 업데이트할 때도 같은 명령을 실행합니다.
 
-특정 릴리스나 Pre-release를 설치하려면 `OMNIA_VERSION`에 태그를 지정합니다. `OMNIA_INSTALL_DIR`로 설치 경로를 바꿀 수 있습니다. 기본 경로는 Unix의 `~/.local/bin`과 Windows의 `%LOCALAPPDATA%\Omnia\bin`입니다. PATH에 해당 경로가 없으면 직접 추가하세요. 제거하려면 설치 디렉터리의 `omnia` 또는 `omnia.exe`를 삭제합니다. 인증 정보와 동기화한 스킬, 지침은 별도로 남습니다.
+특정 릴리스나 Pre-release를 설치하려면 `OMNIA_VERSION`에 태그를 지정합니다. `OMNIA_INSTALL_DIR`로 설치 경로를 바꿀 수 있습니다. 기본 경로는 Unix의 `~/.local/bin`과 Windows의 `%LOCALAPPDATA%\Omnia\bin`입니다. PATH에 해당 경로가 없으면 직접 추가하세요. 제거하려면 설치 디렉터리의 `omnia` 또는 `omnia.exe`를 삭제합니다. 인증 정보와 동기화한 스킬, 지침, 훅, 플러그인은 별도로 남습니다.
 
 직접 빌드하려면 이 디렉터리에서 `cargo build --release`를 실행합니다.
 
@@ -32,13 +32,45 @@ irm https://raw.githubusercontent.com/juny0955/omnia/main/cli/install.ps1 | iex
 {"disabled": ["CLAUDE_CODE", "HERMES"]}
 ```
 
-CLI는 설치한 파일을 `~/.omnia/state.json`으로 추적합니다. 관리하지 않는 디렉터리의 파일이 서버와 정확히 일치하면 관리 대상으로 등록하고, 다른 비관리 디렉터리나 로컬에서 수정된 설치는 충돌로 보고합니다. `omnia sync --force`는 관리 대상의 로컬 변경을 덮어쓸 수 있지만 비관리 디렉터리는 교체하지 않습니다. 서버에서 제거된 자산은 변경되지 않은 관리 파일만 삭제합니다. Markdown이나 일반 텍스트가 아닌 파일 또는 셔뱅으로 시작하는 파일이 포함된 스킬은 해당 파일이 바뀌면 대화형 승인이 필요하며, 터미널이 없으면 대기 상태로 남습니다. MCP, HOOK, PLUGIN 자산은 건너뜁니다.
+CLI는 설치한 파일을 `~/.omnia/state.json`으로 추적합니다. 관리하지 않는 디렉터리의 파일이 서버와 정확히 일치하면 관리 대상으로 등록하고, 다른 비관리 디렉터리나 로컬에서 수정된 설치는 충돌로 보고합니다. `omnia sync --force`는 관리 대상의 로컬 변경을 덮어쓸 수 있지만 비관리 디렉터리는 교체하지 않습니다. 서버에서 제거된 자산은 변경되지 않은 관리 파일만 삭제합니다. Markdown이나 일반 텍스트가 아닌 파일 또는 셔뱅으로 시작하는 파일이 포함된 스킬은 해당 파일이 바뀌면 대화형 승인이 필요하며, 터미널이 없으면 대기 상태로 남습니다. MCP 자산은 건너뜁니다. 훅과 플러그인은 [훅 동기화](#훅-동기화)와 [플러그인 동기화](#플러그인-동기화)를 참고하세요.
 
 ## 지침 동기화
 
 허용된 INSTRUCTION은 Claude Code의 `CLAUDE.md`, Codex 설정 폴더의 `AGENTS.md`, Hermes의 `SOUL.md`에서 Omnia 표시 구간에 동기화합니다. 공통 지침을 이름순으로 먼저 넣고 도구 전용 지침을 이름순으로 이어 붙이며, 이름이 같으면 도구 전용 지침이 우선합니다. 각 자산에는 비어 있지 않고 Omnia 표시 문자열을 포함하지 않는 `INSTRUCTION.md` 하나가 필요합니다.
 
 동기화는 승인 없이 구간 변경 전후를 출력하고 구간 밖 내용은 보존합니다. 로컬에서 수정했거나 관리 기록이 없는 구간은 충돌로 보고하며 `--force`로 교체할 수 있습니다. 표시가 손상되었거나 중복되면 강제로도 변경하지 않습니다. 허용이 해제되면 변경되지 않은 관리 구간을 제거합니다. Hermes는 기존 정체성 내용이 없는 파일에 지침을 추가하지 않습니다. Codex의 `AGENTS.override.md`에 내용이 있으면 경고하며 해당 파일은 수정하지 않습니다.
+
+## 훅 동기화
+
+HOOK 자산은 Claude Code와 Codex에만 설치합니다. 공통이나 Hermes 대상은 지원하지 않습니다. 자산은 `hooks.json` 하나와 스크립트 파일로 구성하며, 하위 폴더는 쓸 수 없습니다. `hooks.json`은 설정 파일의 `hooks` 값과 같은 형식으로 이벤트별 그룹을 적습니다.
+
+```json
+{"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 {{dir}}/guard.py", "timeout": 5}]}]}
+```
+
+스크립트는 `<설정 폴더>/hooks/omnia/<자산 이름>/`에 실행 권한으로 설치합니다. `{{dir}}`는 이 경로로 바뀌며, `command`에서는 따옴표로 감싸 넣습니다. 그룹은 Claude Code의 `settings.json`, Codex의 `hooks.json`에서 해당 이벤트 목록 끝에 추가합니다. 다른 설정 키와 사용자가 만든 훅은 그대로 둡니다.
+
+Claude Code는 `command`, `prompt`, `agent` 유형을 쓸 수 있고, Codex는 `command`만 쓸 수 있습니다. `command`의 첫 단어는 PATH에 있는 인터프리터이거나 자산에 포함된 `{{dir}}/` 파일이어야 합니다. 찾지 못하면 경고를 출력하고 해당 자산을 건너뜁니다.
+
+설치하거나 바뀔 때는 그룹과 스크립트 내용을 보여 주고 승인을 받습니다. 터미널이 없으면 대기 상태로 남습니다. Claude Code는 실행 중인 세션에도 바로 반영됩니다. Codex는 `/hooks`에서 승인해야 실행됩니다.
+
+설치한 스크립트나 그룹을 손으로 고치면 충돌로 보고하고 건너뜁니다. `--force`를 주면 새 버전을 설치하되, 고친 그룹은 지우지 않고 경고만 출력합니다. 필요 없으면 직접 지우세요. 허용이 해제되거나 자산이 삭제되면 변경되지 않은 그룹과 스크립트를 지웁니다. 남겨 둔 그룹이 지워진 스크립트를 가리킬 수 있으니 경고가 나오면 확인하세요.
+
+## 플러그인 동기화
+
+PLUGIN 자산은 Claude Code와 Codex에만 설치합니다. 자산은 `plugin.json` 하나로 구성합니다.
+
+```json
+{"marketplace": {"name": "claude-code-plugins", "source": "anthropics/claude-code"}, "plugin": "commit-commands"}
+```
+
+출처는 `owner/repo`, `https://` 또는 `ssh://` Git 주소, `git@host:path`를 쓸 수 있고, `#브랜치`나 `#태그`로 버전을 고정할 수 있습니다. 마켓플레이스 이름은 출처 저장소에 선언된 이름과 같아야 합니다. 다르면 추가한 마켓플레이스를 되돌리고 오류로 보고합니다. Codex에서 `openai-curated`처럼 예약된 이름은 추가할 수 없습니다.
+
+설치는 `claude plugin`과 `codex plugin` 명령으로 하므로 해당 도구가 PATH에 있어야 합니다. 없으면 건너뜁니다. 마켓플레이스가 없으면 먼저 추가하고 플러그인을 설치합니다. 승인은 `omnia sync`에서 한 번만 받고, 도구에는 확인 없이 설치합니다. 플러그인에는 훅, MCP 서버, 명령이 들어 있을 수 있으니 믿을 수 있는 출처만 등록하세요.
+
+이미 사용자가 설치한 플러그인은 "already installed by user; not managed"로 표시하고 관리하지 않습니다. 자산이 삭제되어도 지우지 않습니다. 허용이 해제되거나 자산이 삭제되면 Omnia가 설치한 플러그인만 지웁니다. Omnia가 추가한 마켓플레이스는 그 마켓플레이스의 플러그인이 하나도 남지 않을 때만 지웁니다.
+
+Claude Code는 `/reload-plugins`를 실행하거나 새 세션을 열면 적용됩니다. Codex는 새 세션에서 적용되고, 플러그인에 포함된 훅은 `/hooks`에서 승인해야 실행됩니다.
 
 ## 로컬 스킬 가져오기
 
