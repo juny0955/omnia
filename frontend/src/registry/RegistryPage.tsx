@@ -14,9 +14,9 @@ type Version = { version: number; createdAt: string }
 type Content = Version & { files: FileEntry[] }
 const path = '/api/admin/assets'
 const types = ['SKILL', 'INSTRUCTION', 'MCP', 'HOOK', 'PLUGIN']
-const targets = ['COMMON', 'CLAUDE_CODE', 'CODEX', 'HERMES']
+const targets = ['COMMON', 'CLAUDE_CODE', 'CODEX']
 export const typeLabels: Record<string, string> = { SKILL: '스킬', INSTRUCTION: '지침', MCP: 'MCP', HOOK: '훅', PLUGIN: '플러그인' }
-export const targetLabels: Record<string, string> = { COMMON: '공통', CLAUDE_CODE: 'Claude Code', CODEX: 'Codex', HERMES: 'Hermes' }
+export const targetLabels: Record<string, string> = { COMMON: '공통', CLAUDE_CODE: 'Claude Code', CODEX: 'Codex' }
 
 function validate(files: FileEntry[]) {
   if (!files.length || files.length > 50) throw new Error('파일은 1개 이상 50개 이하여야 합니다.')
@@ -68,7 +68,7 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
     {!asset && <>
       <label className="field">이름<input className="input" name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
       <label className="field">유형<select className="input" value={type} onChange={e => { setType(e.target.value); setTarget(['HOOK', 'PLUGIN'].includes(e.target.value) ? 'CLAUDE_CODE' : 'COMMON') }}>{types.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></label>
-      <label className="field">대상 도구<select className="input" name="target" value={target} onChange={e => setTarget(e.target.value)}>{targets.filter(t => (t !== 'COMMON' && t !== 'HERMES') || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
+      <label className="field">대상 도구<select className="input" name="target" value={target} onChange={e => setTarget(e.target.value)}>{targets.filter(t => t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
       <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
     </>}
     {isPlugin ? <>
