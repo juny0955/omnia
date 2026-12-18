@@ -46,7 +46,7 @@ CLI는 설치한 파일을 `~/.omnia/state.json`으로 추적합니다. 관리�
 
 ## 훅 동기화
 
-HOOK 자산은 Claude Code와 Codex에만 설치합니다. 공통 대상은 지원하지 않습니다. 자산은 `hooks.json` 하나와 스크립트 파일로 구성하며, 하위 폴더는 쓸 수 없습니다. `hooks.json`은 설정 파일의 `hooks` 값과 같은 형식으로 이벤트별 그룹을 적습니다.
+HOOK 자산은 대상을 Claude Code, Codex, 공통 중에서 고릅니다. 공통 훅은 감지된 도구마다 설치하며, 같은 이름의 도구 전용 훅이 있으면 그 도구에서는 전용 훅이 우선합니다. 자산은 `hooks.json` 하나와 스크립트 파일로 구성하며, 하위 폴더는 쓸 수 없습니다. `hooks.json`은 설정 파일의 `hooks` 값과 같은 형식으로 이벤트별 그룹을 적습니다.
 
 ```json
 {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 {{dir}}/guard.py", "timeout": 5}]}]}
@@ -56,19 +56,21 @@ HOOK 자산은 Claude Code와 Codex에만 설치합니다. 공통 대상은 지�
 
 Claude Code는 `command`, `prompt`, `agent` 유형을 쓸 수 있고, Codex는 `command`만 쓸 수 있습니다. `command`의 첫 단어는 PATH에 있는 인터프리터이거나 자산에 포함된 `{{dir}}/` 파일이어야 합니다. 찾지 못하면 경고를 출력하고 해당 자산을 건너뜁니다.
 
+공통 훅은 두 도구에서 모두 동작하는 부분만 쓸 수 있습니다. 이벤트는 `SessionStart`, `SessionEnd`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `PermissionRequest`, `SubagentStart`, `SubagentStop`, `PreCompact`, `PostCompact`, `Stop`, `Interrupt` 12개이고, 그룹은 `matcher`와 `hooks`, 훅은 `type`이 `command`이며 `command`, `timeout`(양의 정수), `statusMessage`, `async`만 허용합니다. 그 밖의 필드는 거부합니다. 스크립트가 받는 `tool_input` 형식은 도구마다 다릅니다. Codex의 `apply_patch`는 패치 형식이고 Claude Code의 `Edit`는 `file_path`와 `old_string`이므로 스크립트가 양쪽 입력을 모두 처리해야 합니다. Codex의 `matcher`는 `Bash`를 `exec_command`로, `Edit`와 `Write`를 `apply_patch`로도 인식합니다.
+
 설치하거나 바뀔 때는 그룹과 스크립트 내용을 보여 주고 승인을 받습니다. 터미널이 없으면 대기 상태로 남습니다. Claude Code는 실행 중인 세션에도 바로 반영됩니다. Codex는 `/hooks`에서 승인해야 실행됩니다.
 
 설치한 스크립트나 그룹을 손으로 고치면 충돌로 보고하고 건너뜁니다. `--force`를 주면 새 버전을 설치하되, 고친 그룹은 지우지 않고 경고만 출력합니다. 필요 없으면 직접 지우세요. 허용이 해제되거나 자산이 삭제되면 변경되지 않은 그룹과 스크립트를 지웁니다. 남겨 둔 그룹이 지워진 스크립트를 가리킬 수 있으니 경고가 나오면 확인하세요.
 
 ## 플러그인 동기화
 
-PLUGIN 자산은 Claude Code와 Codex에만 설치합니다. 자산은 `plugin.json` 하나로 구성합니다.
+PLUGIN 자산은 대상을 Claude Code, Codex, 공통 중에서 고릅니다. 공통 플러그인은 감지된 도구마다 설치하며, 같은 이름의 도구 전용 플러그인이 있으면 그 도구에서는 전용이 우선합니다. 자산은 `plugin.json` 하나로 구성합니다.
 
 ```json
 {"marketplace": {"name": "claude-code-plugins", "source": "anthropics/claude-code"}, "plugin": "commit-commands"}
 ```
 
-출처는 `owner/repo`, `https://` 또는 `ssh://` Git 주소, `git@host:path`를 쓸 수 있고, `#브랜치`나 `#태그`로 버전을 고정할 수 있습니다. 마켓플레이스 이름은 출처 저장소에 선언된 이름과 같아야 합니다. 다르면 추가한 마켓플레이스를 되돌리고 오류로 보고합니다. Codex에서 `openai-curated`처럼 예약된 이름은 추가할 수 없습니다.
+출처는 `owner/repo`, `https://` 또는 `ssh://` Git 주소, `git@host:path`를 쓸 수 있고, `#브랜치`나 `#태그`로 버전을 고정할 수 있습니다. 공통 플러그인은 출처 저장소에 두 도구용 마켓플레이스가 모두 있어야 하며, 한쪽이 없으면 그 도구만 실패로 보고하고 다른 도구는 계속 설치합니다. 마켓플레이스 이름은 출처 저장소에 선언된 이름과 같아야 합니다. 다르면 추가한 마켓플레이스를 되돌리고 오류로 보고합니다. Codex에서 `openai-curated`처럼 예약된 이름은 추가할 수 없습니다.
 
 설치는 `claude plugin`과 `codex plugin` 명령으로 하므로 해당 도구가 PATH에 있어야 합니다. 없으면 건너뜁니다. 마켓플레이스가 없으면 먼저 추가하고 플러그인을 설치합니다. 승인은 `omnia sync`에서 한 번만 받고, 도구에는 확인 없이 설치합니다. 플러그인에는 훅, MCP 서버, 명령이 들어 있을 수 있으니 믿을 수 있는 출처만 등록하세요.
 
