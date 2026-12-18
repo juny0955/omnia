@@ -5,3 +5,5 @@ pub mod instruction;
 
 pub mod skill;
 pub mod sync_instruction;
+
+pub mod hook;

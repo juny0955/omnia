@@ -36,6 +36,13 @@ pub struct State {
     pub installs: BTreeMap<String, BTreeMap<String, String>>,
     #[serde(default)]
     pub instructions: BTreeMap<String, String>,
+    #[serde(default)]
+    pub hooks: BTreeMap<String, BTreeMap<String, HookState>>,
+}
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct HookState {
+    pub groups: Vec<(String, serde_json::Value)>,
+    pub files: BTreeMap<String, String>,
 }
 #[derive(Default, Deserialize)]
 pub struct Settings {
