@@ -67,7 +67,7 @@ impl sync::Prepared for Plan<'_> {
         reporter: &mut dyn Reporter,
     ) -> Result<()> {
         for asset in &self.assets {
-            if !matches!(asset.target.as_str(), "CLAUDE_CODE" | "CODEX") {
+            if !matches!(asset.target.as_str(), "CLAUDE_CODE" | "CODEX" | "COMMON") {
                 reporter.message(&format!("Unsupported hook target: {}", asset.target));
             }
         }
@@ -281,6 +281,94 @@ fn parse(asset: &Asset, dir: &Path) -> Result<HookState> {
     })
 }
 
+const COMMON_EVENTS: [&str; 12] = [
+    "SessionStart",
+    "SessionEnd",
+    "UserPromptSubmit",
+    "PreToolUse",
+    "PostToolUse",
+    "PermissionRequest",
+    "SubagentStart",
+    "SubagentStop",
+    "PreCompact",
+    "PostCompact",
+    "Stop",
+    "Interrupt",
+];
+
+fn select(assets: &[Asset], target: Target) -> Vec<&Asset> {
+    assets
+        .iter()
+        .filter(|a| {
+            a.target == target.name()
+                || (a.target == "COMMON"
+                    && !assets
+                        .iter()
+                        .any(|s| s.target == target.name() && s.name == a.name))
+        })
+        .collect()
+}
+
+fn validate_common(asset: &Asset) -> Result<()> {
+    let spec = asset
+        .files
+        .iter()
+        .find(|f| f.path == "hooks.json")
+        .ok_or("missing hooks.json")?;
+    let data: Value = serde_json::from_str(&spec.content)?;
+    let events = data.as_object().ok_or("hooks.json must be an object")?;
+    for (event, groups) in events {
+        let invalid = |path: &str| format!("invalid hook: {event}{path}");
+        if !COMMON_EVENTS.contains(&event.as_str()) {
+            return Err(invalid("").into());
+        }
+        for (i, group) in groups.as_array().into_iter().flatten().enumerate() {
+            let Some(group) = group.as_object() else {
+                continue;
+            };
+            if let Some(key) = group
+                .keys()
+                .find(|k| !matches!(k.as_str(), "matcher" | "hooks"))
+            {
+                return Err(invalid(&format!("[{i}].{key}")).into());
+            }
+            for (j, hook) in group
+                .get("hooks")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                let Some(hook) = hook.as_object() else {
+                    continue;
+                };
+                let at = format!("[{i}].hooks[{j}]");
+                if let Some(key) = hook.keys().find(|k| {
+                    !matches!(
+                        k.as_str(),
+                        "type" | "command" | "timeout" | "statusMessage" | "async"
+                    )
+                }) {
+                    return Err(invalid(&format!("{at}.{key}")).into());
+                }
+                if hook.get("type").and_then(Value::as_str) != Some("command") {
+                    return Err(invalid(&format!("{at}.type")).into());
+                }
+                if !hook.get("command").is_some_and(Value::is_string) {
+                    return Err(invalid(&format!("{at}.command")).into());
+                }
+                if hook
+                    .get("timeout")
+                    .is_some_and(|v| !v.as_u64().is_some_and(|n| n > 0))
+                {
+                    return Err(invalid(&format!("{at}.timeout")).into());
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn read_settings(path: &Path) -> Result<Value> {
     let value = match fs::read(path) {
         Ok(bytes) => serde_json::from_slice(&bytes)?,
@@ -400,14 +488,24 @@ fn apply(
             return Ok(());
         }
     };
-    let desired: BTreeSet<_> = assets
-        .iter()
-        .filter(|a| a.target == target.name())
-        .map(|a| a.name.clone())
-        .collect();
-    for asset in assets.iter().filter(|a| a.target == target.name()) {
+    let selected = select(assets, target);
+    let desired: BTreeSet<_> = selected.iter().map(|a| a.name.clone()).collect();
+    for asset in selected {
         let dir = hook_dir(config, &asset.name);
-        let incoming = match parse(asset, &dir) {
+        let parsed = if asset.target == "COMMON" {
+            validate_common(asset).and_then(|()| {
+                parse(
+                    &Asset {
+                        target: target.name().into(),
+                        ..asset.clone()
+                    },
+                    &dir,
+                )
+            })
+        } else {
+            parse(asset, &dir)
+        };
+        let incoming = match parsed {
             Ok(v) => v,
             Err(e) => {
                 let label = if e.to_string().starts_with("interpreter not found:") {
@@ -1000,6 +1098,247 @@ mod tests {
         assert!(!codex.join("hooks/omnia/guard").exists());
         assert!(claude.join("settings.json").exists());
         assert!(codex.join("hooks.json").exists());
+    }
+
+    fn common(name: &str, script: &str) -> Asset {
+        let mut a = asset("cargo {{dir}}/guard.py");
+        a.name = name.into();
+        a.target = "COMMON".into();
+        a.files[1].content = script.into();
+        a
+    }
+    fn run(handler: &Handler, assets: &[Asset], state_path: &Path, state: &mut State) -> Report {
+        use crate::sync::Handler as _;
+        let mut report = Report::default();
+        handler
+            .prepare(assets)
+            .unwrap()
+            .apply(state_path, state, false, &mut report)
+            .unwrap();
+        report
+    }
+    fn group_count(settings: &Path) -> usize {
+        read_settings(settings).unwrap()["hooks"]["PreToolUse"]
+            .as_array()
+            .unwrap()
+            .len()
+    }
+
+    #[test]
+    fn common_hook_installs_to_both_tools() {
+        let tmp = tempfile::tempdir().unwrap();
+        let claude = tmp.path().join("claude home");
+        let codex = tmp.path().join("codex home");
+        fs::create_dir(&claude).unwrap();
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: Some(claude.clone()),
+            codex: Some(codex.clone()),
+        };
+        let mut state = State::default();
+        let report = run(
+            &handler,
+            &[common("guard", "one")],
+            &tmp.path().join("state.json"),
+            &mut state,
+        );
+        for (config, settings) in [(&claude, "settings.json"), (&codex, "hooks.json")] {
+            let value = read_settings(&config.join(settings)).unwrap();
+            let command = value["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+                .as_str()
+                .unwrap();
+            assert!(command.contains(&format!(
+                "\"{}\"",
+                render_dir(&config.join("hooks/omnia/guard")).unwrap()
+            )));
+            assert!(config.join("hooks/omnia/guard/guard.py").exists());
+            assert_eq!(state.hooks.len(), 2);
+            assert!(
+                state
+                    .hooks
+                    .contains_key(config.join(settings).to_str().unwrap())
+            );
+        }
+        assert!(report.messages.iter().any(|m| m.contains("/hooks")));
+        assert!(!report.messages.iter().any(|m| m.contains("Unsupported")));
+    }
+
+    #[test]
+    fn common_hook_installs_to_the_only_detected_tool() {
+        let tmp = tempfile::tempdir().unwrap();
+        let codex = tmp.path().join("codex");
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: None,
+            codex: Some(codex.clone()),
+        };
+        run(
+            &handler,
+            &[common("guard", "one")],
+            &tmp.path().join("state.json"),
+            &mut State::default(),
+        );
+        assert!(codex.join("hooks.json").exists());
+        assert!(codex.join("hooks/omnia/guard/guard.py").exists());
+        assert!(!tmp.path().join("claude").exists());
+    }
+
+    #[test]
+    fn tool_specific_hook_wins_over_common_with_same_name() {
+        let tmp = tempfile::tempdir().unwrap();
+        let claude = tmp.path().join("claude");
+        let codex = tmp.path().join("codex");
+        fs::create_dir(&claude).unwrap();
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: Some(claude.clone()),
+            codex: Some(codex.clone()),
+        };
+        let mut specific = common("guard", "codex only");
+        specific.target = "CODEX".into();
+        run(
+            &handler,
+            &[common("guard", "shared"), specific],
+            &tmp.path().join("state.json"),
+            &mut State::default(),
+        );
+        let read = |config: &Path| fs::read_to_string(config.join("hooks/omnia/guard/guard.py"));
+        assert_eq!(read(&claude).unwrap(), "shared");
+        assert_eq!(read(&codex).unwrap(), "codex only");
+        assert_eq!(group_count(&codex.join("hooks.json")), 1);
+    }
+
+    #[test]
+    fn adding_or_removing_specific_hook_switches_the_installed_one() {
+        let tmp = tempfile::tempdir().unwrap();
+        let codex = tmp.path().join("codex");
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: None,
+            codex: Some(codex.clone()),
+        };
+        let state_path = tmp.path().join("state.json");
+        let mut state = State::default();
+        let shared = common("guard", "shared");
+        let mut specific = common("guard", "codex only");
+        specific.target = "CODEX".into();
+        specific.files.push(AssetFile {
+            path: "extra.py".into(),
+            content: "extra".into(),
+        });
+        let script = codex.join("hooks/omnia/guard/guard.py");
+        let extra = codex.join("hooks/omnia/guard/extra.py");
+        let settings = codex.join("hooks.json");
+
+        run(
+            &handler,
+            std::slice::from_ref(&shared),
+            &state_path,
+            &mut state,
+        );
+        assert_eq!(fs::read_to_string(&script).unwrap(), "shared");
+        assert!(!extra.exists());
+
+        run(
+            &handler,
+            &[shared.clone(), specific.clone()],
+            &state_path,
+            &mut state,
+        );
+        assert_eq!(fs::read_to_string(&script).unwrap(), "codex only");
+        assert!(extra.exists());
+        assert_eq!(group_count(&settings), 1);
+
+        run(&handler, &[shared], &state_path, &mut state);
+        assert_eq!(fs::read_to_string(&script).unwrap(), "shared");
+        assert!(!extra.exists());
+        assert_eq!(group_count(&settings), 1);
+        assert_eq!(state.hooks.values().next().unwrap().len(), 1);
+
+        run(&handler, &[], &state_path, &mut state);
+        assert!(!codex.join("hooks/omnia").exists());
+        assert!(state.hooks.is_empty());
+    }
+
+    #[test]
+    fn common_hook_outside_intersection_is_skipped() {
+        let tmp = tempfile::tempdir().unwrap();
+        let claude = tmp.path().join("claude");
+        let codex = tmp.path().join("codex");
+        fs::create_dir(&claude).unwrap();
+        fs::create_dir(&codex).unwrap();
+        let handler = Handler {
+            claude: Some(claude.clone()),
+            codex: Some(codex.clone()),
+        };
+        let invalid = [
+            json!({"PreModelRequest":[{"hooks":[{"type":"command","command":"cargo"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"prompt","prompt":"x"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","args":[]}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","shell":"bash"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","if":"x"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","commandWindows":"x"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","onFailure":"block"}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","timeout":0}]}]}),
+            json!({"Stop":[{"hooks":[{"type":"command","command":"cargo","timeout":1.5}]}]}),
+            json!({"Stop":[{"extra":1,"hooks":[{"type":"command","command":"cargo"}]}]}),
+        ];
+        let mut assets = vec![common("good", "ok")];
+        for (i, spec) in invalid.into_iter().enumerate() {
+            let mut a = common(&format!("bad{i}"), "x");
+            a.files[0].content = spec.to_string();
+            assets.push(a);
+        }
+        let report = run(
+            &handler,
+            &assets,
+            &tmp.path().join("state.json"),
+            &mut State::default(),
+        );
+        for config in [&claude, &codex] {
+            assert!(config.join("hooks/omnia/good").exists());
+            assert!(!config.join("hooks/omnia/bad0").exists());
+        }
+        assert_eq!(
+            report
+                .messages
+                .iter()
+                .filter(|m| m.starts_with("Error: bad") && m.contains("invalid hook"))
+                .count(),
+            20
+        );
+        assert!(
+            read_settings(&claude.join("settings.json")).unwrap()["hooks"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .eq(["PreToolUse"])
+        );
+    }
+
+    #[test]
+    fn unsupported_target_message_excludes_common() {
+        let tmp = tempfile::tempdir().unwrap();
+        let claude = tmp.path().join("claude");
+        fs::create_dir(&claude).unwrap();
+        let handler = Handler {
+            claude: Some(claude),
+            codex: None,
+        };
+        let mut other = common("other", "x");
+        other.target = "GEMINI".into();
+        let report = run(
+            &handler,
+            &[common("guard", "x"), other],
+            &tmp.path().join("state.json"),
+            &mut State::default(),
+        );
+        let unsupported: Vec<_> = report
+            .messages
+            .iter()
+            .filter(|m| m.starts_with("Unsupported hook target"))
+            .collect();
+        assert_eq!(unsupported, ["Unsupported hook target: GEMINI"]);
     }
 
     #[cfg(windows)]
