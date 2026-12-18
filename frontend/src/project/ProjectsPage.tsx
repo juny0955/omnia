@@ -40,17 +40,49 @@ export function ProjectsPage() {
       </PageHeader>
 
       <ListStatus loading={projects.loading} error={projects.error} empty={projects.data?.length === 0} emptyText={'프로젝트가 없습니다.'} />
-      <ul className="card-list project-list">
-        {projects.data?.map((project) => (
-          <li key={project.id} className="inbox-item project-item dense-row">
-            <div className="inbox-row project-item-main">
-              <h3>
-                <Link className="link-plain" to={`/projects/${project.id}`}>
-                  {project.name}
-                </Link>
-              </h3>
-              <span className="actions">
+      <ul className="project-grid">
+        {projects.data?.map((project) => {
+          const { todo, inProgress, blocked, done, cancelled } = project.taskCounts
+          const counted = todo + inProgress + blocked + done
+          const progress = counted === 0 ? 0 : Math.round((done / counted) * 100)
+          return (
+            <li key={project.id} className="project-card dense-row">
+              <div className="project-card-head">
+                <h3>
+                  <Link className="link-plain" to={`/projects/${project.id}`}>
+                    {project.name}
+                  </Link>
+                </h3>
                 <ProjectStatusBadge status={project.status} />
+              </div>
+              <p className="project-card-description">{project.description || '설명 없음'}</p>
+              {project.goal && <p className="project-card-goal">목표 · {project.goal}</p>}
+              <div
+                className="progress"
+                role="progressbar"
+                aria-label="진행률"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+              >
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <p className="note project-card-counts">
+                진행률 {progress}% · 진행 중 {inProgress} · 막힘 {blocked} · 할 일 {todo} · 완료 {done}
+                {cancelled > 0 && ` · 취소 ${cancelled}`}
+              </p>
+              <div className="project-card-foot">
+                <span className="note">
+                  수정 {formatDate(project.updatedAt)}
+                  {project.repositoryUrl && (
+                    <>
+                      {' · '}
+                      <a href={project.repositoryUrl} target="_blank" rel="noreferrer">
+                        저장소
+                      </a>
+                    </>
+                  )}
+                </span>
                 <button
                   type="button"
                   className="icon-button"
@@ -59,12 +91,10 @@ export function ProjectsPage() {
                 >
                   <Pencil size={16} aria-hidden />
                 </button>
-              </span>
-            </div>
-            {project.description && <p className="preview">{project.description}</p>}
-            <p className="note">수정 {formatDate(project.updatedAt)}</p>
-          </li>
-        ))}
+              </div>
+            </li>
+          )
+        })}
       </ul>
 
       {creating && <CreateProjectDialog onSaved={projects.reload} onClose={() => setCreating(false)} />}
