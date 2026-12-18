@@ -1,4 +1,5 @@
 import '../styles/platform.css'
+import './registry.css'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -32,12 +33,20 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
   const [files, setFiles] = useState(initial)
   const [type, setType] = useState('SKILL')
   const [instructionContent, setInstructionContent] = useState(() => asset?.type === 'INSTRUCTION' ? initial.find(file => file.path === 'INSTRUCTION.md')?.content ?? '' : '')
+  const [hookContent, setHookContent] = useState(() => asset?.type === 'HOOK' ? initial.find(file => file.path === 'hooks.json')?.content ?? '' : '')
+  const [scripts, setScripts] = useState<FileEntry[]>(() => asset?.type === 'HOOK' ? initial.filter(file => file.path !== 'hooks.json') : [])
+  const [scriptError, setScriptError] = useState('')
   const isInstruction = (asset?.type ?? type) === 'INSTRUCTION'
+  const isHook = (asset?.type ?? type) === 'HOOK'
   function update(index: number, patch: Partial<FileEntry>) { setFiles(files.map((f, i) => i === index ? { ...f, ...patch } : f)) }
   return <FormDialog title={asset ? `${asset.name} 새 버전` : '자산 등록'} wide submitLabel={asset ? '게시' : '등록'} onClose={onClose} onSubmit={async form => {
-    const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : files
+    const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : isHook ? [{ path: 'hooks.json', content: hookContent }, ...scripts] : files
     if (isInstruction && !instructionContent.trim()) throw new Error('지침 본문을 입력하세요.')
     if (isInstruction && (instructionContent.includes('<!-- omnia:begin -->') || instructionContent.includes('<!-- omnia:end -->'))) throw new Error('지침 본문에 Omnia 영역 표시를 포함할 수 없습니다.')
+    if (isHook) {
+      if (!hookContent.trim()) throw new Error('훅 설정을 입력하세요.')
+      try { JSON.parse(hookContent) } catch { throw new Error('훅 설정이 올바른 JSON이 아닙니다.') }
+    }
     validate(submittedFiles)
     if (asset) await api(`${path}/${asset.id}/versions`, { method: 'POST', body: { files: submittedFiles } })
     else await api(path, { method: 'POST', body: { type, name: form.get('name'), target: form.get('target'), description: form.get('description') || null, files: submittedFiles } })
@@ -53,6 +62,22 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
       <p className="note">본문은 100,000자까지 입력할 수 있습니다.</p>
       <label className="field">본문<textarea className="input mono" rows={8} value={instructionContent} onChange={e => setInstructionContent(e.target.value)} /></label>
       <div className="actions"><label className="button button-secondary">텍스트 파일 업로드<input type="file" hidden onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) setInstructionContent(await file.text()) }} /></label></div>
+    </> : isHook ? <>
+      <p className="note">Claude Code settings.json의 hooks에 들어갈 JSON입니다. 스크립트 경로는 {'{{dir}}'}로 적습니다.</p>
+      <label className="field">훅 설정<textarea className="input mono" rows={8} value={hookContent} onChange={e => setHookContent(e.target.value)} placeholder={'{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 {{dir}}/guard.py"}]}]}'} /></label>
+      <div className="field">스크립트
+        {scripts.map(file => <div className="dense-row registry-script-row" key={file.path}><span className="mono">{file.path}</span><button type="button" className="button button-secondary" onClick={() => setScripts(current => current.filter(script => script.path !== file.path))} aria-label={`${file.path} 삭제`}>삭제</button></div>)}
+        <div className="actions registry-script-upload"><label className="button button-secondary">스크립트 업로드<input type="file" multiple hidden onChange={async e => {
+          const input = e.currentTarget
+          const selected = Array.from(input.files ?? [])
+          input.value = ''
+          const rejected = selected.some(file => file.name === 'hooks.json')
+          setScriptError(rejected ? 'hooks.json은 스크립트로 업로드할 수 없습니다.' : '')
+          const added = await Promise.all(selected.filter(file => file.name !== 'hooks.json').map(async file => ({ path: file.name, content: await file.text() })))
+          setScripts(current => added.reduce((result, file) => [...result.filter(script => script.path !== file.path), file], current))
+        }} /></label></div>
+        {scriptError && <p className="error" role="alert">{scriptError}</p>}
+      </div>
     </> : <>
     <p className="note">상대 경로를 사용하세요. 최대 50개, 파일당 100,000자입니다.</p>
     {files.map((file, i) => <div key={i} className="field">
