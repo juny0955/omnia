@@ -1,0 +1,13 @@
+.registry-script-row {
+  justify-content: space-between;
+  padding: 0;
+}
+
+.registry-script-row .mono {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.registry-script-upload {
+  justify-content: flex-start;
+}

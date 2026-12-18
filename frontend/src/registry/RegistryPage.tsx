@@ -1,4 +1,5 @@
 import '../styles/platform.css'
+import './registry.css'
 import { useState } from 'react'
 import { api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
@@ -65,8 +66,8 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
       <p className="note">Claude Code settings.json의 hooks에 들어갈 JSON입니다. 스크립트 경로는 {'{{dir}}'}로 적습니다.</p>
       <label className="field">훅 설정<textarea className="input mono" rows={8} value={hookContent} onChange={e => setHookContent(e.target.value)} placeholder={'{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 {{dir}}/guard.py"}]}]}'} /></label>
       <div className="field">스크립트
-        {scripts.map(file => <div className="actions" key={file.path}><span className="mono">{file.path}</span><button type="button" className="button button-secondary" onClick={() => setScripts(current => current.filter(script => script.path !== file.path))} aria-label={`${file.path} 삭제`}>삭제</button></div>)}
-        <div className="actions"><label className="button button-secondary">스크립트 업로드<input type="file" multiple hidden onChange={async e => {
+        {scripts.map(file => <div className="dense-row registry-script-row" key={file.path}><span className="mono">{file.path}</span><button type="button" className="button button-secondary" onClick={() => setScripts(current => current.filter(script => script.path !== file.path))} aria-label={`${file.path} 삭제`}>삭제</button></div>)}
+        <div className="actions registry-script-upload"><label className="button button-secondary">스크립트 업로드<input type="file" multiple hidden onChange={async e => {
           const input = e.currentTarget
           const selected = Array.from(input.files ?? [])
           input.value = ''
