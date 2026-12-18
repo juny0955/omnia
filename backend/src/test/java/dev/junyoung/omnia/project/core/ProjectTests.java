@@ -108,6 +108,21 @@ class ProjectTests {
 	}
 
 	@Test
+	@DisplayName("작업 수는 프로젝트별 상태별로 집계되고 작업 없는 프로젝트는 빠진다")
+	void countsTasksByStatus() {
+		UUID withTasks = writer.create(new CreateProjectCommand("a", null, null, null)).id();
+		UUID empty = writer.create(new CreateProjectCommand("b", null, null, null)).id();
+		task(withTasks, "TODO");
+		task(withTasks, "TODO");
+		task(withTasks, "IN_PROGRESS");
+		task(withTasks, "DONE");
+		task(withTasks, "CANCELLED");
+
+		assertThat(reader.taskCounts().get(withTasks)).isEqualTo(new TaskCounts(2, 1, 0, 1, 1));
+		assertThat(reader.taskCounts()).doesNotContainKey(empty);
+	}
+
+	@Test
 	@DisplayName("명령은 이름이 비었거나 바꿀 필드가 없으면 만들 수 없다")
 	void rejectsInvalidCommands() {
 		UUID id = UUID.randomUUID();
@@ -120,6 +135,11 @@ class ProjectTests {
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> new UpdateProjectCommand(id, null, null, null, "https://a", true, null, null))
 			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	private void task(UUID projectId, String status) {
+		jdbc.sql("INSERT INTO project.task (project_id, title, status) VALUES (?, 't', ?)")
+			.params(projectId, status).update();
 	}
 
 	private int activityCount(UUID projectId, String action) {

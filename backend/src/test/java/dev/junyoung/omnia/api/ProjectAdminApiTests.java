@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -52,6 +53,9 @@ class ProjectAdminApiTests {
 
 	@Autowired
 	ProjectWriter projects;
+
+	@Autowired
+	JdbcClient jdbc;
 
 	@Autowired
 	ProjectDocumentWriter documents;
@@ -102,6 +106,22 @@ class ProjectAdminApiTests {
 		read("/api/admin/projects?status=ARCHIVED").andExpect(status().isOk())
 			.andExpect(jsonPath("$[?(@.id=='" + active + "')]").doesNotExist())
 			.andExpect(jsonPath("$[?(@.id=='" + archived + "')]").exists());
+	}
+
+	@Test
+	@DisplayName("프로젝트 응답에 상태별 작업 수가 들어 있고 작업이 없으면 0이다")
+	void includesTaskCounts() throws Exception {
+		UUID withTasks = project();
+		UUID empty = project();
+		jdbc.sql("INSERT INTO project.task (project_id, title, status) VALUES (?, 't', 'BLOCKED'), (?, 't', 'DONE'), (?, 't', 'DONE')")
+			.params(withTasks, withTasks, withTasks).update();
+
+		read("/api/admin/projects").andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.id=='" + withTasks + "')].taskCounts.blocked").value(1))
+			.andExpect(jsonPath("$[?(@.id=='" + withTasks + "')].taskCounts.done").value(2))
+			.andExpect(jsonPath("$[?(@.id=='" + withTasks + "')].taskCounts.todo").value(0))
+			.andExpect(jsonPath("$[?(@.id=='" + empty + "')].taskCounts.inProgress").value(0))
+			.andExpect(jsonPath("$[?(@.id=='" + empty + "')].taskCounts.cancelled").value(0));
 	}
 
 	@Test
