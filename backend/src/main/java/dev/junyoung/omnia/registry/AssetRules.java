@@ -17,6 +17,11 @@ public final class AssetRules {
 	private static final java.util.Set<String> CODEX_EVENTS = java.util.Set.of(
 		"PreToolUse", "PermissionRequest", "PostToolUse", "PreCompact", "PostCompact", "SessionStart", "SessionEnd",
 		"UserPromptSubmit", "SubagentStart", "SubagentStop", "Stop", "Interrupt", "PreModelRequest", "PostModelRequest");
+	private static final java.util.Set<String> COMMON_EVENTS = java.util.Set.of(
+		"SessionStart", "SessionEnd", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest",
+		"SubagentStart", "SubagentStop", "PreCompact", "PostCompact", "Stop", "Interrupt");
+	private static final java.util.Set<String> COMMON_GROUP_KEYS = java.util.Set.of("matcher", "hooks");
+	private static final java.util.Set<String> COMMON_HANDLER_KEYS = java.util.Set.of("type", "command", "timeout", "statusMessage", "async");
 	private static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 	private static final JsonMapper JSON = JsonMapper.builder()
 		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
@@ -73,7 +78,6 @@ public final class AssetRules {
 			validateHookFiles(target, files);
 		}
 		if (type == AssetType.PLUGIN) {
-			if (target != AssetTarget.CLAUDE_CODE && target != AssetTarget.CODEX) throw invalidPlugin("target");
 			validatePluginFiles(files);
 		}
 	}
@@ -134,21 +138,44 @@ public final class AssetRules {
 		for (var event : root.properties()) {
 			String name = event.getKey();
 			JsonNode groups = event.getValue();
-			if (name.isEmpty() || (target == AssetTarget.CODEX && !CODEX_EVENTS.contains(name)) || !groups.isArray() || groups.isEmpty()) {
+			if (name.isEmpty() || (target == AssetTarget.CODEX && !CODEX_EVENTS.contains(name))
+				|| (target == AssetTarget.COMMON && !COMMON_EVENTS.contains(name)) || !groups.isArray() || groups.isEmpty()) {
 				throw invalidHook(name.isEmpty() ? "event name" : name);
 			}
 			for (int i = 0; i < groups.size(); i++) {
 				String path = name + "[" + i + "]";
 				JsonNode group = groups.get(i);
 				if (!group.isObject()) throw invalidHook(path);
+				if (target == AssetTarget.COMMON) rejectOtherKeys(group, COMMON_GROUP_KEYS, path);
 				optionalString(group, "matcher", path);
 				JsonNode hooks = group.get("hooks");
 				if (hooks == null || !hooks.isArray() || hooks.isEmpty()) throw invalidHook(path + ".hooks");
 				for (int j = 0; j < hooks.size(); j++) {
-					if (target == AssetTarget.CODEX) validateCodexHandler(hooks.get(j), path + ".hooks[" + j + "]");
+					if (target == AssetTarget.COMMON) validateCommonHandler(hooks.get(j), path + ".hooks[" + j + "]");
+					else if (target == AssetTarget.CODEX) validateCodexHandler(hooks.get(j), path + ".hooks[" + j + "]");
 					else validateHandler(hooks.get(j), path + ".hooks[" + j + "]");
 				}
 			}
+		}
+	}
+
+	private static void validateCommonHandler(JsonNode hook, String path) {
+		if (!hook.isObject()) throw invalidHook(path);
+		rejectOtherKeys(hook, COMMON_HANDLER_KEYS, path);
+		JsonNode type = hook.get("type");
+		if (type == null || !type.isString() || !type.asString().equals("command")) throw invalidHook(path + ".type");
+		requiredString(hook, "command", path);
+		JsonNode timeout = hook.get("timeout");
+		if (timeout != null && (!timeout.isIntegralNumber() || timeout.bigIntegerValue().signum() <= 0
+			|| timeout.bigIntegerValue().bitLength() > 63)) throw invalidHook(path + ".timeout");
+		JsonNode async = hook.get("async");
+		if (async != null && !async.isBoolean()) throw invalidHook(path + ".async");
+		optionalString(hook, "statusMessage", path);
+	}
+
+	private static void rejectOtherKeys(JsonNode node, java.util.Set<String> allowed, String path) {
+		for (var field : node.properties()) {
+			if (!allowed.contains(field.getKey())) throw invalidHook(path + "." + field.getKey());
 		}
 	}
 

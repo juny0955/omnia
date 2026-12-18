@@ -7,8 +7,8 @@ public record RegisterAssetCommand(AssetType type, String name, AssetTarget targ
 	public RegisterAssetCommand {
 		type = AssetRules.type(type);
 		name = AssetRules.name(name);
-		if (target == null || (target == AssetTarget.COMMON && (type == AssetType.HOOK || type == AssetType.PLUGIN))) {
-			throw new IllegalArgumentException("target must be specified for hooks and plugins");
+		if (target == null) {
+			throw new IllegalArgumentException("target must be specified");
 		}
 		description = AssetRules.description(description);
 		files = AssetRules.files(files);
