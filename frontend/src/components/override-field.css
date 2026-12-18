@@ -1,0 +1,40 @@
+.ov-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.ov-label {
+  font-size: 13px;
+}
+
+.ov-short {
+  max-width: 120px;
+}
+
+.ov-medium {
+  max-width: 280px;
+}
+
+.ov-clear {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.ov-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .ov-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ov-label,
+  .ov-note {
+    grid-column: 1 / -1;
+  }
+}

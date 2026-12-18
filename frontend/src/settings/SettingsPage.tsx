@@ -126,7 +126,7 @@ export function SettingsPage() {
       <section className="card settings-card"><h2>서버 상태</h2>
         {system.loading && <p className="note">불러오는 중…</p>}
         {system.error && <p className="error" role="alert">{system.error}</p>}
-        {system.data && <><p>마스터 키: {system.data.masterKeyConfigured ? '설정됨' : '설정되지 않음'}</p>{!system.data.masterKeyConfigured && <p className="note">마스터 키가 없으면 Jev 키를 저장할 수 없습니다.</p>}</>}
+        {system.data && <p className="settings-status">마스터 키: {system.data.masterKeyConfigured ? '설정됨' : '설정되지 않음'}{!system.data.masterKeyConfigured && <span className="note">Jev 키를 저장할 수 없습니다.</span>}</p>}
       </section>
     </div>
   </div>
