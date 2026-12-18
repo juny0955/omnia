@@ -15,6 +15,8 @@ import { TaskCard } from './TaskCard.tsx'
 import { canMove } from './transitions.ts'
 import { TASK_STATUS_LABELS, type Task, type TaskStatus } from './types.ts'
 
+const DONE_LIMIT = 10
+
 type Props = {
   columns: TaskStatus[]
   tasks: Task[]
@@ -90,6 +92,7 @@ export function TaskBoard({ columns, tasks, allTasks, onMove, onOpen, onCancel }
           <Column key={status} status={status} activeStatus={active?.status} count={tasks.filter((t) => t.status === status).length}>
             {tasks
               .filter((task) => task.status === status)
+              .sort((a, b) => (status === 'DONE' ? b.updatedAt.localeCompare(a.updatedAt) : 0))
               .map((task) => (
                 <DraggableCard key={task.id} dragging={task.id === activeId} {...cardProps(task)} />
               ))}
@@ -110,8 +113,10 @@ function Column({
   status: TaskStatus
   activeStatus?: TaskStatus
   count: number
-  children: React.ReactNode
+  children: React.ReactNode[]
 }) {
+  const [expanded, setExpanded] = useState(false)
+  const limited = status === 'DONE' && !expanded && children.length > DONE_LIMIT
   const blocked = activeStatus !== undefined && (status === 'CANCELLED' || !canMove(activeStatus, status))
   const { setNodeRef, isOver } = useDroppable({ id: status, disabled: status === 'CANCELLED' || blocked })
 
@@ -120,7 +125,14 @@ function Column({
       <h3>
         {TASK_STATUS_LABELS[status]} <span className="note">{count}</span>
       </h3>
-      <div className="column-body">{children}</div>
+      <div className="column-body">
+        {limited ? children.slice(0, DONE_LIMIT) : children}
+        {status === 'DONE' && children.length > DONE_LIMIT && (
+          <button type="button" className="button" onClick={() => setExpanded(!expanded)}>
+            {expanded ? '접기' : `더 보기 (${children.length - DONE_LIMIT})`}
+          </button>
+        )}
+      </div>
     </section>
   )
 }
