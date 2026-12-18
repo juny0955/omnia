@@ -24,7 +24,11 @@ VPS에는 Docker, Tailscale, PostgreSQL 18, `deploy` 계정, `/opt/omnia/.env`�
 
 대시보드 Settings에서 Jev API 키와 판단 도구 호출 한도, LLM 호출 설정을 관리하고 Curation에서 판단 사용 여부와 임계값·한도를 관리합니다. 환경 변수나 설정 파일로도 값을 지정할 수 있으며 대시보드 설정이 우선합니다. 판단 모델 사용과 큐레이션 판단 사용은 기본적으로 꺼져 있으며 대시보드에서만 켤 수 있습니다. 기존 서버를 업그레이드하면 두 스위치가 꺼져 큐레이터 LLM 라우팅으로 바뀝니다. Jev를 계속 쓰려면 Settings의 「판단 모델 사용」과 Curation의 「판단 사용」을 켜세요. Jev 키를 대시보드에 저장하려면 `OMNIA_LLM_MASTER_KEY`가 필요하며 `OMNIA_JEV_API_KEY` 환경 변수로도 키를 지정할 수 있습니다.
 
+앱 시간대 기본값은 UTC입니다. 변경하려면 서버의 `.env`에 `TZ=Asia/Seoul`처럼 설정합니다. 개발용 PostgreSQL은 `TZ`와 `PGTZ`가 각각 UTC를 기본값으로 사용하며 필요하면 각각 지정합니다.
+
 ## DB 백업
+
+백업 타이머는 매일 19:00 UTC(한국 시간 다음 날 04:00)에 실행됩니다.
 
 `deploy/backup.sh`가 `pg_dump` 결과를 rclone `crypt`로 암호화해 구글 드라이브에 올리고, 30일이 지난 백업은 지웁니다.
 
