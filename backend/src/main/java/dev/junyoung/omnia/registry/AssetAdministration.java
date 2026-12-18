@@ -12,6 +12,8 @@ public interface AssetAdministration {
 	 */
 	UUID register(RegisterAssetCommand command);
 
+	void delete(UUID assetId);
+
 	/** 타입별 자산의 최신 버전 요약을 이름 순으로 돌려준다. */
 	List<AssetSummary> list(AssetType type);
 
