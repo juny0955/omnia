@@ -12,6 +12,33 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("자산 명령 검증")
 class AssetCommandTests {
 	@ParameterizedTest
+	@ValueSource(strings = {"owner/repo", "owner/repo#main", "https://github.com/owner/repo.git#v1", "git@github.com:owner/repo.git#main", "ssh://git@github.com/owner/repo", "https://example.com/marketplace.json"})
+	@DisplayName("지원하는 플러그인 출처를 허용한다")
+	void acceptsPluginSources(String source) {
+		for (AssetTarget target : List.of(AssetTarget.CLAUDE_CODE, AssetTarget.CODEX)) {
+			var json = "{\"marketplace\":{\"name\":\"market\",\"source\":\"" + source + "\"},\"plugin\":\"tool\"}";
+			assertThat(new RegisterAssetCommand(AssetType.PLUGIN, "plugin", target, null, List.of(new AssetFile("plugin.json", json))).files()).hasSize(1);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"not json", "{}", "{\"marketplace\":{},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"\",\"source\":\"a/b\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a@b\",\"source\":\"a/b\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a b\",\"source\":\"a/b\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"a/b\"},\"plugin\":\"p@q\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"a/b\"},\"plugin\":\"p q\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"./repo\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"../repo\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"/repo\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"http://example.com/repo\"},\"plugin\":\"p\"}", "{\"marketplace\":{\"name\":\"a\",\"source\":\"a/b\"},\"plugin\":\"p\",\"extra\":true}"})
+	@DisplayName("잘못된 플러그인 설정을 거부한다")
+	void rejectsInvalidPlugin(String json) {
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.CODEX, null,
+			List.of(new AssetFile("plugin.json", json)))).withMessageStartingWith("invalid plugin:");
+	}
+
+	@Test
+	@DisplayName("플러그인 파일과 대상을 제한한다")
+	void restrictsPluginFilesAndTargets() {
+		var config = new AssetFile("plugin.json", "{}");
+		for (var files : List.of(List.of(new AssetFile("other", "")), List.of(config, new AssetFile("other", "")))) {
+			assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.CODEX, null, files)).withMessageStartingWith("invalid plugin:");
+		}
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.PLUGIN, "plugin", AssetTarget.HERMES, null, List.of(config))).withMessageContaining("Hermes 플러그인은 아직 지원하지 않습니다");
+	}
+	@ParameterizedTest
 	@ValueSource(strings = {"", "/absolute", "../a", "a/../b", "a//b", "a/./b", "C:/a", "a\\b", "a/"})
 	@DisplayName("안전하지 않은 파일 경로를 거부한다")
 	void rejectsUnsafePaths(String path) {

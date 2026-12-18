@@ -264,6 +264,17 @@ class AssetAdministrationTests {
 	}
 
 	@Test
+	@DisplayName("플러그인 새 버전에도 형식을 검증한다")
+	void validatesPluginPublication() {
+		String json = "{\"marketplace\":{\"name\":\"market\",\"source\":\"owner/repo\"},\"plugin\":\"tool\"}";
+		UUID id = administration.register(new RegisterAssetCommand(AssetType.PLUGIN, "plugin-publish", AssetTarget.CODEX, null,
+			List.of(new AssetFile("plugin.json", json))));
+		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("plugin.json", "{}")))))
+			.isInstanceOf(IllegalArgumentException.class).hasMessageStartingWith("invalid plugin:");
+		assertThat(administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("plugin.json", json.replace("owner/repo", "owner/repo#v2"))))).created()).isTrue();
+	}
+
+	@Test
 	@DisplayName("Codex 훅 새 버전에도 대상 규칙을 적용한다")
 	void validatesCodexHookPublish() {
 		UUID id = administration.register(new RegisterAssetCommand(AssetType.HOOK, "codex-publish", AssetTarget.CODEX, null,
