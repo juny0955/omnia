@@ -8,18 +8,10 @@
 
 .ops-curation .curation-settings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 10px 16px;
+  gap: 10px;
   width: 100%;
   max-width: 720px;
   margin-top: 12px;
-}
-
-.ops-curation .curation-settings > .curation-cron,
-.ops-curation .curation-settings > .note,
-.ops-curation .curation-settings > .error,
-.ops-curation .curation-settings > .actions {
-  grid-column: 1 / -1;
 }
 
 .ops-curation .curation-tuning {

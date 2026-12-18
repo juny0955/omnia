@@ -22,7 +22,8 @@
   font-size: 12px;
 }
 
-.ov-note {
+.ov-note,
+.ov-wide {
   grid-column: 2 / -1;
   margin: 0;
   font-size: 12px;
