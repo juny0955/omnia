@@ -527,7 +527,7 @@ fn apply_tool(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sync::{AssetFile, Handler as _};
+    use crate::sync::AssetFile;
     use serde_json::json;
     use std::cell::RefCell;
     #[derive(Default)]
@@ -814,25 +814,6 @@ mod tests {
                 .borrow()
                 .iter()
                 .any(|c| c.contains("owner/repo --ref main"))
-        );
-        let h = Handler {
-            tools: vec![],
-            runner: Box::new(Fake::default()),
-        };
-        h.prepare(&[asset("HERMES", "a")])
-            .unwrap()
-            .apply(
-                &tmp.path().join("state.json"),
-                &mut state,
-                false,
-                &mut report,
-            )
-            .unwrap();
-        assert!(
-            report
-                .messages
-                .iter()
-                .any(|m| m.contains("Unsupported plugin target: HERMES"))
         );
     }
 }

@@ -906,7 +906,7 @@ mod tests {
                 root: real.clone(),
             },
             Tool {
-                target: "HERMES",
+                target: "CLAUDE_CODE",
                 root: root.join("alias"),
             },
         ];

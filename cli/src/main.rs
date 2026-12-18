@@ -108,7 +108,6 @@ fn run() -> Result<(), Box<dyn Error>> {
                         Some("common") => "COMMON",
                         Some("claude-code") => "CLAUDE_CODE",
                         Some("codex") => "CODEX",
-                        Some("hermes") => "HERMES",
                         _ => return Err("invalid import target".into()),
                     };
                 } else if arg.starts_with('-') {
@@ -118,7 +117,10 @@ fn run() -> Result<(), Box<dyn Error>> {
                 }
             }
             if paths.is_empty() {
-                return Err("usage: omnia import <skill-folder>... [--target common|claude-code|codex|hermes]".into());
+                return Err(
+                    "usage: omnia import <skill-folder>... [--target common|claude-code|codex]"
+                        .into(),
+                );
             }
             import_command(
                 &home()?,
@@ -222,7 +224,6 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     for (target, env_name, default, skills) in [
         ("CODEX", "CODEX_HOME", ".codex", ".agents/skills"),
         ("CLAUDE_CODE", "CLAUDE_CONFIG_DIR", ".claude", ""),
-        ("HERMES", "HERMES_HOME", ".hermes", ""),
     ] {
         let config = env::var_os(env_name)
             .map(PathBuf::from)
@@ -247,7 +248,7 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
                 path: config.join(match target {
                     "CODEX" => "AGENTS.md",
                     "CLAUDE_CODE" => "CLAUDE.md",
-                    _ => "SOUL.md",
+                    _ => unreachable!(),
                 }),
             });
         }
@@ -266,7 +267,6 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     let plugin_handler = omnia::plugin::Handler::new(
         instruction_tools
             .iter()
-            .filter(|t| t.target != "HERMES")
             .map(|t| (t.target, t.path.parent().unwrap().to_path_buf()))
             .collect(),
     );
@@ -314,10 +314,9 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         {
             return Err("asset changed while fetching; retry sync".into());
         }
-        if !matches!(
-            asset.target.as_str(),
-            "COMMON" | "CODEX" | "CLAUDE_CODE" | "HERMES"
-        ) {
+        if !matches!(asset.kind.as_str(), "HOOK" | "PLUGIN")
+            && !matches!(asset.target.as_str(), "COMMON" | "CODEX" | "CLAUDE_CODE")
+        {
             return Err("invalid asset target".into());
         }
         assets.push(asset);
