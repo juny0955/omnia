@@ -95,7 +95,7 @@ export function SettingsForm({
         <label className="ov-label" htmlFor="curation-zone">시간대</label>
         <input className="input ov-control ov-medium" id="curation-zone" name="zone" autoComplete="off" defaultValue={setting.zone} required />
         {!setting.cron && cron.trim() && (
-          <label className="check ov-control">
+          <label className="check ov-wide">
             <input type="checkbox" required /> 이 시간대로 스케줄을 실행합니다
           </label>
         )}
