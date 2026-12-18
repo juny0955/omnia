@@ -77,8 +77,8 @@ public class AssetAdministrationService implements AssetAdministration {
 	@Transactional
 	public AssetPublishResult publish(PublishAssetCommand command) {
 		UUID assetId = command.assetId();
-		AssetType type = repository.findType(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
-		AssetRules.validateTypeFiles(type, command.files());
+		var kind = repository.findKind(assetId).orElseThrow(() -> new AssetNotFoundException(assetId));
+		AssetRules.validateTypeFiles(kind.type(), kind.target(), command.files());
 		LatestVersion latest = repository.findLatestVersion(assetId).orElseThrow();
 		if (latest.files().equals(command.files())) {
 			return new AssetPublishResult(latest.version(), false);

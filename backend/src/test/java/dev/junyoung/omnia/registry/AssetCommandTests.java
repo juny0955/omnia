@@ -132,6 +132,40 @@ class AssetCommandTests {
 			.withMessage("invalid hook: PreToolUse[0].hooks[1].type");
 	}
 
+	@Test
+	@DisplayName("Codex 명령 훅을 등록한다")
+	void acceptsCodexHook() {
+		String json = """
+			{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"python3 guard.py",
+			"timeout":0,"async":true,"statusMessage":"실행","commandWindows":"python guard.py","onFailure":"block"}]}]}
+			""";
+		assertThat(new RegisterAssetCommand(AssetType.HOOK, "codex-hook", AssetTarget.CODEX, null,
+			List.of(new AssetFile("hooks.json", json))).files()).hasSize(1);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+		"{\"PreToolUse\":[{\"hooks\":[{\"type\":\"prompt\",\"prompt\":\"x\"}]}]}",
+		"{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"args\":[]}]}]}",
+		"{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"timeout\":1.5}]}]}",
+		"{\"PreToolUse\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"timeout\":-1}]}]}",
+		"{\"Unknown\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}",
+		"{\"Stop\":[{\"matcher\":1,\"hooks\":[{\"type\":\"command\",\"command\":\"x\"}]}]}",
+		"{\"Stop\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"x\",\"onFailure\":\"ignore\"}]}]}"
+	})
+	@DisplayName("Codex 형식에 맞지 않는 훅을 거부한다")
+	void rejectsInvalidCodexHook(String json) {
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CODEX, null,
+			List.of(new AssetFile("hooks.json", json)))).withMessageStartingWith("invalid hook:");
+	}
+
+	@Test
+	@DisplayName("Hermes 훅 등록을 거부한다")
+	void rejectsHermesHook() {
+		assertThatIllegalArgumentException().isThrownBy(() -> new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.HERMES, null,
+			List.of(new AssetFile("hooks.json", "{}")))).withMessageContaining("Hermes 훅은 아직 지원하지 않습니다");
+	}
+
 	private static RegisterAssetCommand registerHook(List<AssetFile> files) {
 		return new RegisterAssetCommand(AssetType.HOOK, "hook", AssetTarget.CLAUDE_CODE, null, files);
 	}

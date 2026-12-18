@@ -12,6 +12,6 @@ public record RegisterAssetCommand(AssetType type, String name, AssetTarget targ
 		}
 		description = AssetRules.description(description);
 		files = AssetRules.files(files);
-		AssetRules.validateTypeFiles(type, files);
+		AssetRules.validateTypeFiles(type, target, files);
 	}
 }

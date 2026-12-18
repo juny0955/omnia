@@ -78,9 +78,11 @@ public class AssetRepository {
 		return dsl.fetchExists(ASSET, ASSET.ID.eq(assetId));
 	}
 
-	public Optional<AssetType> findType(UUID assetId) {
-		return dsl.select(ASSET.TYPE).from(ASSET).where(ASSET.ID.eq(assetId))
-			.fetchOptional(r -> AssetType.valueOf(r.value1()));
+	public record AssetKind(AssetType type, AssetTarget target) {}
+
+	public Optional<AssetKind> findKind(UUID assetId) {
+		return dsl.select(ASSET.TYPE, ASSET.TARGET).from(ASSET).where(ASSET.ID.eq(assetId))
+			.fetchOptional(r -> new AssetKind(AssetType.valueOf(r.value1()), AssetTarget.valueOf(r.value2())));
 	}
 
 	public void touchAsset(UUID assetId) {
