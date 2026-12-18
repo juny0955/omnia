@@ -73,6 +73,47 @@ public final class AssetRules {
 			if (target == AssetTarget.HERMES) throw invalidHook("Hermes 훅은 아직 지원하지 않습니다");
 			validateHookFiles(target, files);
 		}
+		if (type == AssetType.PLUGIN) {
+			if (target == AssetTarget.HERMES) throw invalidPlugin("Hermes 플러그인은 아직 지원하지 않습니다");
+			if (target != AssetTarget.CLAUDE_CODE && target != AssetTarget.CODEX) throw invalidPlugin("target");
+			validatePluginFiles(files);
+		}
+	}
+
+	private static void validatePluginFiles(java.util.List<AssetFile> files) {
+		if (files.size() != 1 || !files.get(0).path().equals("plugin.json")) throw invalidPlugin("plugin.json");
+		JsonNode root;
+		try {
+			root = JSON.readTree(files.get(0).content());
+		} catch (JacksonException e) {
+			throw new IllegalArgumentException("invalid plugin: plugin.json", e);
+		}
+		if (root == null || !root.isObject()) throw invalidPlugin("plugin.json");
+		for (var field : root.properties()) {
+			if (!java.util.Set.of("marketplace", "plugin").contains(field.getKey())) throw invalidPlugin(field.getKey());
+		}
+		JsonNode marketplace = root.get("marketplace");
+		if (marketplace == null || !marketplace.isObject()) throw invalidPlugin("marketplace");
+		String name = pluginString(marketplace, "name", "marketplace.name");
+		String source = pluginString(marketplace, "source", "marketplace.source");
+		String plugin = pluginString(root, "plugin", "plugin");
+		if (name.contains("@")) throw invalidPlugin("marketplace.name");
+		if (plugin.contains("@")) throw invalidPlugin("plugin");
+		if (!source.matches("(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+|https://[^/#]+/[^#]+|ssh://[^/#]+/[^#]+|git@[^:]+:[^#]+)(?:#[^#]+)?")
+			|| source.startsWith("./") || source.startsWith("../")) throw invalidPlugin("marketplace.source");
+	}
+
+	private static String pluginString(JsonNode node, String field, String path) {
+		JsonNode value = node.get(field);
+		if (value == null || !value.isString() || value.asString().isEmpty()
+			|| value.asString().codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c) || Character.isISOControl(c))) {
+			throw invalidPlugin(path);
+		}
+		return value.asString();
+	}
+
+	private static IllegalArgumentException invalidPlugin(String path) {
+		return new IllegalArgumentException("invalid plugin: " + path);
 	}
 
 	private static void validateHookFiles(AssetTarget target, java.util.List<AssetFile> files) {
