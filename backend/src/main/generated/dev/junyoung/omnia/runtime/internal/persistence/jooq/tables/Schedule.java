@@ -72,7 +72,7 @@ public class Schedule extends TableImpl<ScheduleRecord> {
     /**
      * The column <code>runtime.schedule.zone</code>.
      */
-    public final TableField<ScheduleRecord, String> ZONE = createField(DSL.name("zone"), SQLDataType.VARCHAR(50).nullable(false).defaultValue(DSL.field(DSL.raw("'Asia/Seoul'::character varying"), SQLDataType.VARCHAR)), this, "");
+    public final TableField<ScheduleRecord, String> ZONE = createField(DSL.name("zone"), SQLDataType.VARCHAR(50).nullable(false).defaultValue(DSL.field(DSL.raw("'UTC'::character varying"), SQLDataType.VARCHAR)), this, "");
 
     private Schedule(Name alias, Table<ScheduleRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);

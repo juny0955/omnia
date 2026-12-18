@@ -83,7 +83,7 @@ public class Setting extends TableImpl<SettingRecord> {
     /**
      * The column <code>curation.setting.zone</code>.
      */
-    public final TableField<SettingRecord, String> ZONE = createField(DSL.name("zone"), SQLDataType.VARCHAR(50).nullable(false).defaultValue(DSL.field(DSL.raw("'Asia/Seoul'::character varying"), SQLDataType.VARCHAR)), this, "");
+    public final TableField<SettingRecord, String> ZONE = createField(DSL.name("zone"), SQLDataType.VARCHAR(50).nullable(false).defaultValue(DSL.field(DSL.raw("'UTC'::character varying"), SQLDataType.VARCHAR)), this, "");
 
     /**
      * The column <code>curation.setting.max_items_per_run</code>.
