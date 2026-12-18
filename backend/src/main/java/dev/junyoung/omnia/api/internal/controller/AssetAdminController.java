@@ -36,6 +36,12 @@ class AssetAdminController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(new IdResponse(id));
 	}
 
+	@DeleteMapping("/{assetId}")
+	ResponseEntity<Void> delete(@PathVariable UUID assetId) {
+		administration.delete(assetId);
+		return ResponseEntity.noContent().build();
+	}
+
 	@PutMapping("/{assetId}/default")
 	ResponseEntity<Void> setDefault(@PathVariable UUID assetId) {
 		administration.setDefault(assetId, true);

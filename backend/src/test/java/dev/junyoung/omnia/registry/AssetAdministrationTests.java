@@ -28,6 +28,9 @@ class AssetAdministrationTests {
 	@Autowired
 	JdbcClient jdbc;
 
+	@Autowired
+	AssetReader reader;
+
 	private static List<AssetFile> files(String body) {
 		return List.of(new AssetFile("SKILL.md", body));
 	}
@@ -258,6 +261,24 @@ class AssetAdministrationTests {
 		assertThatThrownBy(() -> administration.publish(new PublishAssetCommand(id, List.of(new AssetFile("hooks.json", "{\"Stop\":[]}")))))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThat(versionCount(id)).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("자산을 삭제하면 버전과 파일과 접근 권한도 삭제된다")
+	void deletesAssetAndRelatedRows() {
+		UUID assetId = register("delete-asset", "v1");
+		UUID machineId = UUID.randomUUID();
+		administration.publish(new PublishAssetCommand(assetId, files("v2")));
+		administration.grantAccess(machineId, assetId);
+		assertThat(reader.list(machineId, AssetType.SKILL)).extracting(AssetSummary::id).contains(assetId);
+
+		administration.delete(assetId);
+
+		assertThat(versionCount(assetId)).isZero();
+		assertThat(accessCount(machineId, assetId)).isZero();
+		assertThat(jdbc.sql("select count(*) from registry.asset_file where asset_id = :id")
+			.param("id", assetId).query(Integer.class).single()).isZero();
+		assertThat(reader.list(machineId, AssetType.SKILL)).extracting(AssetSummary::id).doesNotContain(assetId);
 	}
 
 }

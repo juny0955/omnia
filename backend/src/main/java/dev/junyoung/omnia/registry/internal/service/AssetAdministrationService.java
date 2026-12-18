@@ -43,6 +43,14 @@ public class AssetAdministrationService implements AssetAdministration {
 	}
 
 	@Override
+	@Transactional
+	public void delete(UUID assetId) {
+		if (repository.deleteAsset(assetId) == 0) {
+			throw new AssetNotFoundException(assetId);
+		}
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public List<AssetSummary> list(AssetType type) {
 		if (type == null) {

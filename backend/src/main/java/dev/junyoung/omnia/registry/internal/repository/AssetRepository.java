@@ -70,6 +70,10 @@ public class AssetRepository {
 			.sorted(java.util.Comparator.comparing(AssetFile::path)).toList();
 	}
 
+	public int deleteAsset(UUID assetId) {
+		return dsl.deleteFrom(ASSET).where(ASSET.ID.eq(assetId)).execute();
+	}
+
 	public boolean existsAsset(UUID assetId) {
 		return dsl.fetchExists(ASSET, ASSET.ID.eq(assetId));
 	}

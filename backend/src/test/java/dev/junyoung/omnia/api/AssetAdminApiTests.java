@@ -150,4 +150,18 @@ class AssetAdminApiTests {
 			.andExpect(status().isBadRequest());
 	}
 
+	@Test
+	@DisplayName("자산을 삭제하고 없는 자산은 404를 반환한다")
+	void deletesAsset() throws Exception {
+		String auth = "Bearer " + tokens.issue().token();
+		String body = "{\"type\":\"SKILL\",\"name\":\"delete-api\",\"target\":\"COMMON\",\"files\":[{\"path\":\"SKILL.md\",\"content\":\"one\"}]}";
+		String id = JsonPath.read(mvc.perform(post("/api/admin/assets").header(HttpHeaders.AUTHORIZATION, auth)
+			.contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString(), "$.id");
+		String path = "/api/admin/assets/" + id;
+		mvc.perform(delete(path)).andExpect(status().isUnauthorized());
+		mvc.perform(delete(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNoContent());
+		mvc.perform(delete(path).header(HttpHeaders.AUTHORIZATION, auth)).andExpect(status().isNotFound());
+	}
+
 }

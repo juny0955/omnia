@@ -111,6 +111,7 @@ export function RegistryPage() {
   const [create, setCreate] = useState(false)
   const [selected, setSelected] = useState<Asset | null>(null)
   const [defaultAsset, setDefaultAsset] = useState<Asset | null>(null)
+  const [deleteAsset, setDeleteAsset] = useState<Asset | null>(null)
   return <div className="platform-page"><PageHeader title="Registry"><button className="button button-primary" onClick={() => setCreate(true)}>자산 등록</button></PageHeader>
     {assets.loading && <p className="note">불러오는 중…</p>}{assets.error && <p className="error" role="alert">{assets.error}</p>}
     {assets.data?.length === 0 && <p className="note">등록된 자산이 없습니다.</p>}
@@ -135,6 +136,7 @@ export function RegistryPage() {
                     <button className="button button-secondary" onClick={() => setSelected(a)} aria-label={`버전 보기 ${a.name} ${typeLabels[a.type] ?? a.type} ${targetLabels[a.target] ?? a.target}`}>
                       버전 보기
                     </button>
+                    <button className="button button-danger" onClick={() => setDeleteAsset(a)} aria-label={`${a.name} 삭제`}>삭제</button>
                     <button className="button button-secondary" onClick={() => setDefaultAsset(a)} aria-label={`${a.isDefault ? '기본 해제' : '기본 지정'} ${a.name} ${typeLabels[a.type] ?? a.type} ${targetLabels[a.target] ?? a.target}`}>
                       {a.isDefault ? '기본 해제' : '기본 지정'}
                     </button>
@@ -146,6 +148,13 @@ export function RegistryPage() {
         </table>
       </div>
     )}
+    {deleteAsset && <ConfirmDialog
+      title="자산 삭제"
+      message={`${deleteAsset.name} 자산을 삭제합니다. 모든 버전이 함께 삭제되고, 다음 sync 때 각 머신에서도 지워집니다. 되돌릴 수 없습니다.`}
+      confirmLabel="삭제"
+      onClose={() => setDeleteAsset(null)}
+      onConfirm={async () => { await api(`${path}/${deleteAsset.id}`, { method: 'DELETE' }); assets.reload() }}
+    />}
     {defaultAsset && (
       <ConfirmDialog
         title={defaultAsset.isDefault ? '기본 해제' : '기본 지정'}
