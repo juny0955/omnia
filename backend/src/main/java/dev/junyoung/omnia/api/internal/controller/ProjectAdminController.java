@@ -26,6 +26,7 @@ import dev.junyoung.omnia.project.core.CreateProjectCommand;
 import dev.junyoung.omnia.project.core.ProjectReader;
 import dev.junyoung.omnia.project.core.ProjectStatus;
 import dev.junyoung.omnia.project.core.ProjectWriter;
+import dev.junyoung.omnia.project.core.TaskCounts;
 import dev.junyoung.omnia.project.core.UpdateProjectCommand;
 import dev.junyoung.omnia.project.document.DocumentType;
 import dev.junyoung.omnia.project.document.ProjectDocumentReader;
@@ -42,13 +43,15 @@ class ProjectAdminController {
 
 	@GetMapping("/projects")
 	List<ProjectResponse> list(@RequestParam(required = false) String status) {
+		var counts = projects.taskCounts();
 		return projects.list(EnumValues.parse(ProjectStatus.class, status, "project status")).stream()
-			.map(ProjectResponse::from).toList();
+			.map(p -> ProjectResponse.from(p, counts.getOrDefault(p.id(), TaskCounts.EMPTY))).toList();
 	}
 
 	@GetMapping("/projects/{projectId}")
 	ProjectResponse get(@PathVariable UUID projectId) {
-		return projects.get(projectId).map(ProjectResponse::from)
+		var counts = projects.taskCounts();
+		return projects.get(projectId).map(p -> ProjectResponse.from(p, counts.getOrDefault(p.id(), TaskCounts.EMPTY)))
 			.orElseThrow(() -> new ProjectNotFoundException(projectId));
 	}
 

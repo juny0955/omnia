@@ -1,6 +1,7 @@
 package dev.junyoung.omnia.project.internal.repository;
 
 import static dev.junyoung.omnia.project.internal.persistence.jooq.Tables.PROJECT_;
+import static dev.junyoung.omnia.project.internal.persistence.jooq.Tables.TASK;
 
 import java.util.HashMap;
 import java.util.List;
@@ -16,7 +17,9 @@ import org.springframework.stereotype.Repository;
 import dev.junyoung.omnia.project.core.CreateProjectCommand;
 import dev.junyoung.omnia.project.core.ProjectStatus;
 import dev.junyoung.omnia.project.core.ProjectView;
+import dev.junyoung.omnia.project.core.TaskCounts;
 import dev.junyoung.omnia.project.internal.persistence.jooq.tables.records.ProjectRecord;
+import dev.junyoung.omnia.project.task.TaskStatus;
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -45,6 +48,16 @@ public class ProjectRepository {
 			.where(status == null ? DSL.noCondition() : PROJECT_.STATUS.eq(status.name()))
 			.orderBy(PROJECT_.CREATED_AT.desc(), PROJECT_.ID)
 			.fetch(ProjectRepository::toView);
+	}
+
+	public Map<UUID, TaskCounts> taskCounts() {
+		Field<Integer> count = DSL.count().as("count");
+		Map<UUID, int[]> byProject = new HashMap<>();
+		dsl.select(TASK.PROJECT_ID, TASK.STATUS, count).from(TASK).groupBy(TASK.PROJECT_ID, TASK.STATUS)
+			.forEach(r -> byProject.computeIfAbsent(r.value1(), k -> new int[5])[TaskStatus.valueOf(r.value2()).ordinal()] = r.value3());
+		Map<UUID, TaskCounts> result = new HashMap<>();
+		byProject.forEach((id, c) -> result.put(id, new TaskCounts(c[0], c[1], c[2], c[3], c[4])));
+		return result;
 	}
 
 	public void update(UUID id, String name, String description, String goal, String repositoryUrl,
