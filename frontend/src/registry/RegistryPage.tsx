@@ -35,14 +35,25 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
   const [target, setTarget] = useState('COMMON')
   const [instructionContent, setInstructionContent] = useState(() => asset?.type === 'INSTRUCTION' ? initial.find(file => file.path === 'INSTRUCTION.md')?.content ?? '' : '')
   const [hookContent, setHookContent] = useState(() => asset?.type === 'HOOK' ? initial.find(file => file.path === 'hooks.json')?.content ?? '' : '')
+  const [pluginFields, setPluginFields] = useState(() => {
+    if (asset?.type === 'PLUGIN') {
+      try {
+        const data = JSON.parse(initial.find(file => file.path === 'plugin.json')?.content ?? '{}')
+        return { name: data.marketplace?.name ?? '', source: data.marketplace?.source ?? '', plugin: data.plugin ?? '' }
+      } catch { return { name: '', source: '', plugin: '' } }
+    }
+    return { name: '', source: '', plugin: '' }
+  })
   const [scripts, setScripts] = useState<FileEntry[]>(() => asset?.type === 'HOOK' ? initial.filter(file => file.path !== 'hooks.json') : [])
   const [scriptError, setScriptError] = useState('')
   const isInstruction = (asset?.type ?? type) === 'INSTRUCTION'
   const isHook = (asset?.type ?? type) === 'HOOK'
+  const isPlugin = (asset?.type ?? type) === 'PLUGIN'
   const hookTarget = asset?.target ?? target
   function update(index: number, patch: Partial<FileEntry>) { setFiles(files.map((f, i) => i === index ? { ...f, ...patch } : f)) }
   return <FormDialog title={asset ? `${asset.name} 새 버전` : '자산 등록'} wide submitLabel={asset ? '게시' : '등록'} onClose={onClose} onSubmit={async form => {
-    const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : isHook ? [{ path: 'hooks.json', content: hookContent }, ...scripts] : files
+    const submittedFiles = isInstruction ? [{ path: 'INSTRUCTION.md', content: instructionContent }] : isHook ? [{ path: 'hooks.json', content: hookContent }, ...scripts] : isPlugin ? [{ path: 'plugin.json', content: JSON.stringify({ marketplace: { name: pluginFields.name, source: pluginFields.source }, plugin: pluginFields.plugin }, null, 2) }] : files
+    if (isPlugin && (!pluginFields.name.trim() || !pluginFields.source.trim() || !pluginFields.plugin.trim())) throw new Error('플러그인 정보를 모두 입력하세요.')
     if (isInstruction && !instructionContent.trim()) throw new Error('지침 본문을 입력하세요.')
     if (isInstruction && (instructionContent.includes('<!-- omnia:begin -->') || instructionContent.includes('<!-- omnia:end -->'))) throw new Error('지침 본문에 Omnia 영역 표시를 포함할 수 없습니다.')
     if (isHook) {
@@ -57,10 +68,15 @@ function Editor({ asset, initial, onClose, onSaved }: { asset?: Asset; initial: 
     {!asset && <>
       <label className="field">이름<input className="input" name="name" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} /></label>
       <label className="field">유형<select className="input" value={type} onChange={e => { setType(e.target.value); setTarget(['HOOK', 'PLUGIN'].includes(e.target.value) ? 'CLAUDE_CODE' : 'COMMON') }}>{types.map(t => <option key={t} value={t}>{typeLabels[t]}</option>)}</select></label>
-      <label className="field">대상 도구<select className="input" name="target" value={target} onChange={e => setTarget(e.target.value)}>{targets.filter(t => (t !== 'COMMON' || !['HOOK', 'PLUGIN'].includes(type)) && (type !== 'HOOK' || t !== 'HERMES')).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
+      <label className="field">대상 도구<select className="input" name="target" value={target} onChange={e => setTarget(e.target.value)}>{targets.filter(t => (t !== 'COMMON' && t !== 'HERMES') || !['HOOK', 'PLUGIN'].includes(type)).map(t => <option key={t} value={t}>{targetLabels[t]}</option>)}</select></label>
       <label className="field">설명<input className="input" name="description" maxLength={500} /></label>
     </>}
-    {isInstruction ? <>
+    {isPlugin ? <>
+      <p className="note">동기화하면 확인 없이 설치됩니다. 믿을 수 있는 출처만 등록하세요. {hookTarget === 'CODEX' ? '새 세션에서 적용되고, 포함된 훅은 /hooks에서 승인해야 실행됩니다.' : '설치 후 /reload-plugins 또는 새 세션에서 적용됩니다.'}</p>
+      <label className="field">마켓플레이스 이름<input className="input" value={pluginFields.name} onChange={e => setPluginFields({ ...pluginFields, name: e.target.value })} /></label>
+      <label className="field">마켓플레이스 출처<input className="input" value={pluginFields.source} onChange={e => setPluginFields({ ...pluginFields, source: e.target.value })} /><span className="note">GitHub owner/repo, git URL, marketplace.json URL. #ref로 브랜치·태그 고정</span></label>
+      <label className="field">플러그인 이름<input className="input" value={pluginFields.plugin} onChange={e => setPluginFields({ ...pluginFields, plugin: e.target.value })} /></label>
+    </> : isInstruction ? <>
       <p className="note">본문은 100,000자까지 입력할 수 있습니다.</p>
       <label className="field">본문<textarea className="input mono" rows={8} value={instructionContent} onChange={e => setInstructionContent(e.target.value)} /></label>
       <div className="actions"><label className="button button-secondary">텍스트 파일 업로드<input type="file" hidden onChange={async e => { const input = e.currentTarget; const file = input.files?.[0]; input.value = ''; if (file) setInstructionContent(await file.text()) }} /></label></div>
