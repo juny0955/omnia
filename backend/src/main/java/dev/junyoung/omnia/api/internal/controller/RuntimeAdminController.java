@@ -38,7 +38,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class RuntimeAdminController {
 
-	private static final String DEFAULT_ZONE = "Asia/Seoul";
+	private static final String DEFAULT_ZONE = "UTC";
 
 	private final RuntimeAdministration administration;
 	private final RunHistory history;
