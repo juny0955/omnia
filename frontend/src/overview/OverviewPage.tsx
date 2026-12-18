@@ -35,10 +35,11 @@ export function OverviewPage() {
   const busy = projects.data?.filter((project) => project.status === 'ACTIVE' && project.taskCounts.inProgress + project.taskCounts.blocked > 0)
   const t = telemetry.data
   const topTools = t ? [...t.tools].sort((a, b) => b.calls - a.calls).slice(0, 3) : []
-  const badRuns = runs.data?.slice(0, 20).filter((run) => run.status === 'FAILED' || run.status === 'ABORTED').length ?? 0
+  const recentRuns = runs.data?.slice(0, 20) ?? []
+  const badRuns = recentRuns.filter((run) => run.status === 'FAILED' || run.status === 'ABORTED').length
   const alerts = [
     (inbox.data?.failed ?? 0) > 0 && { to: '/inbox', text: `Inbox 처리 실패 ${inbox.data?.failed}건` },
-    badRuns > 0 && { to: '/executions', text: `최근 실행 20건 중 실패·중단 ${badRuns}건` },
+    badRuns > 0 && { to: '/executions', text: `최근 실행 ${recentRuns.length}건 중 실패·중단 ${badRuns}건` },
     // 5% 기준은 임의 값이라 운영하며 조정한다.
     t && t.total > 0 && t.failed / t.total >= 0.05 && { to: '/monitoring', text: `MCP 실패율 ${rate(t.failed, t.total)}` },
   ].filter((alert) => alert !== false && alert !== undefined)
