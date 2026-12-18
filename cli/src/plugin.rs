@@ -119,7 +119,7 @@ impl sync::Prepared for Plan<'_> {
         reporter: &mut dyn Reporter,
     ) -> Result<()> {
         for a in &self.assets {
-            if !matches!(a.target.as_str(), "CLAUDE_CODE" | "CODEX") {
+            if !matches!(a.target.as_str(), "COMMON" | "CLAUDE_CODE" | "CODEX") {
                 reporter.message(&format!("Unsupported plugin target: {}", a.target));
             }
         }
@@ -309,7 +309,15 @@ fn apply_tool(
         "codex"
     };
     let key = format!("{target}:{}", config.display());
-    let selected: Vec<_> = assets.iter().filter(|a| a.target == target).collect();
+    let mut by_name: BTreeMap<&str, &Asset> = BTreeMap::new();
+    for a in assets {
+        if a.target == "COMMON" {
+            by_name.entry(a.name.as_str()).or_insert(a);
+        } else if a.target == target {
+            by_name.insert(a.name.as_str(), a);
+        }
+    }
+    let selected: Vec<_> = by_name.into_values().collect();
     if selected.is_empty()
         && !state.plugins.contains_key(&key)
         && !state.plugin_marketplaces.contains_key(&key)
@@ -567,7 +575,12 @@ mod tests {
     use super::*;
     use crate::sync::AssetFile;
     use serde_json::json;
-    use std::cell::RefCell;
+    use std::{cell::RefCell, rc::Rc};
+    impl Runner for Rc<Fake> {
+        fn run(&self, tool: &str, args: &[String]) -> io::Result<Output> {
+            self.as_ref().run(tool, args)
+        }
+    }
     #[derive(Default)]
     struct Fake {
         markets: RefCell<BTreeMap<String, BTreeSet<String>>>,
@@ -869,6 +882,123 @@ mod tests {
                 .borrow()
                 .iter()
                 .any(|c| c.contains("owner/repo --ref main"))
+        );
+    }
+    fn apply_tools(
+        fake: &Rc<Fake>,
+        targets: &[&'static str],
+        assets: &[Asset],
+        tmp: &Path,
+        state: &mut State,
+        report: &mut Report,
+    ) {
+        let handler = Handler {
+            tools: targets.iter().map(|t| (*t, tmp.join(t))).collect(),
+            runner: Box::new(fake.clone()),
+        };
+        let plan = sync::Handler::prepare(&handler, assets).unwrap();
+        plan.apply(&tmp.join("state.json"), state, false, report)
+            .unwrap();
+    }
+    fn named(target: &str, plugin: &str) -> Asset {
+        Asset {
+            name: "shared".into(),
+            ..asset(target, plugin)
+        }
+    }
+    #[test]
+    fn common_plugin_installs_on_both_tools() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fake = Rc::new(Fake::default());
+        let mut state = State::default();
+        let mut report = Report::default();
+        apply_tools(
+            &fake,
+            &["CLAUDE_CODE", "CODEX"],
+            &[asset("COMMON", "c")],
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        assert!(fake.installed.borrow()["claude"].contains("c@market"));
+        assert!(fake.installed.borrow()["codex"].contains("c@market"));
+        assert_eq!(state.plugins.len(), 2);
+        assert!(!report.messages.iter().any(|m| m.contains("Unsupported")));
+    }
+    #[test]
+    fn common_plugin_skips_undetected_tool() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fake = Rc::new(Fake::default());
+        let mut state = State::default();
+        let mut report = Report::default();
+        apply_tools(
+            &fake,
+            &["CODEX"],
+            &[asset("COMMON", "c")],
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        assert!(fake.installed.borrow()["codex"].contains("c@market"));
+        assert!(!fake.installed.borrow().contains_key("claude"));
+        assert_eq!(state.plugins.len(), 1);
+    }
+    #[test]
+    fn common_plugin_failure_is_isolated_per_tool() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fake = Rc::new(Fake::default());
+        *fake.fail.borrow_mut() = "codex plugin marketplace add".into();
+        let mut state = State::default();
+        let mut report = Report::default();
+        apply_tools(
+            &fake,
+            &["CLAUDE_CODE", "CODEX"],
+            &[asset("COMMON", "c")],
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        assert!(fake.installed.borrow()["claude"].contains("c@market"));
+        assert!(!fake.installed.borrow()["codex"].contains("c@market"));
+        assert!(report.messages.iter().any(|m| m.starts_with("Error:")));
+        assert_eq!(state.plugins.len(), 1);
+    }
+    #[test]
+    fn specific_plugin_wins_and_switches_back() {
+        let tmp = tempfile::tempdir().unwrap();
+        let fake = Rc::new(Fake::default());
+        let mut state = State::default();
+        let mut report = Report::default();
+        let both = ["CLAUDE_CODE", "CODEX"];
+        let common = named("COMMON", "c");
+        apply_tools(
+            &fake,
+            &both,
+            std::slice::from_ref(&common),
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        apply_tools(
+            &fake,
+            &both,
+            &[common.clone(), named("CODEX", "s")],
+            tmp.path(),
+            &mut state,
+            &mut report,
+        );
+        assert_eq!(
+            fake.installed.borrow()["codex"],
+            BTreeSet::from(["s@market".into()])
+        );
+        assert_eq!(
+            fake.installed.borrow()["claude"],
+            BTreeSet::from(["c@market".into()])
+        );
+        apply_tools(&fake, &both, &[common], tmp.path(), &mut state, &mut report);
+        assert_eq!(
+            fake.installed.borrow()["codex"],
+            BTreeSet::from(["c@market".into()])
         );
     }
 }
