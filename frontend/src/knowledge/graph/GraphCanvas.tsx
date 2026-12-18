@@ -9,6 +9,7 @@ import {
   SphereGeometry,
   Vector2,
   type Object3D,
+  type PerspectiveCamera,
 } from 'three'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import SpriteText from 'three-spritetext'
@@ -62,7 +63,23 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
       return !a || idOf(l.source) === a || idOf(l.target) === a
     }
 
-    const bloom = new UnrealBloomPass(new Vector2(el.clientWidth, el.clientHeight), 0.8, 0.3, 0.3)
+    const bloom = new UnrealBloomPass(new Vector2(el.clientWidth, el.clientHeight), 0.22, 0.15, 0.6)
+    // zoomToFit이 라벨·화살표까지 경계로 잡아 너무 멀리 물러나서, 노드 위치만으로 직접 맞춘다.
+    const fit = () => {
+      const list = [...cache.current.values()]
+      if (!list.length) return
+      const mid = { x: 0, y: 0, z: 0 }
+      for (const n of list) {
+        mid.x += (n.x ?? 0) / list.length
+        mid.y += (n.y ?? 0) / list.length
+        mid.z += (n.z ?? 0) / list.length
+      }
+      const reach = Math.max(...list.map((n) => Math.hypot((n.x ?? 0) - mid.x, (n.y ?? 0) - mid.y, (n.z ?? 0) - mid.z))) + 25
+      const cam = g.camera().position
+      const dir = Math.hypot(cam.x - mid.x, cam.y - mid.y, cam.z - mid.z) || 1
+      const dist = (reach / Math.tan((g.camera() as PerspectiveCamera).fov * Math.PI / 360)) * 1.2
+      g.cameraPosition({ x: mid.x + ((cam.x - mid.x) / dir) * dist, y: mid.y + ((cam.y - mid.y) / dir) * dist, z: mid.z + ((cam.z - mid.z) / dir) * dist }, mid, 900)
+    }
     g.backgroundColor(BACKGROUND)
       .showNavInfo(false)
       .width(el.clientWidth)
@@ -71,7 +88,8 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
       .nodeThreeObject((node) => {
         const color = new Color(nodeColor(node))
         const focus = node.id === latest.current.focusId
-        const radius = (focus ? 5 : 3) + Math.sqrt(node.linkCount) * 2.2
+        const local = !!latest.current.focusId
+        const radius = ((focus ? 5 : 3) + Math.sqrt(node.linkCount) * 2.2) * (local ? 1.4 : 1)
         const group = new Group()
         const body = new MeshBasicMaterial({ color, transparent: true })
         const mesh = new Mesh(sphere, body)
@@ -80,11 +98,11 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
         const pulse = focus || isRecent(node.updatedAt)
         let halo: Mesh | undefined
         if (pulse) {
-          halo = new Mesh(sphere, new MeshBasicMaterial({ color: focus ? '#ffffff' : color, transparent: true, opacity: 0.25, depthWrite: false }))
+          halo = new Mesh(sphere, new MeshBasicMaterial({ color: focus ? '#ffffff' : color, transparent: true, opacity: 0.1, depthWrite: false }))
           halo.scale.setScalar(radius * 1.5)
           group.add(halo)
         }
-        const label = new SpriteText(node.title, 5, '#e6e8ec')
+        const label = new SpriteText(node.title, local ? 10 : 5, '#e6e8ec')
         label.fontFace = 'Pretendard Variable, Pretendard, sans-serif'
         label.material.depthWrite = false
         label.position.y = radius + 7
@@ -102,11 +120,14 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
       .linkWidth((l) => (active() && litLink(l) ? 1.6 : 0.5))
       .linkDirectionalArrowLength((l) => (RELATION_STYLE[l.relation].directed ? 4 : 0))
       .linkDirectionalArrowRelPos(1)
-      .linkDirectionalParticles((l) => (RELATION_STYLE[l.relation].directed ? 3 : 0))
-      .linkDirectionalParticleWidth(1.8)
-      .linkDirectionalParticleSpeed(0.006)
+      .linkDirectionalParticles((l) => (RELATION_STYLE[l.relation].directed ? 1 : 0))
+      .linkDirectionalParticleWidth(1)
+      .linkDirectionalParticleSpeed(0.004)
       .d3VelocityDecay(0.22)
       .cooldownTime(15000)
+      .onEngineStop(() => {
+        if (latest.current.focusId) fit()
+      })
       .onNodeHover((node) => {
         hovered.current = node ? node.id : null
         el.style.cursor = node ? 'pointer' : ''
@@ -168,9 +189,9 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
         const t = Math.min(1, (now - view.born) / 1200)
         view.group.scale.setScalar(1 - Math.pow(1 - t, 3))
         if (view.halo) {
-          const s = 1.35 + 0.3 * Math.sin(now / 450 + node.index!)
+          const s = 1.3 + 0.08 * Math.sin(now / 600 + node.index!)
           view.halo.scale.setScalar(s * (view.group.children[0].scale.x))
-          ;(view.halo.material as MeshBasicMaterial).opacity = view.dim * (0.12 + 0.18 * (0.5 + 0.5 * Math.sin(now / 450 + node.index!)))
+          ;(view.halo.material as MeshBasicMaterial).opacity = view.dim * 0.1
         }
       }
       if (++tick % 12 === 0) refresh.current()
@@ -178,7 +199,7 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
     frame = requestAnimationFrame(loop)
 
     g.cameraPosition({ x: 0, y: 0, z: 900 })
-    const intro = setTimeout(() => g.cameraPosition({ x: 0, y: 30, z: cache.current.size > 15 ? 360 : 170 }, { x: 0, y: 0, z: 0 }, 3000), 200)
+    const intro = setTimeout(() => !latest.current.focusId && g.cameraPosition({ x: 0, y: 40, z: 360 }, { x: 0, y: 0, z: 0 }, 3000), 200)
 
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth
@@ -228,6 +249,10 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
       linked(l.target, l.source)
     }
     g.graphData({ nodes: [...next.values()], links: links.map((l) => ({ ...l })) })
+    // 로컬 그래프는 라벨이 겹치지 않게 간격을 넓히고, 빨리 멈춰 zoomToFit이 일찍 동작하게 한다.
+    g.d3Force('charge')?.strength(focusId ? -450 : -70)
+    g.d3Force('link')?.distance(focusId ? 120 : 30)
+    g.cooldownTime(focusId ? 2500 : 15000)
     g.d3ReheatSimulation()
   }, [nodes, links, focusId])
 
