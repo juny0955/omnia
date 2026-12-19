@@ -3,6 +3,7 @@ import { ApiError, api } from '../api/client.ts'
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import { ExperienceItem } from './ExperienceItem.tsx'
+import { useScopeKey } from './projects.tsx'
 import { MemoryFields, readDraft } from './MemoryFields.tsx'
 import {
   ACTION_LABELS,
@@ -17,11 +18,12 @@ import {
 type Props = { id: string; onDecided: () => void; onClose: () => void }
 
 function Output({ draft }: { draft: MemoryDraft }) {
+  const scopeKey = useScopeKey()
   return (
     <>
       <h4>
         {draft.title} <span className="badge">{SCOPE_LABELS[draft.scope] ?? draft.scope}</span>
-        {draft.scopeKey && <span className="mono"> · {draft.scopeKey}</span>}
+        {draft.scopeKey && <span className="mono"> · {scopeKey(draft.scope, draft.scopeKey)}</span>}
       </h4>
       <pre className="prompt-body mono">{draft.content}</pre>
     </>

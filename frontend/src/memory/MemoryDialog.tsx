@@ -4,6 +4,7 @@ import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
 import { FormDialog } from '../components/FormDialog.tsx'
 import { ExperienceItem } from './ExperienceItem.tsx'
+import { useScopeKey } from './projects.tsx'
 import { MemoryFields, readDraft } from './MemoryFields.tsx'
 import {
   ACTION_LABELS,
@@ -19,6 +20,7 @@ import {
 type Props = { memory: Memory; onChanged: () => void; onClose: () => void }
 
 export function MemoryDialog({ memory, onChanged, onClose }: Props) {
+  const scopeKey = useScopeKey()
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const evidence = useResource<Experience[]>(`/api/admin/memory/${memory.id}/evidence`)
@@ -57,7 +59,7 @@ export function MemoryDialog({ memory, onChanged, onClose }: Props) {
       <p>
         <span className="badge">{STATUS_LABELS[memory.status] ?? memory.status}</span>{' '}
         {SCOPE_LABELS[memory.scope] ?? memory.scope}
-        {memory.scopeKey && <span className="mono"> · {memory.scopeKey}</span>} · v{memory.version}
+        {memory.scopeKey && <span className="mono"> · {scopeKey(memory.scope, memory.scopeKey)}</span>} · v{memory.version}
       </p>
       <pre className="prompt-body mono">{memory.content}</pre>
       <h3>근거 경험</h3>

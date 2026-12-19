@@ -1,11 +1,13 @@
 import { useResource } from '../api/useResource.ts'
 import { ListStatus } from '../components/ListStatus.tsx'
+import { useScopeKey } from './projects.tsx'
 import { ProposalDialog } from './ProposalDialog.tsx'
 import { PROPOSAL_ACTION_LABELS, SCOPE_LABELS, type Proposal } from './types.ts'
 
 type Props = { selectedId: string | null; onSelect: (id: string | null) => void }
 
 export function ProposalsTab({ selectedId, onSelect }: Props) {
+  const scopeKey = useScopeKey()
   const proposals = useResource<Proposal[]>('/api/admin/memory/proposals')
 
   return (
@@ -27,7 +29,7 @@ export function ProposalsTab({ selectedId, onSelect }: Props) {
             <div className="inbox-row">
               <p>
                 {SCOPE_LABELS[proposal.scope] ?? proposal.scope}
-                {proposal.scopeKey && ` · ${proposal.scopeKey}`}
+                {proposal.scopeKey && ` · ${scopeKey(proposal.scope, proposal.scopeKey)}`}
               </p>
               <button type="button" className="button button-secondary pill" onClick={() => onSelect(proposal.id)}>
                 검토
