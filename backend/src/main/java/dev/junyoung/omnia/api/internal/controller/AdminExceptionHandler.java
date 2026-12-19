@@ -1,5 +1,7 @@
 package dev.junyoung.omnia.api.internal.controller;
 
+import java.util.ConcurrentModificationException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -50,7 +52,7 @@ class AdminExceptionHandler {
 
 	@ExceptionHandler({DuplicateAgentNameException.class, DuplicateAssetException.class, InternalAgentTokenException.class,
 		DuplicateProviderException.class, DuplicateModelException.class, ProviderInUseException.class,
-		DuplicateProfileException.class, TaskVersionConflictException.class})
+		DuplicateProfileException.class, TaskVersionConflictException.class, ConcurrentModificationException.class})
 	ProblemDetail conflict(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}

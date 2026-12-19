@@ -28,7 +28,7 @@ class SecurityConfig {
 	private static final String[] DASHBOARD_PATHS = {
 		"/", "/index.html", "/assets/**",
 		"/machines", "/inbox", "/curation", "/knowledge", "/knowledge/*", "/projects", "/projects/*",
-		"/tags", "/agents", "/registry", "/runtime",
+		"/tags", "/agents", "/registry", "/runtime", "/memory",
 		"/executions", "/models", "/monitoring", "/settings"
 	};
 

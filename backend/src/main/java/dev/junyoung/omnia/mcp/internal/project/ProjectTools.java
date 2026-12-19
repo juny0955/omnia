@@ -11,7 +11,10 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
+import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.mcp.internal.CurrentAgent;
+import dev.junyoung.omnia.mcp.internal.memory.MemoryAudienceResolver;
+import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.project.ProjectDocumentNotFoundException;
 import dev.junyoung.omnia.project.ProjectNotFoundException;
 import dev.junyoung.omnia.project.TaskNotFoundException;
@@ -59,6 +62,8 @@ public class ProjectTools {
 	private final TaskWriter taskWriter;
 	private final TaskNoteReader notes;
 	private final TaskNoteWriter noteWriter;
+	private final MemoryService memories;
+	private final MemoryAudienceResolver audiences;
 
 	@McpTool(
 		name = "project_list",
@@ -102,6 +107,7 @@ public class ProjectTools {
 		description = """
 			프로젝트 작업을 시작하거나 이어받기 전에 먼저 호출한다.
 			프로젝트 목표, 문서 목록, 활성 작업, 최근 HANDOFF·BLOCKER 기록과 활동을 돌려준다.
+			memory:read 권한이 있으면 이 프로젝트에 적용되는 승인된 활성 규칙을 memories로 함께 돌려준다.
 			필요한 문서는 project_document_get으로 읽고, 작업을 수정하기 전에 project_task_get으로 설명, 기록, 최신 version을 확인한다.
 			작업을 시작하면 project_task_update로 IN_PROGRESS로 바꾼다. IN_PROGRESS는 진행 표시이며 다른 에이전트의 작업을 막는 잠금이 아니다.
 			진행 중에는 PROGRESS·BLOCKER, 중단하거나 넘길 때는 한 일·남은 일·주의할 점을 HANDOFF로 남긴다.
@@ -119,7 +125,12 @@ public class ProjectTools {
 		return projectCall(() -> {
 			ProjectContext context = contexts.get(uuid("projectId", projectId));
 			// 공개 결과의 null 필드를 유지할 수 있도록 객체 스키마를 사용한다.
-			return JSON.convertValue(context, CONTEXT_OUTPUT);
+			Map<String, Object> output = JSON.convertValue(context, CONTEXT_OUTPUT);
+			var agent = CurrentAgent.get();
+			if (agent.permissions().contains(Permission.MEMORY_READ)) {
+				output.put("memories", memories.search(audiences.resolve(agent, context.project().id(), null), null));
+			}
+			return output;
 		});
 	}
 
