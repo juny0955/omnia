@@ -109,6 +109,9 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 | `inbox_submit`, `inbox_status` | 지식과 프로젝트 문서에 반영할 정보 제출 및 처리 상태 확인 | `ingestion:submit` |
 | `knowledge_search`, `knowledge_get`, `knowledge_tags` | 지식 검색과 조회 | `knowledge:read` |
 | `judge_boolean`, `judge_choice`, `judge_score` | 텍스트를 판단 전용 모델로 빠르게 판단(예/아니오 확률, 선택지 분류, 단계 점수) | `decision:evaluate` |
+| `memory_observe` | 경험 요약 제출 | `memory:observe` |
+| `memory_search` | 활성 규칙 검색 | `memory:read` |
+| `memory_feedback` | 적용한 메모리의 결과(도움·무관·오류·낡음·교정·미적용) 보고 | `memory:read`, `memory:observe` |
 | `project_list`, `project_get`, `project_context` | 프로젝트 목록, 상세, 작업 시작에 필요한 맥락 조회 | `project:read` |
 | `project_document_list`, `project_document_get` | 프로젝트 문서 목록과 본문 조회 | `project:read` |
 | `project_task_list`, `project_task_get` | 작업 목록과 상세, 하위 작업, 기록 조회 | `project:read` |
