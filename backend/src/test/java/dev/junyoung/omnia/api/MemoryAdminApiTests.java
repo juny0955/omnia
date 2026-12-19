@@ -120,4 +120,25 @@ class MemoryAdminApiTests {
 	private String adminAuth() {
 		return "Bearer " + adminTokens.issue().token();
 	}
+
+	@Test
+	void reviewRequiresAdminAndCurrentVersion() throws Exception {
+		String draft = """
+			{"draft":{"title":"첫 규칙","content":"내용","scope":"GLOBAL"}}""";
+		String body = send(post("/api/admin/memory"), draft).andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		String path = "/api/admin/memory/proposals/" + JsonPath.<String>read(body, "$.id");
+		String approve = """
+			{"version":1,"action":"APPROVE"}""";
+		UUID agent = agents.createAgent("review-" + UUID.randomUUID(), null, Set.of(Permission.MEMORY_READ));
+		mvc.perform(post(path).header(HttpHeaders.AUTHORIZATION, "Bearer " + agents.issueToken(agent, null).token())
+			.contentType(MediaType.APPLICATION_JSON).content(approve)).andExpect(status().is4xxClientError());
+		read(path).andExpect(status().isOk()).andExpect(jsonPath("$.outputs[0].title").value("첫 규칙"));
+		send(post(path + "/revision"), """
+			{"version":1,"draft":{"title":"수정","content":"내용","scope":"GLOBAL"}}""")
+			.andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+		send(post(path), approve).andExpect(status().isConflict());
+		send(post(path), approve.replace("1", "2")).andExpect(status().isNoContent());
+		read(path).andExpect(status().isNotFound());
+	}
 }

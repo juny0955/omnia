@@ -63,3 +63,27 @@ export const STATUS_ACTIONS: Record<string, string[]> = {
 }
 
 export const CONFIRM_ACTIONS = ['REJECT', 'ARCHIVE']
+
+export type Proposal = Memory & {
+  reason: string
+  before: string | null
+  action: string
+}
+
+export type ProposalDetail = Proposal & {
+  evidence: Experience[]
+  outputs: MemoryDraft[]
+  sources: { memoryId: string; version: number }[]
+  history: { version: number; event: string; actor: string; note: string | null; createdAt: string }[]
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const isUuid = (value: string) => UUID.test(value)
+
+export const PROPOSAL_ACTION_LABELS: Record<string, string> = {
+  CREATE: '새 메모리',
+  UPDATE: '수정',
+  MERGE: '병합',
+  SPLIT: '분할',
+  ARCHIVE: '보관',
+}
