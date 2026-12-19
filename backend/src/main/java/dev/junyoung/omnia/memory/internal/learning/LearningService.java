@@ -105,8 +105,11 @@ class LearningService implements MemoryLearning {
 			throw new IllegalStateException("학습 분석 호출에 실패했다", e);
 		}
 		Tally tally = new Tally();
-		for (LearningDecision.Finding f : LearningPolicy.validate(decision == null ? new LearningDecision(List.of()) : decision,
-			pending.size(), shown.size())) {
+		List<LearningDecision.Finding> suggested = decision == null ? List.of() : decision.findings();
+		List<LearningDecision.Finding> valid = LearningPolicy.validate(new LearningDecision(suggested), pending.size(), shown.size());
+		if (valid.size() < suggested.size())
+			log.warn("학습 제안 {}건 중 {}건을 검증에서 버렸다", suggested.size(), suggested.size() - valid.size());
+		for (LearningDecision.Finding f : valid) {
 			try {
 				apply(f, pending, shown, all, tally);
 			} catch (RuntimeException e) {

@@ -100,7 +100,9 @@ final class LearningPolicy {
 			boolean inRange = refs.size() == f.experiences().size()
 				&& refs.stream().allMatch(r -> r >= 0 && r < experiences) && refs.stream().noneMatch(used::contains);
 			boolean isNew = f.action().equals("NEW");
-			boolean ruleOk = isNew ? f.rule() == null : f.rule() != null && f.rule() >= 0 && f.rule() < rules;
+			// 출력 스키마에서 rule이 필수라 모델은 NEW에도 값을 채운다.
+			Integer rule = isNew ? null : f.rule();
+			boolean ruleOk = isNew || rule != null && rule >= 0 && rule < rules;
 			String title = f.title() == null ? "" : f.title().strip();
 			String content = f.content() == null ? "" : f.content().strip();
 			String reason = f.reason() == null ? "" : f.reason().strip();
@@ -109,7 +111,7 @@ final class LearningPolicy {
 			if (!inRange || !ruleOk || !textOk)
 				continue;
 			used.addAll(refs);
-			valid.add(new LearningDecision.Finding(f.action(), refs, title, content, f.rule(), f.explicit(), reason));
+			valid.add(new LearningDecision.Finding(f.action(), refs, title, content, rule, f.explicit(), reason));
 		}
 		return valid;
 	}
