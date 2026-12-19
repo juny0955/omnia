@@ -22,6 +22,7 @@ Claude Code 같은 외부 에이전트가 MCP로 정보를 제출하면, 내부 
 
 ## 핵심 기능
 
+- **개인 메모리** — 경험에서 발견한 규칙을 검토하고 승인하면 해당 범위의 에이전트가 조회합니다. [메모리 설정](docs/development.md#개인-메모리)
 - **정보 수집** — MCP로 제출한 정보를 Inbox에 모읍니다.
 - **자동 큐레이션** — 내부 에이전트가 Inbox를 지식 문서와 프로젝트 문서로 정리합니다.
 - **지식 검색** — 에이전트가 MCP로 문서를 검색하고 읽습니다.
@@ -112,6 +113,8 @@ claude mcp add --transport http --scope user omnia http://<호스트>:8080/mcp \
 | `memory_observe` | 경험 요약 제출 | `memory:observe` |
 | `memory_search` | 활성 규칙 검색 | `memory:read` |
 | `memory_feedback` | 적용한 메모리의 결과(도움·무관·오류·낡음·교정·미적용) 보고 | `memory:read`, `memory:observe` |
+| `memory_proposal_list`, `memory_proposal_get` | 적용 범위에 맞는 검토 대기 제안과 근거 조회 | `project:read`, `memory:read`, `memory:review` |
+| `memory_proposal_revise`, `memory_proposal_review` | 신규 후보의 수정안 작성과 검토 의견 기록. 최종 처리는 대시보드나 `omnia review`에서 관리자 인증 후 진행 | `project:read`, `memory:read`, `memory:review` |
 | `project_list`, `project_get`, `project_context` | 프로젝트 목록, 상세, 작업 시작에 필요한 맥락 조회 | `project:read` |
 | `project_document_list`, `project_document_get` | 프로젝트 문서 목록과 본문 조회 | `project:read` |
 | `project_task_list`, `project_task_get` | 작업 목록과 상세, 하위 작업, 기록 조회 | `project:read` |

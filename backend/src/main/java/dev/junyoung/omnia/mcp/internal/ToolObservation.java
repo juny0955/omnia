@@ -1,5 +1,8 @@
 package dev.junyoung.omnia.mcp.internal;
 
+import java.util.List;
+import java.util.Map;
+
 import org.aopalliance.intercept.MethodInterceptor;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.aop.Advisor;
@@ -42,6 +45,7 @@ class ToolObservation {
 						case ProjectListResult r -> r.projects().size();
 						case ProjectDocumentListResult r -> r.documents().size();
 						case ProjectTaskListResult r -> r.tasks().size();
+						case Map<?, ?> r when r.get("proposals") instanceof List<?> l -> l.size();
 						case null, default -> null;
 					};
 				} catch (Exception ignored) {

@@ -74,13 +74,34 @@ fn login(root: &Path, server: String) -> Result<(), Box<dyn Error>> {
     println!("Login successful");
     Ok(())
 }
+fn admin_password() -> io::Result<String> {
+    if io::stdin().is_terminal() {
+        #[cfg(unix)]
+        {
+            use std::os::fd::AsRawFd;
+            if unsafe { libc::tcflush(io::stdin().as_raw_fd(), libc::TCIFLUSH) } == -1 {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        #[cfg(windows)]
+        {
+            use windows_sys::Win32::System::Console::{
+                FlushConsoleInputBuffer, GetStdHandle, STD_INPUT_HANDLE,
+            };
+            if unsafe { FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE)) } == 0 {
+                return Err(io::Error::last_os_error());
+            }
+        }
+    }
+    rpassword::prompt_password("Admin password: ")
+}
 fn run() -> Result<(), Box<dyn Error>> {
     omnia::update::cleanup_old();
     let mut args = env::args().skip(1);
     match args.next().as_deref() {
         None | Some("-h" | "--help" | "help") if args.len() == 0 => {
             println!(
-                "Usage:\n  omnia login [--no-sync] <server-url>\n  omnia sync [--force]\n  omnia import <skill-folder>... [--target common|claude-code|codex]\n  omnia update [--version <tag>]\n  omnia --version"
+                "Usage:\n  omnia login [--no-sync] <server-url>\n  omnia sync [--force]\n  omnia import <skill-folder>... [--target common|claude-code|codex]\n  omnia review\n  omnia update [--version <tag>]\n  omnia --version"
             );
             Ok(())
         }
@@ -154,37 +175,30 @@ fn run() -> Result<(), Box<dyn Error>> {
                 &paths,
                 target,
                 io::stdin().is_terminal() && io::stdout().is_terminal(),
-                || {
-                    if io::stdin().is_terminal() {
-                        #[cfg(unix)]
-                        {
-                            use std::os::fd::AsRawFd;
-                            if unsafe { libc::tcflush(io::stdin().as_raw_fd(), libc::TCIFLUSH) }
-                                == -1
-                            {
-                                return Err(io::Error::last_os_error());
-                            }
-                        }
-                        #[cfg(windows)]
-                        {
-                            use windows_sys::Win32::System::Console::{
-                                FlushConsoleInputBuffer, GetStdHandle, STD_INPUT_HANDLE,
-                            };
-                            if unsafe { FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE)) }
-                                == 0
-                            {
-                                return Err(io::Error::last_os_error());
-                            }
-                        }
-                    }
-                    rpassword::prompt_password("Admin password: ")
-                },
+                admin_password,
                 || {
                     eprintln!("Import and allow these skills on this machine? [y/N] ");
                     let mut answer = String::new();
                     io::stdin().read_line(&mut answer).is_ok()
                         && answer.trim().eq_ignore_ascii_case("y")
                 },
+            )
+        }
+        Some("review") => {
+            if args.next().is_some() {
+                return Err("usage: omnia review".into());
+            }
+            if !(io::stdin().is_terminal() && io::stdout().is_terminal()) {
+                return Err("review requires an interactive terminal".into());
+            }
+            let credentials: Credentials =
+                serde_json::from_slice(&fs::read(home()?.join(".omnia/credentials.json"))?)?;
+            omnia::review::run(
+                &credentials.server,
+                &client()?,
+                admin_password,
+                &mut io::stdin().lock(),
+                &mut io::stdout(),
             )
         }
         Some("sync") => {

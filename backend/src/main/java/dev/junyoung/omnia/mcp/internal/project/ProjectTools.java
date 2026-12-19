@@ -15,6 +15,7 @@ import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.mcp.internal.CurrentAgent;
 import dev.junyoung.omnia.mcp.internal.memory.MemoryAudienceResolver;
 import dev.junyoung.omnia.memory.MemoryService;
+import dev.junyoung.omnia.mcp.internal.memory.MemoryProposals;
 import dev.junyoung.omnia.project.ProjectDocumentNotFoundException;
 import dev.junyoung.omnia.project.ProjectNotFoundException;
 import dev.junyoung.omnia.project.TaskNotFoundException;
@@ -64,6 +65,7 @@ public class ProjectTools {
 	private final TaskNoteWriter noteWriter;
 	private final MemoryService memories;
 	private final MemoryAudienceResolver audiences;
+	private final MemoryProposals memoryProposals;
 
 	@McpTool(
 		name = "project_list",
@@ -112,6 +114,9 @@ public class ProjectTools {
 			작업을 시작하면 project_task_update로 IN_PROGRESS로 바꾼다. IN_PROGRESS는 진행 표시이며 다른 에이전트의 작업을 막는 잠금이 아니다.
 			진행 중에는 PROGRESS·BLOCKER, 중단하거나 넘길 때는 한 일·남은 일·주의할 점을 HANDOFF로 남긴다.
 			완료하면 RESULT를 남기고 DONE으로 바꾼다. 대화 전문이나 비밀값은 기록하지 않는다.
+			memoryProposals에 검토 대기 메모리 제안의 유형별 건수(pendingByType)와 아직 안내하지 않은 건수(newCount)가 있을 수 있다.
+			작업을 시작할 때는 중요한 충돌이 있을 때만 알리고, 작업 중에는 알리지 않는다. 완료할 때 newCount가 0보다 클 때만 새 건수를 한 번 안내한다.
+			같은 제안은 version이 바뀌기 전에는 다시 알리지 않는다. 사용자가 요청하면 memory_proposal_list로 목록을 보여 준다.
 			""",
 		generateOutputSchema = true,
 		annotations = @McpAnnotations(
@@ -123,12 +128,17 @@ public class ProjectTools {
 	public Map<String, Object> projectContext(
 		@McpToolParam(description = "project_list가 돌려준 프로젝트 id") String projectId) {
 		return projectCall(() -> {
-			ProjectContext context = contexts.get(uuid("projectId", projectId));
+			UUID id = uuid("projectId", projectId);
+			ProjectContext context = contexts.get(id);
 			// 공개 결과의 null 필드를 유지할 수 있도록 객체 스키마를 사용한다.
 			Map<String, Object> output = JSON.convertValue(context, CONTEXT_OUTPUT);
 			var agent = CurrentAgent.get();
 			if (agent.permissions().contains(Permission.MEMORY_READ)) {
 				output.put("memories", memories.search(audiences.resolve(agent, context.project().id(), null), null));
+			}
+			var notice = memoryProposals.notice(CurrentAgent.get(), id);
+			if (notice != null) {
+				output.put("memoryProposals", notice);
 			}
 			return output;
 		});
