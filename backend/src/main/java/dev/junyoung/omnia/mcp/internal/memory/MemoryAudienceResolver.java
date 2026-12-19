@@ -6,8 +6,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.agent.Permission;
-import dev.junyoung.omnia.agent.administration.AgentAdministration;
-import dev.junyoung.omnia.agent.administration.AgentSummary;
 import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 import dev.junyoung.omnia.agent.directory.AgentDirectory;
 import dev.junyoung.omnia.memory.MemoryAudience;
@@ -23,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class MemoryAudienceResolver {
 
 	private final AgentDirectory directory;
-	private final AgentAdministration agents;
+	private final org.springframework.core.env.Environment environment;
 	private final ProjectReader projects;
 	private final TaskReader tasks;
 
@@ -43,10 +41,7 @@ public class MemoryAudienceResolver {
 				throw new TaskNotFoundException(taskId);
 			}
 		}
-		// tool은 서버에 신뢰할 수 있는 값이 없어 항상 null이다. 에이전트를 찾지 못하면 거부한다.
-		UUID machineId = agents.listAgents().stream().filter(a -> a.id().equals(caller.agentId()))
-			.map(AgentSummary::machineId).findFirst()
-			.orElseThrow(() -> new AccessDeniedException("에이전트 정보를 확인할 수 없다"));
-		return new MemoryAudience(caller.agentId(), projectId, machineId, null);
+		String tool = environment.getProperty("omnia.memory.tools." + caller.agentId());
+		return new MemoryAudience(caller.agentId(), projectId, profile.machineId(), tool);
 	}
 }

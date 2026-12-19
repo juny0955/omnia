@@ -76,7 +76,7 @@ public class MemoryTools {
 		@McpToolParam(description = "찾을 내용. 생략하면 적용되는 모든 규칙.", required = false) String query,
 		@McpToolParam(description = "프로젝트 id", required = false) String projectId,
 		@McpToolParam(description = "projectId 프로젝트에 속한 작업 id", required = false) String taskId) {
-		return call(() -> new MemorySearchResult(search(query, uuid("projectId", projectId), uuid("taskId", taskId))));
+		return call(() -> MemorySearchResult.from(search(query, uuid("projectId", projectId), uuid("taskId", taskId))));
 	}
 
 	private List<MemoryView> search(String query, UUID projectId, UUID taskId) {
