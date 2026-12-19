@@ -29,6 +29,9 @@ export function RunDetail({ id, onClose }: { id: string; onClose: () => void }) 
           <p>
             토큰 {run.inputTokens.toLocaleString()} / {run.outputTokens.toLocaleString()}
           </p>
+          {run.learning && (
+            <p>경험 분석 {run.learning.examined}건 · 후보 {run.learning.proposed} · 중복 {run.learning.duplicates} · 기존 후보에 추가 {run.learning.attached} · 검토 신호 {run.learning.findings} · 억제 {run.learning.suppressed} · 보류 {run.learning.deferred}</p>
+          )}
           {run.errorMessage && (
             <p className={run.status === 'FAILED' || run.status === 'ABORTED' ? 'error break' : 'note break curation-run-notice'}>
               {run.errorMessage}

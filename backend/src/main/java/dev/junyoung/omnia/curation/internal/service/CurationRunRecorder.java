@@ -11,6 +11,7 @@ import dev.junyoung.omnia.curation.internal.model.ItemRecord;
 import dev.junyoung.omnia.curation.internal.model.RunStart;
 import dev.junyoung.omnia.curation.internal.model.RunStatus;
 import dev.junyoung.omnia.curation.internal.repository.CurationRunRepository;
+import dev.junyoung.omnia.memory.learning.LearningReport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,6 +31,10 @@ public class CurationRunRecorder {
 
 	public void recordItem(UUID runId, ItemRecord item) {
 		runs.insertItem(runId, item);
+	}
+
+	public void recordLearning(UUID runId, LearningReport report) {
+		runs.insertLearning(runId, report);
 	}
 
 	/** 이미 끝난 실행이면 false. */

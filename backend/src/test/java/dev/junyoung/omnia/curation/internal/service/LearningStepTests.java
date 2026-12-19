@@ -28,15 +28,15 @@ class LearningStepTests {
 	void doesNotOpenModelWithoutInput() {
 		when(learning.analyze(any())).thenReturn(new LearningReport(2, 2, 0, 0, 0, 0, 0));
 
-		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(5))).isFalse();
+		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(5))).isEqualTo(new LearningReport(2, 2, 0, 0, 0, 0, 0));
 		verifyNoInteractions(executor);
 	}
 
 	@Test
-	@DisplayName("새 경험을 분석했으면 true를 돌려준다")
+	@DisplayName("새 경험 분석 결과를 돌려준다")
 	void reportsAnalysis() {
 		when(learning.analyze(any())).thenReturn(new LearningReport(3, 1, 1, 0, 0, 0, 1));
 
-		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(5))).isTrue();
+		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(5))).isEqualTo(new LearningReport(3, 1, 1, 0, 0, 0, 1));
 	}
 }

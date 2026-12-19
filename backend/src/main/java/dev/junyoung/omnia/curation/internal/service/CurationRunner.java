@@ -132,7 +132,7 @@ public class CurationRunner {
 				return prompt;
 			}, Duration.ofSeconds(setting.itemTimeoutSeconds()), tuningSnapshot);
 			boolean processed = processItems(runId, setting, context);
-			processed |= learn(setting, processed);
+			processed |= learn(runId, setting, processed);
 			return processed
 				? finish(runId, RunStatus.SUCCEEDED, null)
 				: finish(runId, RunStatus.SKIPPED, "처리할 항목이 없습니다");
@@ -150,9 +150,17 @@ public class CurationRunner {
 	}
 
 	/** 새 경험을 분석했으면 true. 항목을 이미 처리했다면 분석 실패가 실행 전체를 실패시키지 않는다. */
-	private boolean learn(CurationSetting setting, boolean itemsProcessed) {
+	private boolean learn(UUID runId, CurationSetting setting, boolean itemsProcessed) {
 		try {
-			return learning.run(setting.llmModelId(), Duration.ofSeconds(setting.itemTimeoutSeconds()));
+			var report = learning.run(setting.llmModelId(), Duration.ofSeconds(setting.itemTimeoutSeconds()));
+			if (report.examined() > 0) {
+				try {
+					recorder.recordLearning(runId, report);
+				} catch (RuntimeException e) {
+					log.warn("메모리 학습 분석 결과 저장에 실패했다: run={}", runId, e);
+				}
+			}
+			return report.analyzed();
 		} catch (RuntimeException e) {
 			if (!itemsProcessed)
 				throw e;
