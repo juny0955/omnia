@@ -27,6 +27,7 @@ import dev.junyoung.omnia.mcp.internal.memory.MemoryProposals;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryAudience;
 import dev.junyoung.omnia.memory.MemoryDraft;
+import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.ProposalService;
 import dev.junyoung.omnia.memory.ProposalView;
 
@@ -40,7 +41,7 @@ class MemoryProposalsTests {
 		Permission.MEMORY_REVIEW, Permission.PROJECT_READ));
 	ProposalService service = mock(ProposalService.class);
 	MemoryAudienceResolver resolver = mock(MemoryAudienceResolver.class);
-	MemoryProposals proposals = new MemoryProposals(service, resolver);
+	MemoryProposals proposals = new MemoryProposals(service, resolver, mock(MemoryService.class));
 
 	@BeforeEach
 	void setUp() {

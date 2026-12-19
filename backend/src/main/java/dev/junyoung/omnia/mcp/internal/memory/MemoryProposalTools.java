@@ -29,7 +29,7 @@ public class MemoryProposalTools {
 	@McpTool(
 		name = "memory_proposal_list",
 		description = """
-			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안(CREATE)을 돌려준다. 다른 범위의 제안은 보이지 않는다.
+			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안을 돌려준다. 신규 후보(CREATE)와 같은 범위의 유지보수(EDIT, MERGE, SPLIT, SUSPEND, ARCHIVE) 제안만 보이고, 범위 변경이나 다른 범위의 제안은 보이지 않는다.
 			사용자가 목록을 요청했을 때 호출한다. 작업 시작 때는 project_context의 중요한 충돌만, 작업 중에는 알리지 않고, 완료할 때 새 건수만 안내한다.
 			""",
 		generateOutputSchema = true,
@@ -59,7 +59,7 @@ public class MemoryProposalTools {
 	@McpTool(
 		name = "memory_proposal_revise",
 		description = """
-			후보 상태 제안의 제목과 본문을 고친 수정안으로 바꾼다. 범위는 바꿀 수 없다.
+			신규 후보(CREATE) 제안의 제목과 본문을 고친 수정안으로 바꾼다. 범위는 바꿀 수 없다.
 			memory_proposal_get으로 읽은 최신 version을 넣는다. 충돌하면 다시 조회한 뒤 재시도한다.
 			수정한 제안은 다시 검토 대기가 된다. 확정은 관리자가 한다.
 			""",

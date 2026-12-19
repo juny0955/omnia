@@ -57,6 +57,9 @@ class MemoryProposalToolTests {
 	MemoryService memory;
 
 	@Autowired
+	dev.junyoung.omnia.memory.MaintenanceService maintenance;
+
+	@Autowired
 	ProjectWriter projects;
 
 	@Autowired
@@ -206,6 +209,61 @@ class MemoryProposalToolTests {
 			.andExpect(jsonPath(CONTENT + ".memoryProposals.newCount").value(0));
 		success(reviewer, "project_context", Map.of("projectId", projectB))
 			.andExpect(jsonPath(CONTENT + ".memoryProposals.newCount").value(1));
+	}
+
+	@Test
+	@DisplayName("같은 범위의 유지보수 제안만 보이고 SCOPE·범위가 바뀐 원본·다른 범위는 숨기며 유형별로 센다")
+	void maintenanceVisibility() throws Exception {
+		MemoryView own = active("PROJECT", projectA.toString());
+		MemoryView global = active("GLOBAL", null);
+		MemoryView foreign = active("PROJECT", projectB.toString());
+		MemoryView moved = active("PROJECT", projectA.toString());
+		MemoryView scoped = active("PROJECT", projectA.toString());
+		var archive = maintenance("ARCHIVE", List.of(own), List.of());
+		var edit = maintenance("EDIT", List.of(global), List.of(new MemoryDraft("고침", "본문2", "GLOBAL", null)));
+		maintenance("ARCHIVE", List.of(foreign), List.of());
+		maintenance("SCOPE", List.of(scoped), List.of(new MemoryDraft("옮김", "본문", "GLOBAL", null)));
+		maintenance("SUSPEND", List.of(moved), List.of());
+		var movedDraft = memory.change(moved.id(), moved.version(), "EDIT", new MemoryDraft("옮김", "본문", "GLOBAL", null));
+		memory.change(movedDraft.id(), movedDraft.version(), "APPROVE", null);
+
+		success(reviewer, "memory_proposal_list", Map.of("projectId", projectA))
+			.andExpect(jsonPath(CONTENT + ".proposals.length()").value(2))
+			.andExpect(jsonPath(CONTENT + ".proposals[?(@.id=='" + archive.id() + "')].action").value("ARCHIVE"))
+			.andExpect(jsonPath(CONTENT + ".proposals[?(@.id=='" + edit.id() + "')].action").value("EDIT"));
+		success(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", archive.id()))
+			.andExpect(jsonPath(CONTENT + ".before").value(containsString(own.id().toString())));
+		success(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", archive.id(),
+			"version", archive.version(), "action", "REJECT"))
+			.andExpect(jsonPath(CONTENT + ".finalized").value(false));
+		failure(reviewer, "memory_proposal_revise", Map.of("projectId", projectA, "id", edit.id(),
+			"version", edit.version(), "title", "t", "content", "c"));
+		success(reviewer, "project_context", Map.of("projectId", projectA))
+			.andExpect(jsonPath(CONTENT + ".memoryProposals.pendingByType.ARCHIVE").value(1))
+			.andExpect(jsonPath(CONTENT + ".memoryProposals.pendingByType.EDIT").value(1))
+			.andExpect(jsonPath(CONTENT + ".memoryProposals.pendingByType.SCOPE").doesNotExist());
+		for (var hidden : maintenanceHidden) {
+			failure(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", hidden));
+		}
+	}
+
+	private final List<UUID> maintenanceHidden = new java.util.ArrayList<>();
+
+	private MemoryView active(String scope, String scopeKey) {
+		MemoryView c = candidate(scope, scopeKey, List.of());
+		return memory.change(c.id(), c.version(), "APPROVE", null);
+	}
+
+	private dev.junyoung.omnia.memory.ProposalView maintenance(String action, List<MemoryView> sources,
+		List<MemoryDraft> outputs) {
+		var view = this.maintenance.create(new dev.junyoung.omnia.memory.MaintenanceRequest(action, "ADMIN", "정리",
+			sources.stream().map(m -> new dev.junyoung.omnia.memory.SourceRef(m.id(), m.version())).toList(), outputs,
+			List.of()));
+		if (!List.of("ARCHIVE", "EDIT").contains(action) || sources.get(0).scopeKey() != null
+			&& !sources.get(0).scopeKey().equals(projectA.toString())) {
+			maintenanceHidden.add(view.id());
+		}
+		return view;
 	}
 
 	private MemoryView candidate(String scope, String scopeKey, List<UUID> evidence) {
