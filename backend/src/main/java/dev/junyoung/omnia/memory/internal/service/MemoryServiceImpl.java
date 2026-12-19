@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import dev.junyoung.omnia.memory.ExperienceListItem;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryAudience;
 import dev.junyoung.omnia.memory.MemoryDraft;
@@ -117,9 +118,18 @@ class MemoryServiceImpl implements MemoryService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<ExperienceView> experiences() {
-		return jdbc.sql("SELECT * FROM memory.experience ORDER BY created_at DESC, id LIMIT :limit")
-			.param("limit", MAX_LIST).query(MemoryServiceImpl::experience).list();
+	public List<ExperienceListItem> experiences() {
+		return jdbc.sql("""
+				SELECT x.*, (EXISTS (SELECT 1 FROM memory.learning_experience l
+				                     WHERE l.experience_id = x.id AND (l.resolution IS NOT NULL OR l.status = 'DUPLICATE'))
+				          OR EXISTS (SELECT 1 FROM memory.evidence v WHERE v.experience_id = x.id)) AS processed
+				FROM memory.experience x ORDER BY x.created_at DESC, x.id LIMIT :limit
+				""")
+			.param("limit", MAX_LIST).query((rs, n) -> {
+				ExperienceView e = experience(rs, n);
+				return new ExperienceListItem(e.id(), e.type(), e.context(), e.observation(), e.feedback(),
+					e.projectId(), e.taskId(), e.agentId(), rs.getBoolean("processed"));
+			}).list();
 	}
 
 	@Override

@@ -12,7 +12,7 @@ public interface MemoryService {
 
 	List<MemoryView> list();
 
-	List<ExperienceView> experiences();
+	List<ExperienceListItem> experiences();
 
 	List<ExperienceView> evidence(UUID id);
 

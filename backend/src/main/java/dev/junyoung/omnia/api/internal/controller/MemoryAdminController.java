@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.junyoung.omnia.memory.ExperienceListItem;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
@@ -35,7 +36,7 @@ class MemoryAdminController {
 	}
 
 	@GetMapping("/experiences")
-	List<ExperienceView> experiences() {
+	List<ExperienceListItem> experiences() {
 		return memory.experiences();
 	}
 

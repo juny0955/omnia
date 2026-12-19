@@ -57,7 +57,8 @@ class MemoryAdminApiTests {
 			"스테이징을 먼저 확인한다", null, null, agentId));
 
 		read("/api/admin/memory/experiences").andExpect(status().isOk())
-			.andExpect(jsonPath("$[?(@.id=='" + experience + "')]").isNotEmpty());
+			.andExpect(jsonPath("$[?(@.id=='" + experience + "')]").isNotEmpty())
+			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].processed").value(false));
 		String created = send(post("/api/admin/memory"), """
 			{"draft":{"title":"스테이징 확인","content":"배포 전에 스테이징을 확인한다","scope":"GLOBAL","scopeKey":null},
 			"experienceIds":["%s"]}""".formatted(experience))
@@ -67,6 +68,8 @@ class MemoryAdminApiTests {
 		String id = JsonPath.read(created, "$.id");
 		int version = JsonPath.read(created, "$.version");
 
+		read("/api/admin/memory/experiences")
+			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].processed").value(true));
 		read("/api/admin/memory/" + id + "/evidence").andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].id").value(experience.toString()));
 		String approved = send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"APPROVE\"}".formatted(version))
