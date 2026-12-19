@@ -19,6 +19,9 @@ export type Experience = {
   agentId: string | null
 }
 
+// processed는 경험 목록 API에만 있다.
+export type ListedExperience = Experience & { processed: boolean }
+
 export type MemoryDraft = { title: string; content: string; scope: string; scopeKey: string | null }
 
 export const SCOPE_LABELS: Record<string, string> = {

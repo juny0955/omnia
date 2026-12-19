@@ -3,15 +3,34 @@ import { useResource } from '../api/useResource.ts'
 import { ListStatus } from '../components/ListStatus.tsx'
 import { CandidateDialog } from './CandidateDialog.tsx'
 import { ExperienceItem } from './ExperienceItem.tsx'
-import type { Experience } from './types.ts'
+import type { ListedExperience } from './types.ts'
 
 export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
-  const experiences = useResource<Experience[]>('/api/admin/memory/experiences')
+  const experiences = useResource<ListedExperience[]>('/api/admin/memory/experiences')
+  const [filter, setFilter] = useState('UNPROCESSED')
   const [checked, setChecked] = useState<string[]>([])
   const [creating, setCreating] = useState(false)
+  const visible = experiences.data?.filter(
+    (experience) => filter === 'ALL' || experience.processed === (filter === 'PROCESSED'),
+  )
 
   return (
     <>
+      <div className="inbox-toolbar filter-toolbar">
+        <select
+          className="input pill"
+          aria-label="처리 상태"
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value)
+            setChecked([])
+          }}
+        >
+          <option value="UNPROCESSED">미처리</option>
+          <option value="PROCESSED">처리됨</option>
+          <option value="ALL">전체</option>
+        </select>
+      </div>
       <div className="actions">
         <button
           type="button"
@@ -25,11 +44,11 @@ export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
       <ListStatus
         loading={experiences.loading}
         error={experiences.error}
-        empty={experiences.data?.length === 0}
+        empty={visible?.length === 0}
         emptyText="경험이 없습니다."
       />
       <ul className="card-list">
-        {experiences.data?.map((experience) => (
+        {visible?.map((experience) => (
           <li key={experience.id}>
             <label className="check">
               <input
