@@ -23,6 +23,8 @@ public interface ProposalService {
 	/** 산출물이 하나인 제안만 고칠 수 있다. 버전이 올라가므로 이전 승인은 무효가 된다. */
 	ProposalView revise(UUID id, int version, MemoryDraft draft);
 
+	ProposalView revise(UUID id, int version, MemoryDraft draft, UUID agentId);
+
 	/** 에이전트의 승인·거절 의견만 이력에 남긴다. 상태·내용·버전은 바뀌지 않는다. */
 	ProposalView recordIntent(UUID id, int version, String action, UUID agentId);
 }

@@ -100,7 +100,7 @@ class MemoryProposalsTests {
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> proposals.revise(caller, projectId, other.id(), 1, "t", "c"))
 			.isInstanceOf(IllegalArgumentException.class);
-		verify(service, never()).revise(any(), anyInt(), any());
+		verify(service, never()).revise(any(), anyInt(), any(), any());
 	}
 
 	@Test
@@ -108,11 +108,11 @@ class MemoryProposalsTests {
 	void reviseKeepsScope() {
 		var proposal = view("PROJECT", projectId.toString(), "CREATE", 2, List.of());
 		when(service.get(proposal.id())).thenReturn(proposal);
-		when(service.revise(any(), anyInt(), any())).thenReturn(proposal);
+		when(service.revise(any(), anyInt(), any(), any())).thenReturn(proposal);
 
 		proposals.revise(caller, projectId, proposal.id(), 2, "새 제목", "새 본문");
 
-		verify(service).revise(proposal.id(), 2, new MemoryDraft("새 제목", "새 본문", "PROJECT", projectId.toString()));
+		verify(service).revise(proposal.id(), 2, new MemoryDraft("새 제목", "새 본문", "PROJECT", projectId.toString()), agentId);
 		assertThatThrownBy(() -> proposals.revise(caller, projectId, proposal.id(), 1, "t", "c"))
 			.isInstanceOf(ConcurrentModificationException.class);
 	}

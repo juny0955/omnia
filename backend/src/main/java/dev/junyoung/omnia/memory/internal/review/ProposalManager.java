@@ -197,6 +197,12 @@ class ProposalManager implements ProposalService, MaintenanceService {
 	@Override
 	@Transactional
 	public ProposalView revise(UUID id, int version, MemoryDraft draft) {
+		return revise(id, version, draft, null);
+	}
+
+	@Override
+	@Transactional
+	public ProposalView revise(UUID id, int version, MemoryDraft draft, UUID agentId) {
 		Optional<Row> found = lockRow(id);
 		if (found.isEmpty()) {
 			MemoryView m = candidate(id).orElseThrow(() -> new ProposalNotFoundException(id));
@@ -204,9 +210,11 @@ class ProposalManager implements ProposalService, MaintenanceService {
 				throw new ConcurrentModificationException("이미 바뀐 제안이다: " + id);
 			}
 			MemoryView edited = memory.change(id, version, "EDIT", draft);
-			event(id, edited.version(), "REVISED", ADMIN, null);
+			event(id, edited.version(), "REVISED", agentId == null ? ADMIN : "AGENT:" + agentId, null);
 			return candidateView(edited, memory.evidence(id));
 		}
+		if (agentId != null)
+			throw new IllegalArgumentException("에이전트는 신규 후보만 수정할 수 있다");
 		Row row = pendingRow(found.get(), version);
 		List<MemoryDraft> outputs = outputs(id);
 		if (outputs.size() != 1) {

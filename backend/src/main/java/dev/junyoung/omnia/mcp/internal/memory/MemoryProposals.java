@@ -63,7 +63,7 @@ public class MemoryProposals {
 		}
 		// 범위는 원본 값을 그대로 쓴다. 갱신은 version 조건으로 서버에서 다시 검사한다.
 		ProposalView revised = proposals.revise(id, version,
-			new MemoryDraft(title, content, current.scope(), current.scopeKey()));
+			new MemoryDraft(title, content, current.scope(), current.scopeKey()), caller.agentId());
 		return detail(audience, revised);
 	}
 
