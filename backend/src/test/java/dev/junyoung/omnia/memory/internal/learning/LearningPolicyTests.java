@@ -119,7 +119,6 @@ class LearningPolicyTests {
 			finding("NEW", List.of(5), null, "제목", "본문"),
 			finding("DELETE", List.of(1), null, "제목", "본문"),
 			finding("NEW", List.of(1), null, " ", "본문"),
-			finding("NEW", List.of(1), 0, "제목", "본문"),
 			finding("SUPPORT", List.of(1), null, "", ""),
 			finding("SUPPORT", List.of(1), 3, "", ""),
 			finding("CONFLICT", List.of(1, 1), 0, "", ""),
@@ -128,6 +127,14 @@ class LearningPolicyTests {
 		List<Finding> valid = LearningPolicy.validate(decision, 2, 1);
 
 		assertThat(valid).extracting(Finding::action).containsExactly("NEW", "CONFLICT");
+	}
+
+	@Test
+	@DisplayName("새 규칙 제안은 모델이 채운 규칙 번호를 무시한다")
+	void ignoresRuleOfNewFinding() {
+		var decision = new LearningDecision(List.of(finding("NEW", List.of(0), 0, "제목", "본문")));
+
+		assertThat(LearningPolicy.validate(decision, 1, 0)).singleElement().extracting(Finding::rule).isNull();
 	}
 
 	@Test
