@@ -225,6 +225,10 @@ class CurationAdminApiTests {
 		String detail = getJson(BASE + "/runs/" + runId).andExpect(status().isOk()).andReturn().getResponse()
 			.getContentAsString();
 		assertThat(JsonPath.<String>read(detail, "$.run.status")).isEqualTo("SKIPPED");
+		assertThat(JsonPath.<Object>read(detail, "$.run.learning")).isNull();
+		String list = getJson(BASE + "/runs").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<List<Object>>read(list, "$[?(@.id == '" + runId + "')].learning"))
+			.containsExactly((Object)null);
 		assertThat(JsonPath.<String>read(detail, "$.run.triggerType")).isEqualTo("MANUAL");
 		assertThat(JsonPath.<String>read(detail, "$.run.errorMessage")).contains("꺼져 있습니다");
 		assertThat(JsonPath.<List<Object>>read(detail, "$.items")).isEmpty();
@@ -262,13 +266,24 @@ class CurationAdminApiTests {
 		jdbc.sql("INSERT INTO curation.run_instruction (run_id, domain, version) VALUES (?, 'KNOWLEDGE', 2)")
 			.param(runId).update();
 
+		jdbc.sql("INSERT INTO curation.run_learning VALUES (?, 9, 1, 2, 3, 4, 5, 6)").param(runId).update();
+
 		String list = getJson(BASE + "/runs?status=succeeded").andExpect(status().isOk()).andReturn().getResponse()
 			.getContentAsString();
 		assertThat(JsonPath.<List<String>>read(list, "$[*].id")).contains(runId.toString());
+		assertThat(JsonPath.<List<Integer>>read(list, "$[?(@.id == '" + runId + "')].learning.examined"))
+			.containsExactly(9);
 
 		String detail = getJson(BASE + "/runs/" + runId).andExpect(status().isOk()).andReturn().getResponse()
 			.getContentAsString();
 		assertThat(JsonPath.<String>read(detail, "$.run.model")).isEqualTo("test-model");
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.examined")).isEqualTo(9);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.duplicates")).isEqualTo(1);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.proposed")).isEqualTo(2);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.attached")).isEqualTo(3);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.findings")).isEqualTo(4);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.suppressed")).isEqualTo(5);
+		assertThat(JsonPath.<Integer>read(detail, "$.run.learning.deferred")).isEqualTo(6);
 		assertThat(JsonPath.<Integer>read(detail, "$.run.succeededItems")).isEqualTo(1);
 		assertThat(JsonPath.<Integer>read(detail, "$.run.inputTokens")).isEqualTo(10);
 		assertThat(JsonPath.<List<String>>read(detail, "$.items[*].result")).containsExactly("COMPLETED");

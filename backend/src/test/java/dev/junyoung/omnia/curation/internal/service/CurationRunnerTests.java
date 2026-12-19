@@ -67,6 +67,7 @@ class CurationRunnerTests {
 	@BeforeEach
 	void setUp() throws Exception {
 		when(decisionSettings.enabled()).thenReturn(true);
+		when(learning.run(any(), any())).thenReturn(dev.junyoung.omnia.memory.learning.LearningReport.EMPTY);
 		runner = runnerWith(CurationProperties.defaults());
 		when(recorder.start(any())).thenReturn(runId);
 		when(recorder.recordModel(any(), any())).thenReturn(true);
@@ -287,9 +288,29 @@ class CurationRunnerTests {
 	@DisplayName("항목이 없어도 새 경험을 분석했으면 성공으로 끝낸다")
 	void succeedsWhenOnlyLearningRan() {
 		when(processor.processNext(any())).thenReturn(Optional.empty());
-		when(learning.run(eq(modelId), any())).thenReturn(true);
+		when(learning.run(eq(modelId), any())).thenReturn(new dev.junyoung.omnia.memory.learning.LearningReport(3, 1, 1, 0, 0, 0, 1));
 
 		assertThat(runner.run(TriggerType.SCHEDULE).status()).isEqualTo(RunStatus.SUCCEEDED);
+	}
+
+	@Test
+	@DisplayName("분석 결과 저장 실패는 실행 상태를 바꾸지 않는다")
+	void learningStorageFailureDoesNotFailRun() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		var report = new dev.junyoung.omnia.memory.learning.LearningReport(3, 1, 1, 0, 0, 0, 1);
+		when(learning.run(eq(modelId), any())).thenReturn(report);
+		org.mockito.Mockito.doThrow(new IllegalStateException("저장 실패")).when(recorder).recordLearning(runId, report);
+		assertThat(runner.run(TriggerType.MANUAL).status()).isEqualTo(RunStatus.SUCCEEDED);
+	}
+
+	@Test
+	@DisplayName("중복만 있는 분석도 기록하지만 실행 상태는 건너뜀이다")
+	void duplicateOnlyLearningIsRecorded() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		var report = new dev.junyoung.omnia.memory.learning.LearningReport(2, 2, 0, 0, 0, 0, 0);
+		when(learning.run(eq(modelId), any())).thenReturn(report);
+		assertThat(runner.run(TriggerType.MANUAL).status()).isEqualTo(RunStatus.SKIPPED);
+		verify(recorder).recordLearning(runId, report);
 	}
 
 	@Test

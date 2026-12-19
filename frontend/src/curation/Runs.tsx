@@ -102,6 +102,7 @@ export function Runs() {
                 <th>상태</th>
                 <th>트리거</th>
                 <th>성공 / 실패</th>
+                <th>경험 분석</th>
                 <th>토큰 (입력 / 출력)</th>
                 <th>사유</th>
               </tr>
@@ -119,6 +120,7 @@ export function Runs() {
                   <td>
                     {run.succeededItems} / {run.failedItems}
                   </td>
+                  <td>{run.learning ? `${run.learning.examined}건 · 후보 ${run.learning.proposed}` : '-'}</td>
                   <td>
                     {run.inputTokens.toLocaleString()} / {run.outputTokens.toLocaleString()}
                   </td>

@@ -177,6 +177,22 @@ class CurationRunRecorderTests {
 	}
 
 	@Test
+	@DisplayName("경험 분석을 저장하고 목록과 상세에서 조회하며 분석이 없으면 null이다")
+	void recordsLearning() {
+		UUID id = recorder.start(start());
+		UUID empty = recorder.start(start());
+		var report = new dev.junyoung.omnia.memory.learning.LearningReport(9, 1, 2, 3, 4, 5, 6);
+		recorder.recordLearning(id, report);
+		var expected = new dev.junyoung.omnia.curation.history.CurationRunLearning(9, 1, 2, 3, 4, 5, 6);
+		assertThat(history.get(id).run().learning()).isEqualTo(expected);
+		assertThat(history.get(empty).run().learning()).isNull();
+		assertThat(history.list(new CurationRunQuery(null, null, null))).filteredOn(r -> r.id().equals(id))
+			.singleElement().satisfies(r -> assertThat(r.learning()).isEqualTo(expected));
+		assertThat(history.list(new CurationRunQuery(null, null, null))).filteredOn(r -> r.id().equals(empty))
+			.singleElement().satisfies(r -> assertThat(r.learning()).isNull());
+	}
+
+	@Test
 	@DisplayName("없는 실행 이력은 찾을 수 없고 잘못된 조건은 거부한다")
 	void historyErrors() {
 		assertThatThrownBy(() -> history.get(UUID.randomUUID())).isInstanceOf(CurationRunNotFoundException.class);

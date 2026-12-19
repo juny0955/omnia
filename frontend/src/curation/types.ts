@@ -27,7 +27,9 @@ export type Run = Pick<
   | 'outputTokens'
   | 'errorMessage'
   | 'model'
->
+> & {
+  learning: { examined: number; duplicates: number; proposed: number; attached: number; findings: number; suppressed: number; deferred: number } | null
+}
 export type Detail = {
   run: Run
   instructions: { domain: string; version: number | null }[]

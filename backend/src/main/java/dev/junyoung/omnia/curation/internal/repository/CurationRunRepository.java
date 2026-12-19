@@ -10,11 +10,13 @@ import java.util.UUID;
 import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import dev.junyoung.omnia.curation.administration.InstructionDomain;
 import dev.junyoung.omnia.curation.internal.model.ItemRecord;
 import dev.junyoung.omnia.curation.internal.model.RunStart;
 import dev.junyoung.omnia.curation.internal.model.RunStatus;
+import dev.junyoung.omnia.memory.learning.LearningReport;
 import lombok.RequiredArgsConstructor;
 
 @Repository
@@ -22,6 +24,13 @@ import lombok.RequiredArgsConstructor;
 public class CurationRunRepository {
 
 	private final DSLContext dsl;
+	private final JdbcClient jdbc;
+
+	public void insertLearning(UUID runId, LearningReport report) {
+		jdbc.sql("INSERT INTO curation.run_learning VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+			.params(runId, report.examined(), report.duplicates(), report.proposed(), report.attached(),
+				report.findings(), report.suppressed(), report.deferred()).update();
+	}
 
 	public UUID insert(RunStart start) {
 		return dsl.insertInto(RUN)
