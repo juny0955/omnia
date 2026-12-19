@@ -59,6 +59,7 @@ class CurationRunnerTests {
 	PromptTemplates templates = mock(PromptTemplates.class);
 	ItemProcessor processor = mock(ItemProcessor.class);
 	ExecutorService runExecutor = mock(ExecutorService.class);
+	LearningStep learning = mock(LearningStep.class);
 	UUID runId = UUID.randomUUID();
 	UUID modelId = UUID.randomUUID();
 	CurationRunner runner;
@@ -82,7 +83,7 @@ class CurationRunnerTests {
 		var tuning = mock(CurationTuningService.class);
 		when(tuning.snapshot()).thenReturn(new TuningSnapshot(true, 0.3, 0.7, 0.7, properties.maxConsecutiveFailures(), properties.maxChanges()));
 		return new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, decisionSettings,
-			runExecutor);
+			runExecutor, learning);
 	}
 
 	@Test
@@ -92,7 +93,7 @@ class CurationRunnerTests {
 		var first = new TuningSnapshot(true, 0.3, 0.7, 0.7, 3, 20);
 		var second = new TuningSnapshot(false, 0.5, 0.8, 0.8, 2, 4);
 		when(tuning.snapshot()).thenReturn(first, second);
-		runner = new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, decisionSettings, runExecutor);
+		runner = new CurationRunner(settings, recorder, agents, executor, instructions, templates, processor, tuning, decisionSettings, runExecutor, learning);
 		when(processor.processNext(any())).thenReturn(Optional.empty());
 		runner.runInBackground(TriggerType.MANUAL);
 		runner.runInBackground(TriggerType.MANUAL);
@@ -280,6 +281,33 @@ class CurationRunnerTests {
 
 		assertThat(result.status()).isEqualTo(RunStatus.SKIPPED);
 		verify(recorder).finish(runId, RunStatus.SKIPPED, "처리할 항목이 없습니다");
+	}
+
+	@Test
+	@DisplayName("항목이 없어도 새 경험을 분석했으면 성공으로 끝낸다")
+	void succeedsWhenOnlyLearningRan() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		when(learning.run(eq(modelId), any())).thenReturn(true);
+
+		assertThat(runner.run(TriggerType.SCHEDULE).status()).isEqualTo(RunStatus.SUCCEEDED);
+	}
+
+	@Test
+	@DisplayName("항목이 없을 때 학습 분석이 실패하면 실행을 실패로 끝낸다")
+	void failsWhenOnlyLearningFailed() {
+		when(processor.processNext(any())).thenReturn(Optional.empty());
+		when(learning.run(eq(modelId), any())).thenThrow(new IllegalStateException("모델 오류"));
+
+		assertThat(runner.run(TriggerType.SCHEDULE).status()).isEqualTo(RunStatus.FAILED);
+	}
+
+	@Test
+	@DisplayName("항목을 처리한 실행은 학습 분석이 실패해도 성공으로 끝낸다")
+	void learningFailureDoesNotFailProcessedRun() {
+		when(processor.processNext(any())).thenReturn(Optional.of(record(ItemOutcome.SUCCEEDED)), Optional.empty());
+		when(learning.run(eq(modelId), any())).thenThrow(new IllegalStateException("모델 오류"));
+
+		assertThat(runner.run(TriggerType.SCHEDULE).status()).isEqualTo(RunStatus.SUCCEEDED);
 	}
 
 	@Test

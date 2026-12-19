@@ -53,6 +53,7 @@ public class CurationRunner {
 	private final CurationTuningService tuning;
 	private final DecisionSettings decisionSettings;
 	private final ExecutorService curationRunExecutor;
+	private final LearningStep learning;
 
 	/** 실행이 끝날 때까지 호출한 스레드에서 처리한다. 건너뛰거나 실패해도 예외 대신 이력으로 남긴다. */
 	public RunResult run(TriggerType triggerType) {
@@ -131,6 +132,7 @@ public class CurationRunner {
 				return prompt;
 			}, Duration.ofSeconds(setting.itemTimeoutSeconds()), tuningSnapshot);
 			boolean processed = processItems(runId, setting, context);
+			processed |= learn(setting, processed);
 			return processed
 				? finish(runId, RunStatus.SUCCEEDED, null)
 				: finish(runId, RunStatus.SKIPPED, "처리할 항목이 없습니다");
@@ -145,6 +147,18 @@ public class CurationRunner {
 	private RunResult failed(UUID runId, Exception e) {
 		log.warn("큐레이션 실행 실패: run={}", runId, e);
 		return finish(runId, RunStatus.FAILED, e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
+	}
+
+	/** 새 경험을 분석했으면 true. 항목을 이미 처리했다면 분석 실패가 실행 전체를 실패시키지 않는다. */
+	private boolean learn(CurationSetting setting, boolean itemsProcessed) {
+		try {
+			return learning.run(setting.llmModelId(), Duration.ofSeconds(setting.itemTimeoutSeconds()));
+		} catch (RuntimeException e) {
+			if (!itemsProcessed)
+				throw e;
+			log.warn("메모리 학습 분석에 실패했다", e);
+			return false;
+		}
 	}
 
 	/** 하나라도 처리했으면 true. */
