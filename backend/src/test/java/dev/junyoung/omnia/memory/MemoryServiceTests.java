@@ -91,6 +91,31 @@ class MemoryServiceTests {
 	}
 
 	@Test
+	@DisplayName("경험 목록의 processed는 결론·중복·근거 연결일 때만 true다")
+	void marksProcessedExperiences() {
+		UUID untouched = experience("미분석");
+		UUID held = experience("보류");
+		UUID resolved = experience("결론");
+		UUID duplicate = experience("중복");
+		UUID linked = experience("근거");
+		learning(held, "COUNTED", null);
+		learning(resolved, "COUNTED", "SUPPRESSED");
+		learning(duplicate, "DUPLICATE", null);
+		service.propose(global("mem-processed"), List.of(linked));
+
+		assertThat(service.experiences()).filteredOn(x -> Set.of(untouched, held, resolved, duplicate, linked).contains(x.id()))
+			.extracting(ExperienceListItem::id, ExperienceListItem::processed)
+			.containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(untouched, false),
+				org.assertj.core.groups.Tuple.tuple(held, false), org.assertj.core.groups.Tuple.tuple(resolved, true),
+				org.assertj.core.groups.Tuple.tuple(duplicate, true), org.assertj.core.groups.Tuple.tuple(linked, true));
+	}
+
+	private void learning(UUID id, String status, String resolution) {
+		jdbc.sql("INSERT INTO memory.learning_experience (experience_id, dedup_key, task_key, status, resolution) VALUES (:id, :id::text, 't', :s, :r)")
+			.param("id", id).param("s", status).param("r", resolution).update();
+	}
+
+	@Test
 	@DisplayName("승인된 기억만 범위에 맞는 대상에게 검색된다")
 	void searchesActiveByAudience() {
 		UUID project = UUID.randomUUID();
