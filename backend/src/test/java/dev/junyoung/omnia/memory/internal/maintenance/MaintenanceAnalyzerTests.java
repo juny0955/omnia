@@ -128,6 +128,36 @@ class MaintenanceAnalyzerTests {
 	}
 
 	@Test
+	@DisplayName("GLOBAL 범위 변경은 LLM의 범위 키를 무시한다")
+	void globalScopeIgnoresKey() throws Exception {
+		finding();
+		when(llm.decide(any(), any())).thenReturn(new MaintenanceDecision("SCOPE", "범위 변경", List.of(id),
+			List.of(new MaintenanceDecision.Output("제목", "내용", "GLOBAL", ""))));
+
+		assertThat(analyzer.analyze(llm, 5)).isEqualTo(1);
+
+		ArgumentCaptor<MaintenanceRequest> captor = ArgumentCaptor.forClass(MaintenanceRequest.class);
+		verify(maintenance).create(captor.capture());
+		assertThat(captor.getValue().outputs().get(0).scopeKey()).isNull();
+	}
+
+	@Test
+	@DisplayName("전역 외 범위의 빈 키는 검증에 전달한다")
+	void scopedKeyIsPreserved() throws Exception {
+		finding();
+		for (String scope : List.of("PROJECT", "MACHINE", "TOOL")) {
+			when(llm.decide(any(), any())).thenReturn(new MaintenanceDecision("SCOPE", "범위 변경", List.of(id),
+				List.of(new MaintenanceDecision.Output("제목", "내용", scope, ""))));
+			analyzer.analyze(llm, 5);
+		}
+
+		ArgumentCaptor<MaintenanceRequest> captor = ArgumentCaptor.forClass(MaintenanceRequest.class);
+		verify(maintenance, org.mockito.Mockito.times(3)).create(captor.capture());
+		assertThat(captor.getAllValues()).allSatisfy(request ->
+			assertThat(request.outputs().get(0).scopeKey()).isEmpty());
+	}
+
+	@Test
 	@DisplayName("MERGE는 같은 범위 후보를 명시한 버전으로 묶는다")
 	void mergesWithCandidateVersion() throws Exception {
 		finding();

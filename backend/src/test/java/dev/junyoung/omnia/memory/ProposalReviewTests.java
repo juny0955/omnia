@@ -168,6 +168,16 @@ class ProposalReviewTests {
 	}
 
 	@Test
+	@DisplayName("전역 외 범위는 빈 키를 거부한다")
+	void scopedOutputRequiresKey() {
+		MemoryView a = active("규칙");
+		for (String scope : List.of("PROJECT", "MACHINE", "TOOL")) {
+			assertThatThrownBy(() -> propose("SCOPE", List.of(a), List.of(draft("규칙", scope, ""))))
+				.isInstanceOf(IllegalArgumentException.class);
+		}
+	}
+
+	@Test
 	@DisplayName("범위가 다르거나 활성이 아닌 원본은 병합할 수 없다")
 	void invalidSources() {
 		MemoryView a = active("규칙");

@@ -184,7 +184,7 @@ class MaintenanceAnalyzer implements MaintenanceAnalysis {
 			.map(id -> new SourceRef(id, id.equals(target.id()) ? target.version() : candidates.get(id).version())).toList();
 		List<MemoryDraft> outputs = decision.outputs() == null ? List.of() : decision.outputs().stream()
 			.map(o -> o == null ? null : "SCOPE".equals(action)
-				? new MemoryDraft(o.title(), o.content(), o.scope(), o.scopeKey())
+				? new MemoryDraft(o.title(), o.content(), o.scope(), "GLOBAL".equals(o.scope()) ? null : o.scopeKey())
 				: new MemoryDraft(o.title(), o.content(), target.scope(), target.scopeKey()))
 			.filter(Objects::nonNull).toList();
 		List<UUID> experiences = item.evidence().stream().map(ExperienceView::id).toList();
