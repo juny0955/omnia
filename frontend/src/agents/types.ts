@@ -17,6 +17,8 @@ export const PERMISSIONS = [
   'decision:evaluate',
   'project:read',
   'project:task:write',
+  'memory:read',
+  'memory:observe',
 ]
 
 export type TokenSummary = {
