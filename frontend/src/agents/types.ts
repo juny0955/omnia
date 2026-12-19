@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   'project:task:write',
   'memory:read',
   'memory:observe',
+  'memory:review',
 ]
 
 export type TokenSummary = {

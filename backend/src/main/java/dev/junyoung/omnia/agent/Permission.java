@@ -14,7 +14,8 @@ public enum Permission {
 	PROJECT_READ("project:read"),
 	PROJECT_TASK_WRITE("project:task:write"),
 	MEMORY_READ("memory:read"),
-	MEMORY_OBSERVE("memory:observe");
+	MEMORY_OBSERVE("memory:observe"),
+	MEMORY_REVIEW("memory:review");
 
 	private final String value;
 
