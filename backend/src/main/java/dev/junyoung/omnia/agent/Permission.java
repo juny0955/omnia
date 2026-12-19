@@ -12,7 +12,9 @@ public enum Permission {
 	KNOWLEDGE_READ("knowledge:read"),
 	DECISION_EVALUATE("decision:evaluate"),
 	PROJECT_READ("project:read"),
-	PROJECT_TASK_WRITE("project:task:write");
+	PROJECT_TASK_WRITE("project:task:write"),
+	MEMORY_READ("memory:read"),
+	MEMORY_OBSERVE("memory:observe");
 
 	private final String value;
 
