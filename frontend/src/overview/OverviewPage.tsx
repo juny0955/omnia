@@ -9,6 +9,7 @@ import type { Run } from '../executions/types.ts'
 import type { InboxStats } from '../inbox/types.ts'
 import type { Telemetry } from '../monitoring/types.ts'
 import type { Project } from '../project/types.ts'
+import { PROPOSAL_ACTION_LABELS, SCOPE_LABELS, type Memory, type Proposal } from '../memory/types.ts'
 import { formatDate, type DocumentSummary, type KnowledgeStats } from '../knowledge/types.ts'
 
 const rate = (part: number, total: number) => total ? `${(part / total * 100).toFixed(1)}%` : '—'
@@ -33,9 +34,12 @@ export function OverviewPage() {
     .slice(0, 5)
   const projects = useResource<Project[]>('/api/admin/projects')
   const busy = projects.data?.filter((project) => project.status === 'ACTIVE' && project.taskCounts.inProgress + project.taskCounts.blocked > 0)
+  const proposals = useResource<Proposal[]>('/api/admin/memory/proposals')
+  const memories = useResource<Memory[]>('/api/admin/memory')
+  const projectName = (id: string) => projects.data?.find((project) => project.id === id)?.name ?? id
   const t = telemetry.data
   const topTools = t ? [...t.tools].sort((a, b) => b.calls - a.calls).slice(0, 3) : []
-  const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error || projects.error
+  const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error || projects.error || proposals.error || memories.error
 
   const stats = [
     { label: 'Inbox 처리 대기', value: inbox.data?.pending, to: '/inbox' },
@@ -65,6 +69,35 @@ export function OverviewPage() {
           </dl>
         ))}
       </div>
+
+      <section className="overview-section">
+        <header>
+          <h2>메모리</h2>
+          <Link to="/memory">모두 보기</Link>
+        </header>
+        <dl className="stats stat-cards overview-stats">
+          <div>
+            <dt>검토 대기</dt>
+            <dd>{proposals.data?.length ?? '-'}</dd>
+          </div>
+          <div>
+            <dt>활성 규칙</dt>
+            <dd>{memories.data ? memories.data.filter((memory) => memory.status === 'ACTIVE').length : '-'}</dd>
+          </div>
+        </dl>
+        {proposals.data?.length === 0 && <p className="note">검토할 제안이 없습니다.</p>}
+        {proposals.data?.slice(0, 5).map((proposal) => (
+          <Link key={proposal.id} className="overview-row" to={`/memory?proposal=${proposal.id}`}>
+            <span>{proposal.title}</span>
+            <small>
+              {PROPOSAL_ACTION_LABELS[proposal.action] ?? proposal.action} ·{' '}
+              {proposal.scope === 'PROJECT' && proposal.scopeKey
+                ? projectName(proposal.scopeKey)
+                : (SCOPE_LABELS[proposal.scope] ?? proposal.scope)}
+            </small>
+          </Link>
+        ))}
+      </section>
 
       <section className="overview-section">
         <header>

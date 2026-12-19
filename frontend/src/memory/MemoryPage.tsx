@@ -5,6 +5,7 @@ import { Tabs } from '../components/Tabs.tsx'
 import { ExperiencesTab } from './ExperiencesTab.tsx'
 import { MemoriesTab } from './MemoriesTab.tsx'
 import { ProposalsTab } from './ProposalsTab.tsx'
+import { ProjectsProvider } from './projects.tsx'
 import { isUuid } from './types.ts'
 
 const TABS = ['메모리', '경험', '제안'] as const
@@ -18,6 +19,7 @@ export function MemoryPage() {
   const tab = rawProposal ? '제안' : selectedTab
   // 탭 전환 시 각 탭이 새로 마운트되어 목록을 다시 읽는다.
   return (
+    <ProjectsProvider>
     <div className="panel-page inbox-page">
       <PageHeader title="Memory" />
       <Tabs
@@ -42,5 +44,6 @@ export function MemoryPage() {
         />
       )}
     </div>
+    </ProjectsProvider>
   )
 }

@@ -19,6 +19,9 @@ export type Experience = {
   agentId: string | null
 }
 
+// processed는 경험 목록 API에만 있다.
+export type ListedExperience = Experience & { processed: boolean }
+
 export type MemoryDraft = { title: string; content: string; scope: string; scopeKey: string | null }
 
 export const SCOPE_LABELS: Record<string, string> = {
@@ -82,8 +85,10 @@ export const isUuid = (value: string) => UUID.test(value)
 
 export const PROPOSAL_ACTION_LABELS: Record<string, string> = {
   CREATE: '새 메모리',
-  UPDATE: '수정',
+  EDIT: '수정',
+  SCOPE: '범위 변경',
   MERGE: '병합',
   SPLIT: '분할',
+  SUSPEND: '중지',
   ARCHIVE: '보관',
 }
