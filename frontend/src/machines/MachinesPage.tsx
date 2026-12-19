@@ -19,6 +19,8 @@ const permissionNames: Record<string, string> = {
   'decision:evaluate': '판단 도구 사용',
   'project:read': '프로젝트 조회',
   'project:task:write': '프로젝트 작업 변경',
+  'memory:read': '메모리 조회',
+  'memory:observe': '경험 기록',
 }
 
 type Editing =

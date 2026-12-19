@@ -94,11 +94,11 @@ public class AgentRepository {
 			.map(Permission::from)
 			.flatMap(Optional::stream)
 			.collect(Collectors.toUnmodifiableSet());
-		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.TYPE, AGENT_.STATUS)
+		return dsl.select(AGENT_.ID, AGENT_.NAME, AGENT_.TYPE, AGENT_.STATUS, AGENT_.MACHINE_ID)
 			.from(AGENT_)
 			.where(AGENT_.ID.eq(agentId))
 			.fetchOptional(r -> new AgentProfile(r.value1(), r.value2(), AgentType.valueOf(r.value3()),
-				AgentStatus.valueOf(r.value4()), permissions));
+				AgentStatus.valueOf(r.value4()), permissions, r.value5()));
 	}
 
 	public Optional<AgentType> findType(UUID agentId) {

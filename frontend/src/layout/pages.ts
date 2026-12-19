@@ -7,6 +7,7 @@ import {
   Inbox,
   LayoutDashboard,
   Library,
+  MemoryStick,
   Monitor,
   Settings,
   Sparkles,
@@ -27,6 +28,7 @@ export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[
       { path: '/curation', title: 'Curation', icon: Sparkles },
       { path: '/knowledge', title: 'Knowledge', icon: BookOpen },
       { path: '/tags', title: 'Tags', icon: Tags },
+      { path: '/memory', title: 'Memory', icon: MemoryStick },
     ],
   },
   {

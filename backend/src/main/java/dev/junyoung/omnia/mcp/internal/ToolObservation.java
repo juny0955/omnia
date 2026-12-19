@@ -12,6 +12,7 @@ import org.springframework.beans.factory.config.BeanDefinition;
 
 import dev.junyoung.omnia.mcp.internal.knowledge.KnowledgeSearchResult;
 import dev.junyoung.omnia.mcp.internal.knowledge.KnowledgeTagsResult;
+import dev.junyoung.omnia.mcp.internal.memory.MemorySearchResult;
 import dev.junyoung.omnia.mcp.internal.project.ProjectDocumentListResult;
 import dev.junyoung.omnia.mcp.internal.project.ProjectListResult;
 import dev.junyoung.omnia.mcp.internal.project.ProjectTaskListResult;
@@ -36,6 +37,7 @@ class ToolObservation {
 				try {
 					if (state != null) state.count = switch (result) {
 						case KnowledgeSearchResult r -> r.documents().size();
+						case MemorySearchResult r -> r.memories().size();
 						case KnowledgeTagsResult r -> r.tags().size();
 						case ProjectListResult r -> r.projects().size();
 						case ProjectDocumentListResult r -> r.documents().size();

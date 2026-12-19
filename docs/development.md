@@ -64,3 +64,11 @@ npm run dev
 `GET /api/machine/assets`는 접근 가능한 자산의 `{id, type, name, target, version}` 배열을 반환하고,
 `GET /api/machine/assets/{id}`는 최신 버전의 `{type, name, target, version, files}`를 반환한다.
 접근할 수 없거나 존재하지 않는 자산은 404를 반환한다.
+
+## 개인 메모리
+
+Machines에서 에이전트별로 경험 제출(`memory:observe`)과 활성 기억 조회(`memory:read`) 권한을 선택합니다. 기본값은 둘 다 꺼짐입니다. `memory_observe`에는 교정이나 선호를 요약해서 보내세요. 비밀값, 개인 정보, 대화 전문을 보내지 마세요. 서버의 패턴 검사는 일부 인증 정보만 식별합니다.
+
+Memory의 경험 탭에서 근거를 선택해 후보를 만들고 메모리 탭에서 적용 범위와 내용을 확인한 뒤 승인합니다. 수정하면 재승인이 필요합니다. 중지하거나 보관한 기억은 조회에서 제외됩니다.
+
+`memory_search`와 `project_context`는 권한과 범위가 맞는 활성 기억을 최대 20개 반환합니다. 프로젝트 기억에는 프로젝트 UUID와 `project:read`가 필요합니다. 머신은 에이전트에 연결된 머신 UUID로 확인합니다. 도구 전용 기억은 서버 설정 `omnia.memory.tools.<에이전트 UUID>`에 도구 이름을 지정한 전용 에이전트에서만 적용됩니다. 여러 도구가 한 토큰을 공유하면 구분할 수 없습니다.

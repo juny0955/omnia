@@ -7,7 +7,11 @@ import dev.junyoung.omnia.agent.AgentStatus;
 import dev.junyoung.omnia.agent.AgentType;
 import dev.junyoung.omnia.agent.Permission;
 
-public record AgentProfile(UUID id, String name, AgentType type, AgentStatus status, Set<Permission> permissions) {
+public record AgentProfile(UUID id, String name, AgentType type, AgentStatus status, Set<Permission> permissions, UUID machineId) {
+
+	public AgentProfile(UUID id, String name, AgentType type, AgentStatus status, Set<Permission> permissions) {
+		this(id, name, type, status, permissions, null);
+	}
 
 	public AgentProfile {
 		permissions = Set.copyOf(permissions);

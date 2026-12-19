@@ -13,6 +13,7 @@ import { TagsPage } from './knowledge/TagsPage.tsx'
 import { AppLayout } from './layout/AppLayout.tsx'
 import { PAGES } from './layout/pages.ts'
 import { MachinesPage } from './machines/MachinesPage.tsx'
+import { MemoryPage } from './memory/MemoryPage.tsx'
 import { MonitoringPage } from './monitoring/MonitoringPage.tsx'
 import { ModelsPage } from './models/ModelsPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
@@ -32,6 +33,7 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/curation': <CurationPage />,
   '/knowledge': <KnowledgePage />,
   '/tags': <TagsPage />,
+  '/memory': <MemoryPage />,
   '/projects': <ProjectsPage />,
   '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
