@@ -17,6 +17,7 @@ import dev.junyoung.omnia.agent.authentication.AuthenticatedAgent;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryAudience;
 import dev.junyoung.omnia.memory.MemoryDraft;
+import dev.junyoung.omnia.memory.ProposalNotFoundException;
 import dev.junyoung.omnia.memory.ProposalService;
 import dev.junyoung.omnia.memory.ProposalView;
 import lombok.RequiredArgsConstructor;
@@ -36,8 +37,8 @@ public class MemoryProposals {
 
 	private final ProposalService proposals;
 	private final MemoryAudienceResolver resolver;
-	// 에이전트마다 안내한 제안 id와 version. 재시작하면 한 번 더 안내할 뿐이라 메모리에만 둔다.
-	private final Map<UUID, Map<UUID, Integer>> announced = new ConcurrentHashMap<>();
+	// 에이전트·프로젝트마다 안내한 제안 id와 version. 재시작하면 한 번 더 안내할 뿐이라 메모리에만 둔다.
+	private final Map<AnnounceKey, Map<UUID, Integer>> announced = new ConcurrentHashMap<>();
 
 	public ProposalListResult list(AuthenticatedAgent caller, UUID projectId) {
 		MemoryAudience audience = audience(caller, projectId);
@@ -89,13 +90,14 @@ public class MemoryProposals {
 			return null;
 		}
 		List<ProposalView> pending = visible(audience);
+		var key = new AnnounceKey(caller.agentId(), projectId);
 		if (pending.isEmpty()) {
-			announced.remove(caller.agentId());
+			announced.remove(key);
 			return null;
 		}
 		Map<UUID, Integer> current = new HashMap<>();
 		pending.forEach(p -> current.put(p.id(), p.version()));
-		Map<UUID, Integer> before = announced.put(caller.agentId(), current);
+		Map<UUID, Integer> before = announced.put(key, current);
 		int fresh = (int) current.entrySet().stream()
 			.filter(e -> before == null || !Objects.equals(before.get(e.getKey()), e.getValue())).count();
 		return new ProposalNotice(Map.of(CREATE, pending.size()), fresh);
@@ -116,7 +118,7 @@ public class MemoryProposals {
 		ProposalView proposal;
 		try {
 			proposal = proposals.get(id);
-		} catch (IllegalArgumentException e) {
+		} catch (IllegalArgumentException | ProposalNotFoundException e) {
 			proposal = null;
 		}
 		if (proposal == null || !isVisible(audience, proposal)) {
@@ -125,7 +127,7 @@ public class MemoryProposals {
 		return proposal;
 	}
 
-	// 여러 범위를 바꾸는 유지보수 제안과 TOOL 범위(서버가 호출 도구를 모른다)는 보이지 않는다.
+	// 여러 범위를 바꾸는 유지보수 제안은 보이지 않는다. TOOL 범위는 서버가 아는 audience.tool과 같을 때만 보인다.
 	private static boolean isVisible(MemoryAudience audience, ProposalView p) {
 		if (!CREATE.equals(p.action()) || !"CANDIDATE".equals(p.status()) || p.scope() == null) {
 			return false;
@@ -134,6 +136,7 @@ public class MemoryProposals {
 			case "GLOBAL" -> p.scopeKey() == null;
 			case "PROJECT" -> audience.projectId() != null && audience.projectId().toString().equals(p.scopeKey());
 			case "MACHINE" -> audience.machineId() != null && audience.machineId().toString().equals(p.scopeKey());
+			case "TOOL" -> audience.tool() != null && audience.tool().equals(p.scopeKey());
 			default -> false;
 		};
 	}
@@ -148,6 +151,9 @@ public class MemoryProposals {
 	private static ProposalResult result(ProposalView p, List<ExperienceView> evidence) {
 		return new ProposalResult(p.id(), p.title(), p.content(), p.scope(), p.scopeKey(), p.status(), p.version(),
 			p.action(), p.reason(), p.before(), evidence, reviewUrl(p.id()));
+	}
+
+	private record AnnounceKey(UUID agentId, UUID projectId) {
 	}
 
 	static String reviewUrl(UUID id) {

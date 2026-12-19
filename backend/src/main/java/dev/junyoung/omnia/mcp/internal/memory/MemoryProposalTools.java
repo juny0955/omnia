@@ -1,5 +1,6 @@
 package dev.junyoung.omnia.mcp.internal.memory;
 
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -10,12 +11,18 @@ import org.springframework.stereotype.Component;
 
 import dev.junyoung.omnia.mcp.internal.CurrentAgent;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @RequiredArgsConstructor
 public class MemoryProposalTools {
 
 	private static final String AUTH = "hasAuthority('memory:read') and hasAuthority('memory:review') and hasAuthority('project:read')";
+
+	private static final JsonMapper JSON = JsonMapper.builder().build();
+	private static final TypeReference<Map<String, Object>> OUTPUT = new TypeReference<>() {
+	};
 
 	private final MemoryProposals proposals;
 
@@ -29,9 +36,9 @@ public class MemoryProposalTools {
 		annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize(AUTH)
-	public ProposalListResult memoryProposalList(
+	public Map<String, Object> memoryProposalList(
 		@McpToolParam(description = "project_list가 돌려준 프로젝트 id") String projectId) {
-		return proposals.list(CurrentAgent.get(), uuid("projectId", projectId));
+		return output(proposals.list(CurrentAgent.get(), uuid("projectId", projectId)));
 	}
 
 	@McpTool(
@@ -43,10 +50,10 @@ public class MemoryProposalTools {
 		annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize(AUTH)
-	public ProposalResult memoryProposalGet(
+	public Map<String, Object> memoryProposalGet(
 		@McpToolParam(description = "프로젝트 id") String projectId,
 		@McpToolParam(description = "memory_proposal_list가 돌려준 제안 id") String id) {
-		return proposals.get(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id));
+		return output(proposals.get(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id)));
 	}
 
 	@McpTool(
@@ -60,14 +67,14 @@ public class MemoryProposalTools {
 		annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false,
 			openWorldHint = false))
 	@PreAuthorize(AUTH)
-	public ProposalResult memoryProposalRevise(
+	public Map<String, Object> memoryProposalRevise(
 		@McpToolParam(description = "프로젝트 id") String projectId,
 		@McpToolParam(description = "제안 id") String id,
 		@McpToolParam(description = "memory_proposal_get으로 확인한 최신 version") Integer version,
 		@McpToolParam(description = "새 제목") String title,
 		@McpToolParam(description = "새 본문. 대화 전문이나 비밀값은 적지 않는다.") String content) {
-		return proposals.revise(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id), version(version),
-			title, content);
+		return output(proposals.revise(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id),
+			version(version), title, content));
 	}
 
 	@McpTool(
@@ -80,13 +87,18 @@ public class MemoryProposalTools {
 		annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true,
 			openWorldHint = false))
 	@PreAuthorize(AUTH)
-	public ProposalIntentResult memoryProposalReview(
+	public Map<String, Object> memoryProposalReview(
 		@McpToolParam(description = "프로젝트 id") String projectId,
 		@McpToolParam(description = "제안 id") String id,
 		@McpToolParam(description = "memory_proposal_get으로 확인한 최신 version") Integer version,
 		@McpToolParam(description = "APPROVE 또는 REJECT") String action) {
-		return proposals.intent(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id), version(version),
-			action);
+		return output(proposals.intent(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id),
+			version(version), action));
+	}
+
+	// 타입 있는 출력은 null 필드(before, scopeKey 등)를 검증에서 거부하므로 객체 스키마로 돌려준다.
+	private static Map<String, Object> output(Object result) {
+		return JSON.convertValue(result, OUTPUT);
 	}
 
 	private static int version(Integer version) {
