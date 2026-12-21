@@ -35,7 +35,6 @@ final class FeedbackRules {
 			case "GLOBAL" -> true;
 			case "PROJECT" -> matches(scopeKey, audience.projectId());
 			case "MACHINE" -> matches(scopeKey, audience.machineId());
-			case "TOOL" -> audience.tool() != null && audience.tool().equals(scopeKey);
 			default -> false;
 		};
 	}

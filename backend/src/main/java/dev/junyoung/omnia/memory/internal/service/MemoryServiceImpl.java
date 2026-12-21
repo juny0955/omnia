@@ -35,7 +35,7 @@ class MemoryServiceImpl implements MemoryService {
 	static final int MAX_LIST = 500;
 	static final int SEARCH_LIMIT = 20;
 
-	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE", "TOOL");
+	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE");
 	private static final Set<String> TYPES = Set.of("PREFERENCE", "CORRECTION", "SUCCESS", "FAILURE", "EXCEPTION",
 		"FEEDBACK");
 	// 현재 상태 -> 액션 결과 상태. EDIT은 별도로 처리한다.
@@ -95,15 +95,13 @@ class MemoryServiceImpl implements MemoryService {
 				WHERE status = 'ACTIVE'
 				  AND (scope = 'GLOBAL'
 				    OR (scope = 'PROJECT' AND scope_key = :project)
-				    OR (scope = 'MACHINE' AND scope_key = :machine)
-				    OR (scope = 'TOOL' AND scope_key = :tool))
+				    OR (scope = 'MACHINE' AND scope_key = :machine))
 				  AND (lower(title) LIKE :like OR lower(content) LIKE :like)
 				ORDER BY updated_at DESC, id
 				LIMIT :limit
 				""")
 			.param("project", audience == null || audience.projectId() == null ? null : audience.projectId().toString())
 			.param("machine", audience == null || audience.machineId() == null ? null : audience.machineId().toString())
-			.param("tool", audience == null || audience.tool() == null ? null : audience.tool().strip().toLowerCase(Locale.ROOT))
 			.param("like", like)
 			.param("limit", SEARCH_LIMIT)
 			.query(MemoryServiceImpl::memory).list();
@@ -243,13 +241,6 @@ class MemoryServiceImpl implements MemoryService {
 		}
 		if (key == null || key.isBlank()) {
 			throw new IllegalArgumentException("scopeKey is required");
-		}
-		if (scope.equals("TOOL")) {
-			String tool = key.strip().toLowerCase(Locale.ROOT);
-			if (containsCredential(tool) || tool.length() > 100) {
-				throw new IllegalArgumentException("invalid tool scopeKey");
-			}
-			return tool;
 		}
 		try {
 			return UUID.fromString(key.strip()).toString();

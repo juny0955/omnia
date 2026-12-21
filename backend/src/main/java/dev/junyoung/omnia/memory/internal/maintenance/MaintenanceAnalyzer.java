@@ -54,7 +54,7 @@ class MaintenanceAnalyzer implements MaintenanceAnalysis {
 		EDIT 구체화·수정, SCOPE 적용 범위 변경, MERGE 중복 통합, SPLIT 분리, SUSPEND 충돌 검토를 위한 중지, ARCHIVE 폐기.
 		sourceIds에는 대상 기억 id와, MERGE일 때만 후보 목록의 id를 넣는다. 후보 밖의 id는 쓰지 않는다.
 		outputs는 EDIT·SCOPE은 1개, MERGE는 1개, SPLIT은 2개 이상, SUSPEND·ARCHIVE는 비운다.
-		SCOPE의 outputs만 scope(GLOBAL·PROJECT·MACHINE·TOOL)와 scopeKey를 쓰고, 다른 action은 비운다.
+		SCOPE의 outputs만 scope(GLOBAL·PROJECT·MACHINE)와 scopeKey를 쓰고, 다른 action은 비운다.
 		reason에는 변경이 필요한 이유를 한국어로 간결하게 쓴다.
 		""";
 

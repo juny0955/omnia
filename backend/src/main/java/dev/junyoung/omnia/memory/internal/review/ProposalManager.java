@@ -37,7 +37,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 class ProposalManager implements ProposalService, MaintenanceService {
 
-	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE", "TOOL");
+	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE");
 	private static final Set<String> ORIGINS = Set.of("ADMIN", "ANALYZER");
 	private static final String ADMIN = "ADMIN";
 	private static final String CREATE = "CREATE";

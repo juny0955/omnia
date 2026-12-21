@@ -118,10 +118,9 @@ class MemoryToolTests {
 	}
 
 	@Test
-	@DisplayName("전역 규칙은 projectId 없이 조회되고 기계·도구 범위는 서버가 아는 값으로만 맞춘다")
-	void scopesGlobalMachineAndTool() throws Exception {
+	@DisplayName("전역 규칙은 projectId 없이 조회되고 기계 범위는 서버가 아는 값으로만 맞춘다")
+	void scopesGlobalAndMachine() throws Exception {
 		activeRule("GLOBAL", null);
-		activeRule("TOOL", "claude-code");
 		UUID machine = machines.create("m-" + UUID.randomUUID(), null);
 		activeRule("MACHINE", machine.toString());
 		Agent onMachine = agent(Set.of(Permission.MEMORY_READ));
@@ -129,7 +128,7 @@ class MemoryToolTests {
 
 		search(onMachine, null).andExpect(jsonPath(CONTENT + ".memories.length()").value(2));
 		search(agent(Set.of(Permission.MEMORY_READ)), null).andExpect(jsonPath(CONTENT + ".memories.length()").value(1));
-		call(onMachine, "memory_search", Map.of("machineId", machine, "tool", "claude-code"))
+		call(onMachine, "memory_search", Map.of("machineId", machine))
 			.andExpect(jsonPath("$.result.isError").value(false))
 			.andExpect(jsonPath(CONTENT + ".memories.length()").value(2));
 	}

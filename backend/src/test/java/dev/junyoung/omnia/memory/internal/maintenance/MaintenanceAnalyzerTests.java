@@ -145,14 +145,14 @@ class MaintenanceAnalyzerTests {
 	@DisplayName("전역 외 범위의 빈 키는 검증에 전달한다")
 	void scopedKeyIsPreserved() throws Exception {
 		finding();
-		for (String scope : List.of("PROJECT", "MACHINE", "TOOL")) {
+		for (String scope : List.of("PROJECT", "MACHINE")) {
 			when(llm.decide(any(), any())).thenReturn(new MaintenanceDecision("SCOPE", "범위 변경", List.of(id),
 				List.of(new MaintenanceDecision.Output("제목", "내용", scope, ""))));
 			analyzer.analyze(llm, 5);
 		}
 
 		ArgumentCaptor<MaintenanceRequest> captor = ArgumentCaptor.forClass(MaintenanceRequest.class);
-		verify(maintenance, org.mockito.Mockito.times(3)).create(captor.capture());
+		verify(maintenance, org.mockito.Mockito.times(2)).create(captor.capture());
 		assertThat(captor.getAllValues()).allSatisfy(request ->
 			assertThat(request.outputs().get(0).scopeKey()).isEmpty());
 	}
