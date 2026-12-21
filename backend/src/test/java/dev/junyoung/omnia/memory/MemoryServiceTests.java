@@ -50,7 +50,7 @@ class MemoryServiceTests {
 		assertThat(m.status()).isEqualTo("CANDIDATE");
 		assertThat(m.version()).isEqualTo(1);
 		assertThat(service.evidence(m.id())).extracting(ExperienceView::id).containsExactly(e);
-		assertThat(service.search(new MemoryAudience(null, null, null, null), "mem-propose-lang")).isEmpty();
+		assertThat(service.search(new MemoryAudience(null, null, null), "mem-propose-lang")).isEmpty();
 		assertThat(service.list()).extracting(MemoryView::id).contains(m.id());
 	}
 
@@ -62,8 +62,6 @@ class MemoryServiceTests {
 		assertThatThrownBy(() -> service.propose(new MemoryDraft("t", "c", "GLOBAL", "x"), List.of()))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> service.propose(new MemoryDraft("t", "c", "PROJECT", "not-uuid"), List.of()))
-			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> service.propose(new MemoryDraft("t", "c", "TOOL", null), List.of()))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> service.propose(new MemoryDraft("t", "c", "OTHER", null), List.of()))
 			.isInstanceOf(IllegalArgumentException.class);
@@ -122,17 +120,15 @@ class MemoryServiceTests {
 		UUID machine = UUID.randomUUID();
 		MemoryView g = active(global("mem-search-global"));
 		MemoryView p = active(new MemoryDraft("mem-search-project", "프로젝트 규칙", "PROJECT", project.toString().toUpperCase()));
-		MemoryView t = active(new MemoryDraft("mem-search-tool", "도구 규칙", "TOOL", "Codex"));
 		MemoryView otherProject = active(new MemoryDraft("mem-search-other", "다른 프로젝트", "PROJECT", UUID.randomUUID().toString()));
 
-		var audience = new MemoryAudience(null, project, machine, "codex");
+		var audience = new MemoryAudience(null, project, machine);
 
 		assertThat(service.search(audience, "mem-search")).extracting(MemoryView::id)
-			.containsExactlyInAnyOrder(g.id(), p.id(), t.id())
+			.containsExactlyInAnyOrder(g.id(), p.id())
 			.doesNotContain(otherProject.id());
-		assertThat(service.search(audience, "MEM-SEARCH-TOOL")).extracting(MemoryView::id).containsExactly(t.id());
 		assertThat(service.search(audience, "%")).isEmpty();
-		assertThat(service.search(new MemoryAudience(null, null, null, null), "mem-search")).extracting(MemoryView::id)
+		assertThat(service.search(new MemoryAudience(null, null, null), "mem-search")).extracting(MemoryView::id)
 			.containsExactly(g.id());
 	}
 
@@ -140,7 +136,7 @@ class MemoryServiceTests {
 	@DisplayName("상태 전이를 지키고 정지된 기억은 검색에서 빠진다")
 	void enforcesTransitions() {
 		MemoryView m = active(global("mem-transition"));
-		var audience = new MemoryAudience(null, null, null, null);
+		var audience = new MemoryAudience(null, null, null);
 		assertThat(service.search(audience, "mem-transition")).hasSize(1);
 
 		assertThatThrownBy(() -> service.change(m.id(), m.version(), "APPROVE", null))
@@ -173,7 +169,7 @@ class MemoryServiceTests {
 
 		assertThat(edited.status()).isEqualTo("CANDIDATE");
 		assertThat(edited.title()).isEqualTo("mem-edit-after");
-		assertThat(service.search(new MemoryAudience(null, null, null, null), "mem-edit")).isEmpty();
+		assertThat(service.search(new MemoryAudience(null, null, null), "mem-edit")).isEmpty();
 		assertThatThrownBy(() -> service.change(m.id(), edited.version(), "APPROVE", global("x")))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> service.change(m.id(), edited.version(), "EDIT", null))

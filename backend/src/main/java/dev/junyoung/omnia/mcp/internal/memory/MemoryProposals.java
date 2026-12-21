@@ -137,7 +137,7 @@ public class MemoryProposals {
 		return proposal;
 	}
 
-	// TOOL 범위는 서버가 아는 audience.tool과 같을 때만 보인다. 유지보수 제안은 원본이 모두 제안 시점 version의
+	// 유지보수 제안은 원본이 모두 제안 시점 version의
 	// ACTIVE이고 제안과 같은 범위일 때만 보여, 범위가 바뀐 원본의 내용이 새지 않게 한다.
 	private boolean isVisible(MemoryAudience audience, ProposalView p, Map<UUID, MemoryView> memories) {
 		if (p.scope() == null || !inScope(audience, p.scope(), p.scopeKey())) {
@@ -162,7 +162,6 @@ public class MemoryProposals {
 			case "GLOBAL" -> scopeKey == null;
 			case "PROJECT" -> audience.projectId() != null && audience.projectId().toString().equals(scopeKey);
 			case "MACHINE" -> audience.machineId() != null && audience.machineId().toString().equals(scopeKey);
-			case "TOOL" -> audience.tool() != null && audience.tool().equals(scopeKey);
 			default -> false;
 		};
 	}

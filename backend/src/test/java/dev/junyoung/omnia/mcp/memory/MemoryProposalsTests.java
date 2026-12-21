@@ -46,7 +46,7 @@ class MemoryProposalsTests {
 	@BeforeEach
 	void setUp() {
 		when(resolver.resolve(any(), eq(projectId), eq(null)))
-			.thenReturn(new MemoryAudience(agentId, projectId, machineId, null));
+			.thenReturn(new MemoryAudience(agentId, projectId, machineId));
 	}
 
 	ProposalView view(String scope, String scopeKey, String action, int version, List<ExperienceView> evidence) {
@@ -64,9 +64,8 @@ class MemoryProposalsTests {
 		var global = view("GLOBAL", null, "CREATE", 1, List.of());
 		var mine = view("PROJECT", projectId.toString(), "CREATE", 1, List.of());
 		var otherProject = view("PROJECT", UUID.randomUUID().toString(), "CREATE", 1, List.of());
-		var tool = view("TOOL", "codex", "CREATE", 1, List.of());
 		var maintenance = view("GLOBAL", null, "MERGE", 1, List.of());
-		when(service.pending()).thenReturn(List.of(global, mine, otherProject, tool, maintenance));
+		when(service.pending()).thenReturn(List.of(global, mine, otherProject, maintenance));
 
 		assertThat(proposals.list(caller, projectId).proposals()).extracting("id")
 			.containsExactly(global.id(), mine.id());

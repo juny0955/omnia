@@ -171,7 +171,7 @@ class ProposalReviewTests {
 	@DisplayName("전역 외 범위는 빈 키를 거부한다")
 	void scopedOutputRequiresKey() {
 		MemoryView a = active("규칙");
-		for (String scope : List.of("PROJECT", "MACHINE", "TOOL")) {
+		for (String scope : List.of("PROJECT", "MACHINE")) {
 			assertThatThrownBy(() -> propose("SCOPE", List.of(a), List.of(draft("규칙", scope, ""))))
 				.isInstanceOf(IllegalArgumentException.class);
 		}
@@ -182,8 +182,8 @@ class ProposalReviewTests {
 	void invalidSources() {
 		MemoryView a = active("규칙");
 		MemoryView c = memory.propose(draft("후보", "GLOBAL", null), List.of(experience));
-		MemoryView tool = memory.propose(draft("범위", "TOOL", "codex"), List.of(experience));
-		MemoryView scoped = memory.change(tool.id(), tool.version(), "APPROVE", null);
+		MemoryView machine = memory.propose(draft("범위", "MACHINE", UUID.randomUUID().toString()), List.of(experience));
+		MemoryView scoped = memory.change(machine.id(), machine.version(), "APPROVE", null);
 
 		assertThatThrownBy(() -> propose("MERGE", List.of(a, c), List.of(draft("합", "GLOBAL", null))))
 			.isInstanceOf(IllegalArgumentException.class);

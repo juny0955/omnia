@@ -15,13 +15,12 @@ import dev.junyoung.omnia.project.core.ProjectReader;
 import dev.junyoung.omnia.project.task.TaskReader;
 import lombok.RequiredArgsConstructor;
 
-/** 규칙을 볼 수 있는 대상을 서버가 아는 에이전트 정보로만 만든다. 호출자가 보낸 machine·tool은 받지 않는다. */
+/** 규칙을 볼 수 있는 대상을 서버가 아는 에이전트 정보로만 만든다. 호출자가 보낸 machine은 받지 않는다. */
 @Component
 @RequiredArgsConstructor
 public class MemoryAudienceResolver {
 
 	private final AgentDirectory directory;
-	private final org.springframework.core.env.Environment environment;
 	private final ProjectReader projects;
 	private final TaskReader tasks;
 
@@ -41,7 +40,6 @@ public class MemoryAudienceResolver {
 				throw new TaskNotFoundException(taskId);
 			}
 		}
-		String tool = environment.getProperty("omnia.memory.tools." + caller.agentId());
-		return new MemoryAudience(caller.agentId(), projectId, profile.machineId(), tool);
+		return new MemoryAudience(caller.agentId(), projectId, profile.machineId());
 	}
 }

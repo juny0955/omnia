@@ -150,11 +150,11 @@ class MemoryFeedbackMcpTests {
 	}
 
 	@Test
-	@DisplayName("호출자가 보낸 도구·기계 값으로는 도구·기계 범위 메모리를 맞출 수 없다")
+	@DisplayName("호출자가 보낸 기계 값으로는 기계 범위 메모리를 맞출 수 없다")
 	void ignoresCallerIdentityFields() throws Exception {
-		MemoryView tool = activeRule("TOOL", "claude-code");
+		MemoryView tool = activeRule("MACHINE", UUID.randomUUID().toString());
 
-		failure(full, feedback(tool, "HELPFUL", Map.of("tool", "claude-code", "machineId", UUID.randomUUID())));
+		failure(full, feedback(tool, "HELPFUL", Map.of("machineId", UUID.randomUUID())));
 	}
 
 	private MemoryView activeRule(String scope, String scopeKey) {

@@ -42,7 +42,7 @@ class MemoryFeedbackLearningTests {
 	MemoryLearning learning;
 
 	UUID agent = UUID.randomUUID();
-	MemoryAudience audience = new MemoryAudience(agent, null, null, "claude");
+	MemoryAudience audience = new MemoryAudience(agent, null, null);
 
 	private UUID experience(String type, String observation) {
 		return memories.observe(new ExperienceView(null, type, "상황", observation, "피드백", null, null, null));
@@ -111,7 +111,7 @@ class MemoryFeedbackLearningTests {
 	@DisplayName("없는 버전·미래 버전·후보 메모리·적용 범위 밖 메모리는 거절한다")
 	void rejectsInvalidTargets() {
 		MemoryView memory = active("GLOBAL", null);
-		MemoryView tool = active("TOOL", "codex");
+		MemoryView tool = active("MACHINE", UUID.randomUUID().toString());
 		UUID evidence = experience("PREFERENCE", "후보 근거 " + UUID.randomUUID());
 		MemoryView candidate = memories.propose(new MemoryDraft("후보", "후보 본문 " + UUID.randomUUID(), "GLOBAL", null), List.of(evidence));
 

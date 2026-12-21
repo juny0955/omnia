@@ -17,7 +17,7 @@ class FeedbackRulesTests {
 
 	UUID project = UUID.randomUUID();
 	UUID machine = UUID.randomUUID();
-	MemoryAudience audience = new MemoryAudience(UUID.randomUUID(), project, null, "claude");
+	MemoryAudience audience = new MemoryAudience(UUID.randomUUID(), project, null);
 
 	@Test
 	@DisplayName("전역은 누구에게나, 나머지는 대상이 일치할 때만 적용된다")
@@ -25,8 +25,6 @@ class FeedbackRulesTests {
 		assertThat(FeedbackRules.applies("GLOBAL", null, audience)).isTrue();
 		assertThat(FeedbackRules.applies("PROJECT", project.toString(), audience)).isTrue();
 		assertThat(FeedbackRules.applies("PROJECT", UUID.randomUUID().toString(), audience)).isFalse();
-		assertThat(FeedbackRules.applies("TOOL", "claude", audience)).isTrue();
-		assertThat(FeedbackRules.applies("TOOL", "codex", audience)).isFalse();
 	}
 
 	@Test
@@ -34,9 +32,9 @@ class FeedbackRulesTests {
 	void unverifiableScopesDoNotApply() {
 		assertThat(FeedbackRules.applies("MACHINE", machine.toString(), audience)).isFalse();
 		assertThat(FeedbackRules.applies("MACHINE", machine.toString(),
-			new MemoryAudience(audience.agentId(), project, machine, null))).isTrue();
+			new MemoryAudience(audience.agentId(), project, machine))).isTrue();
 		assertThat(FeedbackRules.applies("OTHER", null, audience)).isFalse();
-		assertThat(FeedbackRules.applies("PROJECT", project.toString(), new MemoryAudience(audience.agentId(), null, null, null)))
+		assertThat(FeedbackRules.applies("PROJECT", project.toString(), new MemoryAudience(audience.agentId(), null, null)))
 			.isFalse();
 	}
 

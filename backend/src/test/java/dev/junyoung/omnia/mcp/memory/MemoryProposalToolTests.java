@@ -18,8 +18,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.MapPropertySource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -61,9 +59,6 @@ class MemoryProposalToolTests {
 
 	@Autowired
 	ProjectWriter projects;
-
-	@Autowired
-	ConfigurableEnvironment environment;
 
 	UUID projectA;
 	UUID projectB;
@@ -144,34 +139,17 @@ class MemoryProposalToolTests {
 		MemoryView other = candidate("PROJECT", projectB.toString(), List.of());
 		MemoryView mine = candidate("PROJECT", projectA.toString(), List.of());
 		MemoryView otherMachine = candidate("MACHINE", UUID.randomUUID().toString(), List.of());
-		MemoryView otherTool = candidate("TOOL", "unknown-tool", List.of());
 
 		success(reviewer, "memory_proposal_list", Map.of("projectId", projectA))
 			.andExpect(jsonPath(CONTENT + ".proposals.length()").value(1))
 			.andExpect(jsonPath(CONTENT + ".proposals[0].id").value(mine.id().toString()));
-		for (MemoryView hidden : List.of(other, otherMachine, otherTool)) {
+		for (MemoryView hidden : List.of(other, otherMachine)) {
 			failure(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", hidden.id()));
 			failure(reviewer, "memory_proposal_revise", Map.of("projectId", projectA, "id", hidden.id(),
 				"version", hidden.version(), "title", "t", "content", "c"));
 			failure(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", hidden.id(),
 				"version", hidden.version(), "action", "REJECT"));
 		}
-	}
-
-	@Test
-	@DisplayName("TOOL 범위는 서버가 아는 호출 도구와 같을 때만 보인다")
-	void toolScopeNeedsTrustedTool() throws Exception {
-		Agent tooled = agent(Set.of(Permission.MEMORY_READ, Permission.MEMORY_REVIEW, Permission.PROJECT_READ));
-		environment.getPropertySources().addFirst(new MapPropertySource("memory-tool-" + tooled.id(),
-			Map.of("omnia.memory.tools." + tooled.id(), "claude-code")));
-		MemoryView match = candidate("TOOL", "claude-code", List.of());
-		candidate("TOOL", "codex", List.of());
-
-		success(tooled, "memory_proposal_list", Map.of("projectId", projectA))
-			.andExpect(jsonPath(CONTENT + ".proposals.length()").value(1))
-			.andExpect(jsonPath(CONTENT + ".proposals[0].id").value(match.id().toString()));
-		success(reviewer, "memory_proposal_list", Map.of("projectId", projectA))
-			.andExpect(jsonPath(CONTENT + ".proposals.length()").value(0));
 	}
 
 	@Test
