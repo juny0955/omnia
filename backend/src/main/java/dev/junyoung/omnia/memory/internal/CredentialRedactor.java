@@ -2,7 +2,6 @@ package dev.junyoung.omnia.memory.internal;
 
 import java.util.regex.Pattern;
 
-// shortcut: MemoryServiceImpl의 CREDENTIALS와 같은 목록의 사본, 그쪽 수정이 끝나면 이쪽으로 합친다.
 public final class CredentialRedactor {
 
 	private static final Pattern[] CREDENTIALS = {
@@ -15,6 +14,13 @@ public final class CredentialRedactor {
 	};
 
 	private CredentialRedactor() {
+	}
+
+	public static boolean contains(String text) {
+		for (Pattern p : CREDENTIALS)
+			if (p.matcher(text).find())
+				return true;
+		return false;
 	}
 
 	public static String redact(String text) {

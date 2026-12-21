@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -22,6 +21,7 @@ import dev.junyoung.omnia.memory.MemoryAudience;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
+import dev.junyoung.omnia.memory.internal.CredentialRedactor;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -42,14 +42,6 @@ class MemoryServiceImpl implements MemoryService {
 		"SUSPEND", Map.of("ACTIVE", "SUSPENDED"),
 		"RESUME", Map.of("SUSPENDED", "ACTIVE"),
 		"ARCHIVE", Map.of("ACTIVE", "ARCHIVED", "SUSPENDED", "ARCHIVED"));
-	private static final Pattern[] CREDENTIALS = {
-		Pattern.compile("(?i)\\b(api[_-]?key|secret|token|password|passwd|authorization)\\b\\s*[:=]\\s*[^\r\n]+"),
-		Pattern.compile("(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]{16,}"),
-		Pattern.compile("\\bsk-[A-Za-z0-9_-]{16,}"),
-		Pattern.compile("\\bgh[pousr]_[A-Za-z0-9]{20,}"),
-		Pattern.compile("\\bAKIA[0-9A-Z]{16}\\b"),
-		Pattern.compile("(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*")
-	};
 
 	private final JdbcClient jdbc;
 	private final Clock clock;
@@ -66,10 +58,10 @@ class MemoryServiceImpl implements MemoryService {
 				""")
 			.param("id", id)
 			.param("type", e.type())
-			.param("context", redact(required(e.context(), "context", MAX_TEXT)))
-			.param("observation", redact(required(e.observation(), "observation", MAX_TEXT)))
+			.param("context", CredentialRedactor.redact(required(e.context(), "context", MAX_TEXT)))
+			.param("observation", CredentialRedactor.redact(required(e.observation(), "observation", MAX_TEXT)))
 			.param("feedback", e.feedback() == null || e.feedback().isBlank() ? null
-				: redact(required(e.feedback(), "feedback", MAX_TEXT)))
+				: CredentialRedactor.redact(required(e.feedback(), "feedback", MAX_TEXT)))
 			.param("projectId", e.projectId())
 			.param("taskId", e.taskId())
 			.param("agentId", e.agentId())
@@ -216,7 +208,7 @@ class MemoryServiceImpl implements MemoryService {
 		}
 		String title = required(draft.title(), "title", MAX_TITLE);
 		String content = required(draft.content(), "content", MAX_TEXT);
-		if (containsCredential(title) || containsCredential(content)) {
+		if (CredentialRedactor.contains(title) || CredentialRedactor.contains(content)) {
 			throw new IllegalArgumentException("memory must not contain credentials");
 		}
 		if (draft.scope() == null || !SCOPES.contains(draft.scope())) {
@@ -251,22 +243,6 @@ class MemoryServiceImpl implements MemoryService {
 			throw new IllegalArgumentException(name + " is too long");
 		}
 		return v;
-	}
-
-	private static boolean containsCredential(String text) {
-		for (Pattern p : CREDENTIALS) {
-			if (p.matcher(text).find()) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static String redact(String text) {
-		for (Pattern p : CREDENTIALS) {
-			text = p.matcher(text).replaceAll("[REDACTED]");
-		}
-		return text;
 	}
 
 	private void revision(UUID memoryId, int version, String action, Draft d, String status, OffsetDateTime now) {
