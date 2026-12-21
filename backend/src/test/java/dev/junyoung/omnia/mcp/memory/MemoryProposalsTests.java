@@ -50,7 +50,7 @@ class MemoryProposalsTests {
 	}
 
 	ProposalView view(String scope, String scopeKey, String action, int version, List<ExperienceView> evidence) {
-		return new ProposalView(UUID.randomUUID(), "제목", "본문", scope, scopeKey, "PENDING", version, "사유", null,
+		return new ProposalView(UUID.randomUUID(), null, "제목", "본문", scope, scopeKey, "PENDING", version, "사유", null,
 			action, evidence);
 	}
 
@@ -127,7 +127,7 @@ class MemoryProposalsTests {
 		assertThat(proposals.notice(caller, projectId).newCount()).isZero();
 		assertThat(proposals.notice(caller, projectId).pendingByType()).containsEntry("CREATE", 1);
 
-		var revised = new ProposalView(first.id(), "제목", "본문", "GLOBAL", null, "PENDING", 2, "사유", null, "CREATE",
+		var revised = new ProposalView(first.id(), null, "제목", "본문", "GLOBAL", null, "PENDING", 2, "사유", null, "CREATE",
 			List.of());
 		var added = view("GLOBAL", null, "CREATE", 1, List.of());
 		when(service.pending()).thenReturn(List.of(revised, added));

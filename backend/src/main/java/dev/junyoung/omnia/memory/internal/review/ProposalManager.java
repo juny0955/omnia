@@ -1,6 +1,8 @@
 package dev.junyoung.omnia.memory.internal.review;
 
 import java.sql.Types;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -22,6 +24,7 @@ import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
 import dev.junyoung.omnia.memory.ProposalDetail;
+import dev.junyoung.omnia.memory.ProposalEvent;
 import dev.junyoung.omnia.memory.ProposalNotFoundException;
 import dev.junyoung.omnia.memory.ProposalService;
 import dev.junyoung.omnia.memory.ProposalView;
@@ -51,11 +54,12 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		rs.getObject("agent_id", UUID.class));
 	private static final RowMapper<Row> ROW = (rs, n) -> new Row(rs.getObject("id", UUID.class),
 		rs.getString("action"), rs.getObject("memory_id", UUID.class), (Integer) rs.getObject("base_version"),
-		rs.getString("status"), rs.getInt("version"), rs.getString("reason"),
+		rs.getString("status"), rs.getInt("version"), rs.getString("reason"), rs.getBoolean("user_authored"),
+		rs.getObject("created_at", OffsetDateTime.class), rs.getObject("decided_at", OffsetDateTime.class),
 		new MemoryDraft(rs.getString("title"), rs.getString("content"), rs.getString("scope"), rs.getString("scope_key")));
 
 	private record Row(UUID id, String action, UUID memoryId, Integer baseVersion, String status, int version,
-		String reason, MemoryDraft draft) {
+		String reason, boolean userAuthored, OffsetDateTime createdAt, OffsetDateTime decidedAt, MemoryDraft draft) {
 	}
 
 	private final JdbcClient jdbc;
@@ -81,7 +85,7 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		List<MemoryDraft> outputs = hasDraft(row.action()) ? List.of(row.draft()) : List.of();
 		List<SourceRef> sources = row.baseVersion() == null ? List.of()
 			: List.of(new SourceRef(row.memoryId(), row.baseVersion()));
-		return new ProposalDetail(view(row, true), outputs, sources, List.of());
+		return new ProposalDetail(view(row, true), outputs, sources, history(row));
 	}
 
 	@Override
@@ -90,6 +94,14 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		MemoryDraft d = memory.check(draft);
 		UUID id = insert(CREATE, null, null, userAuthored, d, "", experienceIds);
 		return view(find(id).orElseThrow(), true);
+	}
+
+	@Override
+	@Transactional
+	public ProposalView proposeAndApprove(MemoryDraft draft, List<UUID> experienceIds) {
+		ProposalView p = propose(draft, experienceIds, true);
+		decide(p.id(), p.version(), "APPROVE");
+		return get(p.id());
 	}
 
 	@Override
@@ -137,6 +149,17 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		UUID id = insert(r.action(), source.id(), source.version(), "ADMIN".equals(r.origin()), draft,
 			r.reason().strip(), r.experienceIds());
 		return view(find(id).orElseThrow(), true);
+	}
+
+	@Override
+	@Transactional
+	public ProposalView createAndApprove(MaintenanceRequest r) {
+		if (r == null || !"ADMIN".equals(r.origin())) {
+			throw new IllegalArgumentException("즉시 승인은 사용자가 직접 쓴 제안(origin ADMIN)만 가능하다");
+		}
+		ProposalView created = create(r);
+		decide(created.id(), created.version(), "APPROVE");
+		return get(created.id());
 	}
 
 	@Override
@@ -234,8 +257,22 @@ class ProposalManager implements ProposalService, MaintenanceService {
 				SELECT e.* FROM memory.experience e JOIN memory.evidence v ON v.experience_id = e.id
 				WHERE v.proposal_id = ? ORDER BY e.created_at, e.id""").param(row.id()).query(EXPERIENCE).list()
 			: List.of();
-		return new ProposalView(row.id(), d.title(), d.content(), d.scope(), d.scopeKey(), row.status(), row.version(),
+		return new ProposalView(row.id(), row.memoryId(), d.title(), d.content(), d.scope(), d.scopeKey(), row.status(), row.version(),
 			row.reason(), before(row), row.action(), evidence);
+	}
+
+	private List<ProposalEvent> history(Row row) {
+		List<ProposalEvent> events = new ArrayList<>();
+		events.add(new ProposalEvent(1, "PROPOSED", row.userAuthored() ? "ADMIN" : "AGENT",
+			row.reason().isBlank() ? null : row.reason(), row.createdAt()));
+		if (row.decidedAt() != null) {
+			events.add(new ProposalEvent(row.version(), row.status(), "ADMIN", null, row.decidedAt()));
+		}
+		// 결정과 적용 시각은 DB와 앱 시계가 달라 정렬하지 않고 이 순서로 붙인다.
+		events.addAll(jdbc.sql("SELECT version, action, created_at FROM memory.revision WHERE proposal_id = ? ORDER BY version")
+			.param(row.id()).query((rs, n) -> new ProposalEvent(rs.getInt("version"), "APPLIED", "SYSTEM",
+				rs.getString("action"), rs.getObject("created_at", OffsetDateTime.class))).list());
+		return events;
 	}
 
 	/** 기준 version 당시의 기억 내용. 기억이 이후에 바뀌어도 제안이 본 원문을 그대로 보여 준다. */

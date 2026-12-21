@@ -79,7 +79,8 @@ class MemoryAdminApiTests {
 		read("/api/admin/memory/" + id + "/evidence").andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].id").value(experience.toString()));
 		send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"ARCHIVE\"}".formatted(version))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ARCHIVED"));
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"))
+			.andExpect(jsonPath("$.memoryId").value(id)).andExpect(jsonPath("$.action").value("ARCHIVE"));
 		read("/api/admin/memory").andExpect(jsonPath("$[?(@.id=='" + id + "')].status").value("ARCHIVED"));
 	}
 
@@ -101,6 +102,18 @@ class MemoryAdminApiTests {
 			.andExpect(status().isConflict());
 		send(post("/api/admin/memory/" + UUID.randomUUID()), "{\"version\":99,\"action\":\"UNKNOWN\"}")
 			.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	@DisplayName("approve를 켜면 직접 작성한 기억이 바로 활성화된다")
+	void approvesAtOnce() throws Exception {
+		String created = send(post("/api/admin/memory"), """
+			{"draft":{"title":"바로 승인","content":"본문","scope":"GLOBAL"},"experienceIds":[],"approve":true}""")
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"))
+			.andReturn().getResponse().getContentAsString();
+		read("/api/admin/memory").andExpect(jsonPath("$[?(@.title=='바로 승인')].status").value("ACTIVE"));
+		read("/api/admin/memory/proposals/" + JsonPath.<String>read(created, "$.id"))
+			.andExpect(jsonPath("$.history.length()").value(3)).andExpect(jsonPath("$.history[2].event").value("APPLIED"));
 	}
 
 	@Test
