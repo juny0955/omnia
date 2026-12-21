@@ -85,23 +85,23 @@ class MemoryServiceImpl implements MemoryService {
 		if (q.length() > MAX_QUERY) {
 			throw new IllegalArgumentException("query is too long");
 		}
-		String needle = q.toLowerCase(Locale.ROOT);
-		// 충돌은 적용 가능한 전체 집합에서 먼저 해소해야 질의가 가려진 규칙을 되살리지 않는다.
-		List<MemoryView> applicable = jdbc.sql("""
+		String like = "%" + q.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+		// 충돌 판단은 에이전트에 맡기고, 범위가 좁은 규칙을 먼저 둔다.
+		return jdbc.sql("""
 				SELECT * FROM memory.memory
 				WHERE status = 'ACTIVE'
 				  AND (scope = 'GLOBAL'
 				    OR (scope = 'PROJECT' AND scope_key = :project)
 				    OR (scope = 'MACHINE' AND scope_key = :machine))
-				ORDER BY updated_at DESC, id
+				  AND (lower(title) LIKE :like OR lower(content) LIKE :like)
+				ORDER BY CASE scope WHEN 'PROJECT' THEN 0 WHEN 'MACHINE' THEN 1 ELSE 2 END, updated_at DESC, id
+				LIMIT :limit
 				""")
 			.param("project", audience == null || audience.projectId() == null ? null : audience.projectId().toString())
 			.param("machine", audience == null || audience.machineId() == null ? null : audience.machineId().toString())
+			.param("like", like)
+			.param("limit", SEARCH_LIMIT)
 			.query(MemoryServiceImpl::memory).list();
-		return MemoryConflicts.resolve(applicable).stream()
-			.filter(m -> m.title().toLowerCase(Locale.ROOT).contains(needle)
-				|| m.content().toLowerCase(Locale.ROOT).contains(needle))
-			.limit(SEARCH_LIMIT).toList();
 	}
 
 	@Override
