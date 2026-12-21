@@ -68,7 +68,7 @@ class MemoryResetMigrationTests {
 				assertThat(strings(c, "SELECT column_name FROM information_schema.columns WHERE table_schema = 'memory' AND table_name = 'experience'"))
 					.contains("status", "reason");
 				assertThat(strings(c, "SELECT column_name FROM information_schema.columns WHERE table_schema = 'memory' AND table_name = 'feedback'"))
-					.containsExactlyInAnyOrder("id", "memory_id", "memory_version", "source", "created_at", "outcome", "reason");
+					.containsExactlyInAnyOrder("id", "memory_id", "memory_version", "source", "created_at", "outcome", "reason", "request_key", "task_id");
 			}
 		}
 	}
@@ -106,6 +106,24 @@ class MemoryResetMigrationTests {
 	}
 
 	@Test
+	@DisplayName("기존 피드백을 보존하며 요청 키를 채운다")
+	void preservesExistingFeedback() throws Exception {
+		try (var db = new PostgreSQLContainer("postgres:18")) {
+			db.start();
+			flyway(db, "20261221.03").migrate();
+			try (var c = connect(db); var st = c.createStatement()) {
+				st.execute("INSERT INTO memory.memory (id, title, content, scope, status, version, created_at, updated_at) VALUES ('00000000-0000-0000-0000-000000000001', 't', 'c', 'GLOBAL', 'ACTIVE', 1, now(), now())");
+				st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 1, 'AGENT:a', 'HELPFUL')");
+			}
+			flyway(db, null).migrate();
+			try (var c = connect(db)) {
+				assertThat(strings(c, "SELECT request_key FROM memory.feedback"))
+					.containsExactly("legacy:00000000-0000-0000-0000-000000000002");
+			}
+		}
+	}
+
+	@Test
 	@DisplayName("고정한 계약을 제약조건이 지킨다")
 	void contractConstraints() throws Exception {
 		try (var db = new PostgreSQLContainer("postgres:18")) {
@@ -132,11 +150,11 @@ class MemoryResetMigrationTests {
 				st.execute(proposal.formatted("EDIT", memory, "1"));
 				assertThatThrownBy(() -> st.execute(proposal.formatted("ARCHIVE", memory, "1")))
 					.hasMessageContaining("uq_proposal_pending_memory");
-				st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL')");
-				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 2, 'AGENT:a', 'GOOD')"))
+				st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome, request_key) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL', 'key')");
+				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome, request_key) VALUES (gen_random_uuid(), " + memory + ", 2, 'AGENT:a', 'GOOD', 'other')"))
 					.hasMessageContaining("feedback_outcome_check");
-				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL')"))
-					.hasMessageContaining("feedback_memory_id_memory_version_source_key");
+				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome, request_key) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL', 'key')"))
+					.hasMessageContaining("feedback_source_request_key_key");
 			}
 		}
 	}

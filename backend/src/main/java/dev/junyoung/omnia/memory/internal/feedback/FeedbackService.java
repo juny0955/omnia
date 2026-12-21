@@ -1,6 +1,11 @@
 package dev.junyoung.omnia.memory.internal.feedback;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -42,6 +47,12 @@ class FeedbackService implements MemoryFeedback {
 		String reason = command.reason() == null || command.reason().isBlank() ? null : command.reason().strip();
 		if (reason != null && reason.length() > MAX_REASON)
 			throw new IllegalArgumentException("이유가 너무 길다");
+		if (command.requestId() != null && (command.requestId().isBlank() || command.requestId().length() > 200))
+			throw new IllegalArgumentException("요청 식별자가 올바르지 않다");
+		String source = "AGENT:" + agentId;
+		String requestKey = command.requestId() != null ? "id:" + hash(command.requestId())
+			: "auto:" + hash(command.memoryId().toString(), Integer.toString(command.version()), source,
+				command.taskId() == null ? null : command.taskId().toString(), command.outcome(), reason);
 		if (reason != null)
 			reason = CredentialRedactor.redact(reason);
 		Target target = jdbc.sql("SELECT scope, scope_key, status, version FROM memory.memory WHERE id = :id")
@@ -64,31 +75,37 @@ class FeedbackService implements MemoryFeedback {
 			.orElse(false);
 		if (!servedAtVersion)
 			throw new IllegalArgumentException(UNAVAILABLE);
-		String source = "AGENT:" + agentId;
-		boolean late = command.version() < target.version();
 		int inserted = jdbc.sql("""
-				INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome, reason)
-				VALUES (:id, :memoryId, :version, :source, :outcome, :reason) ON CONFLICT DO NOTHING
+				INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome, reason, task_id, request_key)
+				VALUES (:id, :memoryId, :version, :source, :outcome, :reason, :taskId, :requestKey)
+				ON CONFLICT (source, request_key) DO NOTHING
 				""")
 			.param("id", UUID.randomUUID()).param("memoryId", command.memoryId()).param("version", command.version())
-			.param("source", source).param("outcome", command.outcome()).param("reason", reason).update();
-		var stored = jdbc.sql("SELECT id, outcome FROM memory.feedback WHERE memory_id = :memoryId AND memory_version = :version AND source = :source")
-			.param("memoryId", command.memoryId()).param("version", command.version()).param("source", source)
-			.query((rs, i) -> new Stored(rs.getObject("id", UUID.class), rs.getString("outcome"))).single();
-		return new FeedbackReceipt(stored.id(), command.memoryId(), command.version(), stored.outcome(), inserted == 0, late);
+			.param("source", source).param("outcome", command.outcome()).param("reason", reason)
+			.param("taskId", command.taskId()).param("requestKey", requestKey).update();
+		var stored = jdbc.sql("""
+				SELECT f.id, f.memory_id, f.memory_version, f.outcome, m.version AS current_version
+				FROM memory.feedback f JOIN memory.memory m ON m.id = f.memory_id
+				WHERE f.source = :source AND f.request_key = :requestKey
+				""")
+			.param("source", source).param("requestKey", requestKey)
+			.query((rs, i) -> new FeedbackReceipt(rs.getObject("id", UUID.class), rs.getObject("memory_id", UUID.class),
+				rs.getInt("memory_version"), rs.getString("outcome"), inserted == 0,
+				rs.getInt("memory_version") < rs.getInt("current_version"))).single();
+		return stored;
 	}
 
 	@Override
 	@Transactional(readOnly = true)
 	public List<FeedbackView> list(UUID memoryId) {
 		return jdbc.sql("""
-				SELECT id, memory_id, memory_version, source, outcome, reason, created_at
+				SELECT id, memory_id, memory_version, source, outcome, reason, created_at, task_id
 				FROM memory.feedback WHERE memory_id = :id ORDER BY created_at DESC, id
 				""")
 			.param("id", memoryId)
 			.query((rs, i) -> new FeedbackView(rs.getObject("id", UUID.class), rs.getObject("memory_id", UUID.class),
 				rs.getInt("memory_version"), rs.getString("source"), rs.getString("outcome"), rs.getString("reason"),
-				rs.getObject("created_at", OffsetDateTime.class)))
+				rs.getObject("created_at", OffsetDateTime.class), rs.getObject("task_id", UUID.class)))
 			.list();
 	}
 
@@ -102,7 +119,19 @@ class FeedbackService implements MemoryFeedback {
 		};
 	}
 
-	private record Stored(UUID id, String outcome) {
+	private static String hash(String... values) {
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			for (String value : values) {
+				byte[] bytes = value == null ? null : value.getBytes(StandardCharsets.UTF_8);
+				digest.update(ByteBuffer.allocate(4).putInt(bytes == null ? -1 : bytes.length).array());
+				if (bytes != null)
+					digest.update(bytes);
+			}
+			return HexFormat.of().formatHex(digest.digest());
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private record Target(String scope, String scopeKey, String status, int version) {

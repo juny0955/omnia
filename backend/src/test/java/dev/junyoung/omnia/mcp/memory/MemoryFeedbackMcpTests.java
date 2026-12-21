@@ -79,7 +79,7 @@ class MemoryFeedbackMcpTests {
 	}
 
 	@Test
-	@DisplayName("같은 에이전트의 같은 버전 보고는 한 번만 기록되고 재전송은 duplicate로 돌아온다")
+	@DisplayName("같은 요청의 재전송은 duplicate로 돌아온다")
 	void recordsOnceAndFlagsDuplicate() throws Exception {
 		MemoryView active = activeRule("PROJECT", projectA.toString());
 		UUID task = tasks.create(new CreateTaskCommand(projectA, null, "작업", null, null, null)).id();
@@ -90,6 +90,23 @@ class MemoryFeedbackMcpTests {
 			.andExpect(jsonPath(CONTENT + ".lateVersion").value(false));
 		success(full, args).andExpect(jsonPath(CONTENT + ".duplicate").value(true));
 		success(agent(Set.of(Permission.MEMORY_READ, Permission.MEMORY_OBSERVE, Permission.PROJECT_READ)), args)
+			.andExpect(jsonPath(CONTENT + ".duplicate").value(false));
+	}
+
+	@Test
+	@DisplayName("요청 식별자와 작업별 평가 및 정정을 처리한다")
+	void requestIdsTasksAndCorrections() throws Exception {
+		MemoryView active = activeRule("GLOBAL", null);
+		UUID taskA = tasks.create(new CreateTaskCommand(projectA, null, "작업 A", null, null, null)).id();
+		UUID taskB = tasks.create(new CreateTaskCommand(projectA, null, "작업 B", null, null, null)).id();
+		var args = feedback(active, Map.of("requestId", "request-1", "projectId", projectA, "taskId", taskA));
+		success(full, args).andExpect(jsonPath(CONTENT + ".duplicate").value(false));
+		success(full, args).andExpect(jsonPath(CONTENT + ".duplicate").value(true));
+		success(full, feedback(active, Map.of("projectId", projectA, "taskId", taskA)))
+			.andExpect(jsonPath(CONTENT + ".duplicate").value(false));
+		success(full, feedback(active, Map.of("projectId", projectA, "taskId", taskB)))
+			.andExpect(jsonPath(CONTENT + ".duplicate").value(false));
+		success(full, feedback(active, Map.of("projectId", projectA, "taskId", taskA, "outcome", "INCORRECT")))
 			.andExpect(jsonPath(CONTENT + ".duplicate").value(false));
 	}
 
