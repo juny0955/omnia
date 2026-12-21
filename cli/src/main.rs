@@ -319,12 +319,12 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
     handlers.push(&instruction_handler);
     handlers.push(&hook_handler);
     handlers.push(&plugin_handler);
-    let get = |path: &str| -> Result<reqwest::blocking::Response, Box<dyn Error>> {
-        Ok(client
+    let get = |path: &str| {
+        client
             .get(format!("{}{}", credentials.server, path))
             .bearer_auth(&credentials.token)
             .send()?
-            .error_for_status()?)
+            .error_for_status()
     };
     let response = get("/api/machine/me")?;
     omnia::version::check(
@@ -332,7 +332,7 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         option_env!("OMNIA_VERSION").unwrap_or("development"),
     )?;
     let list: Vec<Summary> = get("/api/machine/assets")?.json()?;
-    let mut assets = Vec::new();
+    let mut supported = Vec::new();
     for summary in list {
         if !handlers
             .iter()
@@ -352,20 +352,39 @@ fn sync_command(root: &Path, force: bool) -> Result<(), Box<dyn Error>> {
         {
             return Err("invalid asset ID".into());
         }
-        let asset: Asset = get(&format!("/api/machine/assets/{}", summary.id))?.json()?;
-        if asset.kind != summary.kind
-            || asset.name != summary.name
-            || asset.target != summary.target
-            || asset.version != summary.version
-        {
-            return Err("asset changed while fetching; retry sync".into());
-        }
-        if !matches!(asset.kind.as_str(), "HOOK" | "PLUGIN")
-            && !matches!(asset.target.as_str(), "COMMON" | "CODEX" | "CLAUDE_CODE")
-        {
-            return Err("invalid asset target".into());
-        }
-        assets.push(asset);
+        supported.push(summary);
+    }
+
+    let mut assets = Vec::with_capacity(supported.len());
+    for batch in supported.chunks(4) {
+        std::thread::scope(|scope| -> sync::Result<()> {
+            let downloads: Vec<_> = batch
+                .iter()
+                .map(|summary| {
+                    scope.spawn(|| {
+                        get(&format!("/api/machine/assets/{}", summary.id))?.json::<Asset>()
+                    })
+                })
+                .collect();
+            // Preserve server order even when requests finish out of order.
+            for (summary, download) in batch.iter().zip(downloads) {
+                let asset = download.join().map_err(|_| "asset download panicked")??;
+                if asset.kind != summary.kind
+                    || asset.name != summary.name
+                    || asset.target != summary.target
+                    || asset.version != summary.version
+                {
+                    return Err("asset changed while fetching; retry sync".into());
+                }
+                if !matches!(asset.kind.as_str(), "HOOK" | "PLUGIN")
+                    && !matches!(asset.target.as_str(), "COMMON" | "CODEX" | "CLAUDE_CODE")
+                {
+                    return Err("invalid asset target".into());
+                }
+                assets.push(asset);
+            }
+            Ok(())
+        })?;
     }
     let summary = sync::run(
         &handlers,

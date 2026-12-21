@@ -14,7 +14,8 @@ fn login_sync_and_unauthorized_preserves_files() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
     let server = thread::spawn(move || {
-        for i in 0..5 {
+        let mut pending = None;
+        for i in 0..6 {
             let (mut stream, _) = listener.accept().unwrap();
             let mut request = [0; 8192];
             let n = stream.read(&mut request).unwrap();
@@ -28,15 +29,32 @@ fn login_sync_and_unauthorized_preserves_files() {
                 0 | 1 => ("200 OK", "{}"),
                 2 => (
                     "200 OK",
-                    r#"[{"id":"12345678-1234-1234-1234-123456789abc","type":"SKILL","name":"demo","target":"CODEX","version":1}]"#,
+                    r#"[{"id":"12345678-1234-1234-1234-123456789abc","type":"SKILL","name":"demo","target":"CODEX","version":1},
+                        {"id":"12345678-1234-1234-1234-123456789abd","type":"SKILL","name":"other","target":"CODEX","version":1}]"#,
                 ),
-                3 => (
+                3 | 4 if request.contains("123456789abc ") => (
                     "200 OK",
                     r#"{"type":"SKILL","name":"demo","target":"CODEX","version":1,"files":[{"path":"SKILL.md","content":"hello"}]}"#,
                 ),
+                3 | 4 => (
+                    "200 OK",
+                    r#"{"type":"SKILL","name":"other","target":"CODEX","version":1,"files":[{"path":"SKILL.md","content":"world"}]}"#,
+                ),
                 _ => ("401 Unauthorized", "{}"),
             };
-            write!(stream,"HTTP/1.1 {status}\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            // Neither download can finish until both requests arrive.
+            if i == 3 {
+                pending = Some((stream, response));
+                continue;
+            }
+            stream.write_all(response.as_bytes()).unwrap();
+            if let Some((mut first, reply)) = pending.take() {
+                first.write_all(reply.as_bytes()).unwrap();
+            }
         }
     });
     let command = || {
@@ -65,6 +83,10 @@ fn login_sync_and_unauthorized_preserves_files() {
     assert!(!String::from_utf8_lossy(&out.stdout).contains("omnm_test"));
     let file = root.join(".agents/skills/demo/SKILL.md");
     assert_eq!(std::fs::read_to_string(&file).unwrap(), "hello");
+    assert_eq!(
+        std::fs::read_to_string(root.join(".agents/skills/other/SKILL.md")).unwrap(),
+        "world"
+    );
     assert!(!command().arg("sync").output().unwrap().status.success());
     assert!(file.exists());
     server.join().unwrap();
