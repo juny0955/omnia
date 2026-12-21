@@ -183,13 +183,64 @@ class ProposalReviewTests {
 	}
 
 	@Test
-	@DisplayName("범위는 제안으로 바꿀 수 없다")
-	void scopeCannotChange() {
+	@DisplayName("범위 변경은 승인 후에만 검색과 이력에 반영된다")
+	void scopeChangeIsAppliedOnApproval() {
 		MemoryView a = active("규칙");
+		UUID project = UUID.randomUUID();
+		jdbc.sql("INSERT INTO project.project (id, name) VALUES (:id, '테스트')").param("id", project).update();
+		MemoryDraft target = new MemoryDraft("규칙", "내용", "PROJECT", project.toString());
+		ProposalView p = propose("EDIT", a, target);
+		var oldAudience = new MemoryAudience(null, null, null);
+		var newAudience = new MemoryAudience(null, project, null);
+		assertThat(memory.search(oldAudience, "규칙")).contains(a);
+		assertThat(current("규칙")).isEqualTo(a);
+		ProposalView revised = proposals.revise(p.id(), p.version(), draft("규칙"));
+		revised = proposals.revise(p.id(), revised.version(), target);
+		proposals.decide(p.id(), revised.version(), "APPROVE");
+		assertThat(memory.search(oldAudience, "규칙")).isEmpty();
+		assertThat(memory.search(newAudience, "규칙")).singleElement().satisfies(m -> {
+			assertThat(m.id()).isEqualTo(a.id());
+			assertThat(m.scope()).isEqualTo("PROJECT");
+			assertThat(m.scopeKey()).isEqualTo(project.toString());
+		});
+		assertThat(jdbc.sql("SELECT scope || ':' || scope_key FROM memory.revision WHERE memory_id = :id AND version = 2")
+			.param("id", a.id()).query(String.class).single()).isEqualTo("PROJECT:" + project);
+	}
 
-		assertThatThrownBy(() -> propose("EDIT", a, new MemoryDraft("규칙", "내용", "PROJECT", UUID.randomUUID().toString())))
+	@Test
+	@DisplayName("없는 범위 대상과 잘못된 범위 키는 제안과 수정에서 거부한다")
+	void rejectsInvalidScopeTargets() {
+		MemoryView a = active("규칙");
+		for (MemoryDraft invalid : List.of(new MemoryDraft("t", "c", "GLOBAL", "x"),
+			new MemoryDraft("t", "c", "PROJECT", UUID.randomUUID().toString()),
+			new MemoryDraft("t", "c", "MACHINE", UUID.randomUUID().toString()),
+			new MemoryDraft("t", "c", "MACHINE", "bad"))) {
+			assertThatThrownBy(() -> propose("EDIT", a, invalid)).isInstanceOf(IllegalArgumentException.class);
+			assertThatThrownBy(() -> proposals.propose(invalid, List.of(), false)).isInstanceOf(IllegalArgumentException.class);
+		}
+		ProposalView p = propose("EDIT", a, draft("규칙"));
+		assertThatThrownBy(() -> proposals.revise(p.id(), p.version(),
+			new MemoryDraft("t", "c", "PROJECT", UUID.randomUUID().toString())))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> propose("SCOPE", a, draft("규칙"))).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("범위 변경 제안을 거절하거나 기준 버전이 바뀌면 적용하지 않는다")
+	void scopeChangeRejectAndConflict() {
+		MemoryView a = active("규칙");
+		UUID machine = UUID.randomUUID();
+		jdbc.sql("INSERT INTO agent.machine (id, name) VALUES (:id, :name)")
+			.param("id", machine).param("name", machine.toString()).update();
+		MemoryDraft target = new MemoryDraft("규칙", "내용", "MACHINE", machine.toString());
+		ProposalView rejected = propose("EDIT", a, target);
+		proposals.decide(rejected.id(), rejected.version(), "REJECT");
+		assertThat(current("규칙")).isEqualTo(a);
+		ProposalView stale = propose("EDIT", a, target);
+		MemoryView changed = memory.change(a.id(), a.version(), "EDIT", draft("규칙"));
+		assertThatThrownBy(() -> proposals.decide(stale.id(), stale.version(), "APPROVE"))
+			.isInstanceOf(ConcurrentModificationException.class);
+		assertThat(current("규칙")).isEqualTo(changed);
+		assertThat(proposals.get(stale.id()).status()).isEqualTo("PENDING");
 	}
 
 	@Test

@@ -65,6 +65,9 @@ class MemoryToolTests {
 	dev.junyoung.omnia.memory.ProposalService proposals;
 
 	@Autowired
+	dev.junyoung.omnia.memory.MaintenanceService maintenance;
+
+	@Autowired
 	ProjectWriter projects;
 
 	@Autowired
@@ -108,6 +111,21 @@ class MemoryToolTests {
 	}
 
 	@Test
+	@DisplayName("범위 변경 제안은 승인 전에는 이전 프로젝트에만 승인 후에는 새 프로젝트에만 노출된다")
+	void scopeChangeVisibility() throws Exception {
+		activeRule("PROJECT", projectA.toString());
+		MemoryView source = memory.list().stream().filter(m -> m.title().equals("규칙-PROJECT")).findFirst().orElseThrow();
+		var proposal = maintenance.create(new dev.junyoung.omnia.memory.MaintenanceRequest("EDIT", "ADMIN", "범위 변경",
+			List.of(new dev.junyoung.omnia.memory.SourceRef(source.id(), source.version())),
+			List.of(new MemoryDraft(source.title(), source.content(), "PROJECT", projectB.toString())), List.of()));
+		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(1));
+		search(full, projectB).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
+		proposals.decide(proposal.id(), proposal.version(), "APPROVE");
+		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
+		search(full, projectB).andExpect(jsonPath(CONTENT + ".memories[0].id").value(source.id().toString()));
+	}
+
+	@Test
 	@DisplayName("project_context는 memory:read가 있을 때만 활성 규칙을 합친다")
 	void projectContextMergesOnlyForReaders() throws Exception {
 		activeRule("PROJECT", projectA.toString());
@@ -133,6 +151,19 @@ class MemoryToolTests {
 				.andExpect(jsonPath(CONTENT + ".memories[1].scope").value("GLOBAL"))
 				.andExpect(jsonPath(CONTENT + ".memories[0].id").exists())
 				.andExpect(jsonPath(CONTENT + ".memories[0].version").value(1));
+		}
+	}
+
+	@Test
+	@DisplayName("프로젝트 규칙이 20건을 넘어도 memory_search와 project_context가 전역 규칙까지 모두 준다")
+	void returnsMoreThanTwentyRules() throws Exception {
+		activeRule("GLOBAL", null);
+		for (int i = 0; i < 21; i++) activeRule("PROJECT", projectA.toString());
+
+		for (ResultActions r : List.of(search(full, projectA), success(full, "project_context", Map.of("projectId", projectA)))) {
+			r.andExpect(jsonPath(CONTENT + ".memories.length()").value(22))
+				.andExpect(jsonPath(CONTENT + ".memories[20].scope").value("PROJECT"))
+				.andExpect(jsonPath(CONTENT + ".memories[21].scope").value("GLOBAL"));
 		}
 	}
 

@@ -7,7 +7,6 @@ import java.util.ConcurrentModificationException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -143,9 +142,6 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		MemoryDraft draft = outputs.isEmpty()
 			? new MemoryDraft(source.title(), source.content(), source.scope(), source.scopeKey())
 			: memory.check(outputs.get(0));
-		if (!draft.scope().equals(source.scope()) || !Objects.equals(draft.scopeKey(), source.scopeKey())) {
-			throw new IllegalArgumentException("범위는 제안으로 바꿀 수 없다");
-		}
 		UUID id = insert(r.action(), source.id(), source.version(), "ADMIN".equals(r.origin()), draft,
 			r.reason().strip(), r.experienceIds());
 		return view(find(id).orElseThrow(), true);
@@ -193,10 +189,6 @@ class ProposalManager implements ProposalService, MaintenanceService {
 			throw new IllegalArgumentException("에이전트는 신규 후보만 수정할 수 있다");
 		}
 		MemoryDraft d = memory.check(draft);
-		if (EDIT.equals(row.action()) && (!d.scope().equals(row.draft().scope())
-			|| !Objects.equals(d.scopeKey(), row.draft().scopeKey()))) {
-			throw new IllegalArgumentException("범위는 제안으로 바꿀 수 없다");
-		}
 		jdbc.sql("""
 			UPDATE memory.proposal SET title = :title, content = :content, scope = :scope, scope_key = :key,
 			  version = version + 1, updated_at = now() WHERE id = :id""")

@@ -27,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
@@ -50,6 +51,9 @@ class MemoryProposalToolTests {
 
 	@Autowired
 	AgentAdministration administration;
+
+	@Autowired
+	Machines machines;
 
 	@Autowired
 	MemoryService memory;
@@ -141,7 +145,7 @@ class MemoryProposalToolTests {
 	void crossScopeIsHidden() throws Exception {
 		var other = candidate("PROJECT", projectB.toString(), List.of());
 		var mine = candidate("PROJECT", projectA.toString(), List.of());
-		var otherMachine = candidate("MACHINE", UUID.randomUUID().toString(), List.of());
+		var otherMachine = candidate("MACHINE", machines.create("other-" + UUID.randomUUID(), null).toString(), List.of());
 
 		success(reviewer, "memory_proposal_list", Map.of("projectId", projectA))
 			.andExpect(jsonPath(CONTENT + ".proposals.length()").value(1))
@@ -219,6 +223,17 @@ class MemoryProposalToolTests {
 		for (var hidden : maintenanceHidden) {
 			failure(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", hidden));
 		}
+	}
+
+	@Test
+	@DisplayName("범위 변경 제안은 원본과 대상 양쪽을 볼 수 없으면 숨기고 수정도 거부한다")
+	void scopeChangeCannotBeRevisedThroughMcp() throws Exception {
+		MemoryView source = active("PROJECT", projectB.toString());
+		var edit = maintenance("EDIT", source, new MemoryDraft("변경", "본문", "PROJECT", projectA.toString()));
+		failure(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", edit.id()));
+		failure(reviewer, "memory_proposal_revise", Map.of("projectId", projectA, "id", edit.id(),
+			"version", edit.version(), "title", "t", "content", "c"));
+		failure(reviewer, "memory_proposal_get", Map.of("projectId", projectB, "id", edit.id()));
 	}
 
 	private final List<UUID> maintenanceHidden = new java.util.ArrayList<>();

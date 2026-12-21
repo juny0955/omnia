@@ -32,7 +32,6 @@ class MemoryServiceImpl implements MemoryService {
 	static final int MAX_TEXT = 4000;
 	static final int MAX_QUERY = 200;
 	static final int MAX_LIST = 500;
-	static final int SEARCH_LIMIT = 20;
 
 	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE");
 	private static final Set<String> TYPES = Set.of("PREFERENCE", "CORRECTION", "SUCCESS", "FAILURE", "EXCEPTION",
@@ -92,7 +91,7 @@ class MemoryServiceImpl implements MemoryService {
 			.param("project", audience == null || audience.projectId() == null ? null : audience.projectId().toString())
 			.param("machine", audience == null || audience.machineId() == null ? null : audience.machineId().toString())
 			.param("like", like)
-			.param("limit", SEARCH_LIMIT)
+			.param("limit", MAX_LIST)
 			.query(MemoryServiceImpl::memory).list();
 	}
 
@@ -227,11 +226,18 @@ class MemoryServiceImpl implements MemoryService {
 		if (key == null || key.isBlank()) {
 			throw new IllegalArgumentException("scopeKey is required");
 		}
+		UUID id;
 		try {
-			return UUID.fromString(key.strip()).toString();
+			id = UUID.fromString(key.strip());
 		} catch (IllegalArgumentException e) {
 			throw new IllegalArgumentException("scopeKey must be a UUID");
 		}
+		String table = scope.equals("PROJECT") ? "project.project" : "agent.machine";
+		if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM " + table + " WHERE id = :id)")
+			.param("id", id).query(Boolean.class).single()) {
+			throw new IllegalArgumentException("scopeKey target not found");
+		}
+		return id.toString();
 	}
 
 	private static String required(String value, String name, int max) {

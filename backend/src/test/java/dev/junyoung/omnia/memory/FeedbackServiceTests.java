@@ -95,6 +95,35 @@ class FeedbackServiceTests {
 	}
 
 	@Test
+	@DisplayName("작업과 정정은 별도 보고로 저장한다")
+	void storesTasksAndCorrections() {
+		MemoryView m = active();
+		UUID task = UUID.randomUUID();
+		var first = new FeedbackCommand(m.id(), m.version(), "HELPFUL", "이유", task, null);
+		feedback.submitByAgent(agent, audience, first);
+		assertThat(feedback.submitByAgent(agent, audience, first).duplicate()).isTrue();
+		feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", "이유", UUID.randomUUID(), null));
+		feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "INCORRECT", "이유", task, null));
+		feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", "다른 이유", task, null));
+		assertThat(count(m.id())).isEqualTo(4);
+		assertThat(feedback.list(m.id())).extracting(v -> v.taskId()).contains(task);
+	}
+
+	@Test
+	@DisplayName("요청 식별자는 최초 저장된 응답을 돌려준다")
+	void explicitRequestIdReturnsStoredReceipt() {
+		MemoryView firstMemory = active();
+		MemoryView secondMemory = active();
+		var first = feedback.submitByAgent(agent, audience, new FeedbackCommand(firstMemory.id(), firstMemory.version(), "HELPFUL", null, null, "request"));
+		var repeated = feedback.submitByAgent(agent, audience, new FeedbackCommand(secondMemory.id(), secondMemory.version(), "INCORRECT", null, null, "request"));
+		assertThat(repeated.duplicate()).isTrue();
+		assertThat(repeated.id()).isEqualTo(first.id());
+		assertThat(repeated.memoryId()).isEqualTo(firstMemory.id());
+		assertThat(repeated.outcome()).isEqualTo("HELPFUL");
+		assertThat(count(secondMemory.id())).isZero();
+	}
+
+	@Test
 	@DisplayName("다른 version이나 다른 에이전트의 보고는 별도로 저장된다")
 	void differentVersionOrAgentIsStoredSeparately() {
 		MemoryView v1 = active();
@@ -129,8 +158,8 @@ class FeedbackServiceTests {
 		MemoryView m = active();
 
 		var first = feedback.submitByAgent(agent, audience,
-			new FeedbackCommand(m.id(), m.version(), "OUTDATED", "token=abc123 라서 낡았다"));
-		var again = feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", null));
+			new FeedbackCommand(m.id(), m.version(), "OUTDATED", "token=abc123 라서 낡았다", null, "same"));
+		var again = feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", null, null, "same"));
 
 		assertThat(again.duplicate()).isTrue();
 		assertThat(again.outcome()).isEqualTo("OUTDATED");
