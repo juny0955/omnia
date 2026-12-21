@@ -250,7 +250,9 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
     }
     g.graphData({ nodes: [...next.values()], links: links.map((l) => ({ ...l })) })
     // 로컬 그래프는 라벨이 겹치지 않게 간격을 넓히고, 빨리 멈춰 zoomToFit이 일찍 동작하게 한다.
-    g.d3Force('charge')?.strength(focusId ? -450 : -70)
+    const spread = focusId ? undefined : spreadFor(next.size)
+    g.d3Force('charge')?.strength(spread?.strength ?? -450).distanceMax(spread?.reach ?? Infinity)
+    g.d3Force('center-pull', spread ? pullToCenter(spread.pull) : null)
     g.d3Force('link')?.distance(focusId ? 120 : 30)
     g.cooldownTime(focusId ? 2500 : 15000)
     g.d3ReheatSimulation()
@@ -265,6 +267,26 @@ export default function GraphCanvas({ nodes, links, height = '100%', selectedId,
   useEffect(() => refresh.current(), [selectedId, nodes, links])
 
   return <div ref={host} className="graph-canvas" style={{ height }} />
+}
+
+// 노드가 많을수록 반발을 약하고 짧게 해, 링크 없는 노드가 멀리 흩어지지 않고 한 덩어리로 모이게 한다.
+function spreadFor(count: number) {
+  const scale = Math.sqrt(20 / Math.max(count, 20))
+  return { strength: -70 * Math.max(scale, 0.3), reach: 90 + 8 * Math.sqrt(count), pull: 0.06 }
+}
+
+// 링크 유무와 관계없이 모든 노드를 중심으로 약하게 끌어와, 덩어리가 가장자리로 밀려나지 않게 한다.
+function pullToCenter(k: number) {
+  let list: N[] = []
+  const force = (alpha: number) => {
+    for (const n of list) {
+      n.vx! -= (n.x ?? 0) * k * alpha
+      n.vy! -= (n.y ?? 0) * k * alpha
+      n.vz! -= (n.z ?? 0) * k * alpha
+    }
+  }
+  force.initialize = (nodes: N[]) => (list = nodes)
+  return force
 }
 
 function disposeNode(object?: Object3D) {
