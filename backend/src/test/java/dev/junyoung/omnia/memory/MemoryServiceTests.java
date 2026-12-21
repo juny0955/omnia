@@ -161,7 +161,7 @@ class MemoryServiceTests {
 	@Test
 	@DisplayName("프로젝트 규칙이 20건을 넘어도 전역 규칙과 함께 잘리지 않고 범위 순으로 돌려준다")
 	void doesNotTruncateAtTwenty() {
-		UUID project = UUID.randomUUID();
+		UUID project = project();
 		MemoryView g = active(new MemoryDraft("mem-many global", "전역", "GLOBAL", null));
 		List<UUID> ids = new java.util.ArrayList<>();
 		for (int i = 0; i < 25; i++) {
