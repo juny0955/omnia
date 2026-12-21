@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 기억 유지보수 제안. action은 EDIT·SCOPE(원본 1, 산출물 1), MERGE(원본 2+, 산출물 1), SPLIT(원본 1, 산출물 2+),
- * SUSPEND·ARCHIVE(원본 1+, 산출물 없음). origin은 ADMIN 또는 ANALYZER. 원본은 모두 같은 범위여야 한다.
+ * 기존 기억에 대한 제안. action은 EDIT(원본 1, 산출물 1, 범위는 그대로)과 SUSPEND·RESUME·ARCHIVE(원본 1, 산출물 없음).
+ * origin이 ADMIN이면 사용자가 직접 쓴 제안이다.
  */
 public record MaintenanceRequest(String action, String origin, String reason, List<SourceRef> sources,
 	List<MemoryDraft> outputs, List<UUID> experienceIds) {

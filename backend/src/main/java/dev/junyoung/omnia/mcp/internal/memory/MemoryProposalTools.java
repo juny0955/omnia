@@ -29,7 +29,7 @@ public class MemoryProposalTools {
 	@McpTool(
 		name = "memory_proposal_list",
 		description = """
-			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안을 돌려준다. 신규 후보(CREATE)와 같은 범위의 유지보수(EDIT, MERGE, SPLIT, SUSPEND, ARCHIVE) 제안만 보이고, 범위 변경이나 다른 범위의 제안은 보이지 않는다.
+			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안을 돌려준다. 신규 후보(CREATE)와 같은 범위의 유지보수(EDIT, SUSPEND, RESUME, ARCHIVE) 제안만 보이고, 다른 범위의 제안은 보이지 않는다.
 			사용자가 목록을 요청했을 때 호출한다. 작업 시작 때는 project_context의 중요한 충돌만, 작업 중에는 알리지 않고, 완료할 때 새 건수만 안내한다.
 			""",
 		generateOutputSchema = true,
@@ -75,25 +75,6 @@ public class MemoryProposalTools {
 		@McpToolParam(description = "새 본문. 대화 전문이나 비밀값은 적지 않는다.") String content) {
 		return output(proposals.revise(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id),
 			version(version), title, content));
-	}
-
-	@McpTool(
-		name = "memory_proposal_review",
-		description = """
-			제안에 대한 사용자의 승인(APPROVE) 또는 거절(REJECT) 의사를 기록한다. 이 도구는 제안을 확정하지 않는다.
-			사용자 확인을 검증할 수 없으므로 결과의 reviewUrl(관리자 대시보드 상대 경로)을 사용자에게 알려 직접 처리하게 한다.
-			""",
-		generateOutputSchema = true,
-		annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true,
-			openWorldHint = false))
-	@PreAuthorize(AUTH)
-	public Map<String, Object> memoryProposalReview(
-		@McpToolParam(description = "프로젝트 id") String projectId,
-		@McpToolParam(description = "제안 id") String id,
-		@McpToolParam(description = "memory_proposal_get으로 확인한 최신 version") Integer version,
-		@McpToolParam(description = "APPROVE 또는 REJECT") String action) {
-		return output(proposals.intent(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id),
-			version(version), action));
 	}
 
 	// 타입 있는 출력은 null 필드(before, scopeKey 등)를 검증에서 거부하므로 객체 스키마로 돌려준다.

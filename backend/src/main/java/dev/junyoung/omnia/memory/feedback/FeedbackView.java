@@ -3,7 +3,6 @@ package dev.junyoung.omnia.memory.feedback;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-/** submitterType은 USER(관리자 직접 평가) 또는 AGENT(에이전트 보고), source는 MCP 또는 ADMIN이다. */
-public record FeedbackView(UUID id, UUID memoryId, int version, UUID taskId, String submitterType, UUID submitterId,
-	String source, FeedbackOutcome outcome, String reason, OffsetDateTime createdAt) {
+/** source는 기록한 출처이며 에이전트는 AGENT:{agentId}이다. */
+public record FeedbackView(UUID id, UUID memoryId, int version, String source, OffsetDateTime createdAt) {
 }

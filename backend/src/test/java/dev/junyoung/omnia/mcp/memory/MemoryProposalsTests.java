@@ -50,7 +50,7 @@ class MemoryProposalsTests {
 	}
 
 	ProposalView view(String scope, String scopeKey, String action, int version, List<ExperienceView> evidence) {
-		return new ProposalView(UUID.randomUUID(), "제목", "본문", scope, scopeKey, "CANDIDATE", version, "사유", null,
+		return new ProposalView(UUID.randomUUID(), "제목", "본문", scope, scopeKey, "PENDING", version, "사유", null,
 			action, evidence);
 	}
 
@@ -118,22 +118,6 @@ class MemoryProposalsTests {
 	}
 
 	@Test
-	@DisplayName("승인·거절은 의사만 기록하고 확정하지 않는다")
-	void intentOnly() {
-		var proposal = view("GLOBAL", null, "CREATE", 1, List.of());
-		when(service.get(proposal.id())).thenReturn(proposal);
-		when(service.recordIntent(proposal.id(), 1, "APPROVE", agentId)).thenReturn(proposal);
-
-		var result = proposals.intent(caller, projectId, proposal.id(), 1, "APPROVE");
-
-		assertThat(result.finalized()).isFalse();
-		assertThat(result.reviewUrl()).isEqualTo("/memory?proposal=" + proposal.id());
-		verify(service, never()).decide(any(), anyInt(), any());
-		assertThatThrownBy(() -> proposals.intent(caller, projectId, proposal.id(), 1, "ARCHIVE"))
-			.isInstanceOf(IllegalArgumentException.class);
-	}
-
-	@Test
 	@DisplayName("이미 안내한 같은 version은 새 건수에서 빠지고 version이 바뀌면 다시 센다")
 	void noticeSuppressesRepeats() {
 		var first = view("GLOBAL", null, "CREATE", 1, List.of());
@@ -143,7 +127,7 @@ class MemoryProposalsTests {
 		assertThat(proposals.notice(caller, projectId).newCount()).isZero();
 		assertThat(proposals.notice(caller, projectId).pendingByType()).containsEntry("CREATE", 1);
 
-		var revised = new ProposalView(first.id(), "제목", "본문", "GLOBAL", null, "CANDIDATE", 2, "사유", null, "CREATE",
+		var revised = new ProposalView(first.id(), "제목", "본문", "GLOBAL", null, "PENDING", 2, "사유", null, "CREATE",
 			List.of());
 		var added = view("GLOBAL", null, "CREATE", 1, List.of());
 		when(service.pending()).thenReturn(List.of(revised, added));

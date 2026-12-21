@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import dev.junyoung.omnia.api.internal.controller.dto.ProposalResponse;
 import dev.junyoung.omnia.memory.ExperienceListItem;
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
+import dev.junyoung.omnia.memory.ProposalService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -23,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 class MemoryAdminController {
 
 	private final MemoryService memory;
+	private final ProposalService proposals;
 
 	record ProposeRequest(MemoryDraft draft, List<UUID> experienceIds) {
 	}
@@ -46,8 +49,8 @@ class MemoryAdminController {
 	}
 
 	@PostMapping
-	MemoryView propose(@RequestBody ProposeRequest request) {
-		return memory.propose(request.draft(), request.experienceIds());
+	ProposalResponse propose(@RequestBody ProposeRequest request) {
+		return ProposalResponse.from(proposals.propose(request.draft(), request.experienceIds(), true));
 	}
 
 	@PostMapping("/{id}")

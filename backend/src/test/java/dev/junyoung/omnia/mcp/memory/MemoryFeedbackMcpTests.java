@@ -55,6 +55,9 @@ class MemoryFeedbackMcpTests {
 	MemoryService memory;
 
 	@Autowired
+	dev.junyoung.omnia.memory.ProposalService proposals;
+
+	@Autowired
 	ProjectWriter projects;
 
 	@Autowired
@@ -72,19 +75,18 @@ class MemoryFeedbackMcpTests {
 	}
 
 	@Test
-	@DisplayName("활성 메모리의 피드백은 한 번만 기록되고 재전송은 duplicate로 돌아온다")
+	@DisplayName("같은 에이전트의 같은 버전 보고는 한 번만 기록되고 재전송은 duplicate로 돌아온다")
 	void recordsOnceAndFlagsDuplicate() throws Exception {
 		MemoryView active = activeRule("PROJECT", projectA.toString());
 		UUID task = tasks.create(new CreateTaskCommand(projectA, null, "작업", null, null, null)).id();
-		Map<String, Object> args = feedback(active, "HELPFUL", Map.of("projectId", projectA, "taskId", task));
+		Map<String, Object> args = feedback(active, Map.of("projectId", projectA, "taskId", task));
 
 		success(full, args)
 			.andExpect(jsonPath(CONTENT + ".duplicate").value(false))
-			.andExpect(jsonPath(CONTENT + ".lateVersion").value(false))
-			.andExpect(jsonPath(CONTENT + ".outcome").value("HELPFUL"));
-		success(full, feedback(active, "INCORRECT", Map.of("projectId", projectA, "taskId", task)))
-			.andExpect(jsonPath(CONTENT + ".duplicate").value(true))
-			.andExpect(jsonPath(CONTENT + ".outcome").value("HELPFUL"));
+			.andExpect(jsonPath(CONTENT + ".lateVersion").value(false));
+		success(full, args).andExpect(jsonPath(CONTENT + ".duplicate").value(true));
+		success(agent(Set.of(Permission.MEMORY_READ, Permission.MEMORY_OBSERVE, Permission.PROJECT_READ)), args)
+			.andExpect(jsonPath(CONTENT + ".duplicate").value(false));
 	}
 
 	@Test
@@ -94,37 +96,29 @@ class MemoryFeedbackMcpTests {
 		MemoryView suspended = memory.change(active.id(), active.version(), "SUSPEND", null);
 		MemoryView resumed = memory.change(suspended.id(), suspended.version(), "RESUME", null);
 
-		success(full, feedback(active, "OUTDATED", Map.of()))
+		success(full, feedback(active, Map.of()))
 			.andExpect(jsonPath(CONTENT + ".lateVersion").value(true));
-		success(full, feedback(resumed, "HELPFUL", Map.of()))
+		success(full, feedback(resumed, Map.of()))
 			.andExpect(jsonPath(CONTENT + ".lateVersion").value(false));
 	}
 
 	@Test
 	@DisplayName("제공된 적 없는 버전, 미래 버전, 범위를 벗어난 버전은 거부한다")
 	void rejectsVersionsNeverServedOrOutOfRange() throws Exception {
-		MemoryView candidate = memory.propose(new MemoryDraft("규칙", "본문", "GLOBAL", null), List.of());
-		MemoryView active = memory.change(candidate.id(), candidate.version(), "APPROVE", null);
+		MemoryView active = activeRule("GLOBAL", null);
 		MemoryView suspended = memory.change(active.id(), active.version(), "SUSPEND", null);
 
-		failure(full, feedback(candidate.id(), candidate.version(), "HELPFUL", Map.of()));
-		failure(full, feedback(suspended.id(), suspended.version(), "HELPFUL", Map.of()));
-		failure(full, feedback(active.id(), suspended.version() + 1, "HELPFUL", Map.of()));
-		failure(full, feedback(active.id(), 0, "HELPFUL", Map.of()));
-		failure(full, feedback(active.id(), -1, "HELPFUL", Map.of()));
-		success(full, feedback(active, "HELPFUL", Map.of()));
+		failure(full, feedback(suspended.id(), suspended.version(), Map.of()));
+		failure(full, feedback(active.id(), suspended.version() + 1, Map.of()));
+		failure(full, feedback(active.id(), 0, Map.of()));
+		failure(full, feedback(active.id(), -1, Map.of()));
+		success(full, feedback(active, Map.of()));
 	}
 
 	@Test
-	@DisplayName("후보·거절 메모리와 없는 메모리는 피드백할 수 없다")
-	void rejectsInactiveMemories() throws Exception {
-		MemoryView candidate = memory.propose(new MemoryDraft("규칙", "본문", "GLOBAL", null), List.of());
-		MemoryView toReject = memory.propose(new MemoryDraft("규칙2", "본문", "GLOBAL", null), List.of());
-		MemoryView rejected = memory.change(toReject.id(), toReject.version(), "REJECT", null);
-
-		failure(full, feedback(candidate, "HELPFUL", Map.of()));
-		failure(full, feedback(rejected, "HELPFUL", Map.of()));
-		failure(full, feedback(UUID.randomUUID(), 1, "HELPFUL", Map.of()));
+	@DisplayName("없는 메모리는 피드백할 수 없다")
+	void rejectsUnknownMemory() throws Exception {
+		failure(full, feedback(UUID.randomUUID(), 1, Map.of()));
 	}
 
 	@Test
@@ -137,16 +131,16 @@ class MemoryFeedbackMcpTests {
 		Agent noProject = agent(Set.of(Permission.MEMORY_READ, Permission.MEMORY_OBSERVE));
 		UUID taskOfB = tasks.create(new CreateTaskCommand(projectB, null, "작업", null, null, null)).id();
 
-		failure(noObserve, feedback(global, "HELPFUL", Map.of()));
-		failure(noRead, feedback(global, "HELPFUL", Map.of()));
-		failure(noProject, feedback(ruleA, "HELPFUL", Map.of("projectId", projectA)));
-		failure(noProject, feedback(ruleA, "HELPFUL", Map.of()));
-		failure(full, feedback(ruleA, "HELPFUL", Map.of()));
-		failure(full, feedback(ruleA, "HELPFUL", Map.of("projectId", projectB)));
-		failure(full, feedback(ruleA, "HELPFUL", Map.of("projectId", UUID.randomUUID())));
-		failure(full, feedback(global, "HELPFUL", Map.of("projectId", projectA, "taskId", taskOfB)));
-		failure(full, feedback(global, "HELPFUL", Map.of("taskId", taskOfB)));
-		success(noProject, feedback(global, "HELPFUL", Map.of()));
+		failure(noObserve, feedback(global, Map.of()));
+		failure(noRead, feedback(global, Map.of()));
+		failure(noProject, feedback(ruleA, Map.of("projectId", projectA)));
+		failure(noProject, feedback(ruleA, Map.of()));
+		failure(full, feedback(ruleA, Map.of()));
+		failure(full, feedback(ruleA, Map.of("projectId", projectB)));
+		failure(full, feedback(ruleA, Map.of("projectId", UUID.randomUUID())));
+		failure(full, feedback(global, Map.of("projectId", projectA, "taskId", taskOfB)));
+		failure(full, feedback(global, Map.of("taskId", taskOfB)));
+		success(noProject, feedback(global, Map.of()));
 	}
 
 	@Test
@@ -154,23 +148,24 @@ class MemoryFeedbackMcpTests {
 	void ignoresCallerIdentityFields() throws Exception {
 		MemoryView tool = activeRule("MACHINE", UUID.randomUUID().toString());
 
-		failure(full, feedback(tool, "HELPFUL", Map.of("machineId", UUID.randomUUID())));
+		failure(full, feedback(tool, Map.of("machineId", UUID.randomUUID())));
 	}
 
 	private MemoryView activeRule(String scope, String scopeKey) {
-		MemoryView candidate = memory.propose(new MemoryDraft("규칙", "본문", scope, scopeKey), List.of());
-		return memory.change(candidate.id(), candidate.version(), "APPROVE", null);
+		String title = "규칙-" + UUID.randomUUID();
+		var candidate = proposals.propose(new MemoryDraft(title, "본문", scope, scopeKey), List.of(), false);
+		proposals.decide(candidate.id(), candidate.version(), "APPROVE");
+		return memory.list().stream().filter(m -> m.title().equals(title)).findFirst().orElseThrow();
 	}
 
-	private Map<String, Object> feedback(MemoryView view, String outcome, Map<String, Object> extra) {
-		return feedback(view.id(), view.version(), outcome, extra);
+	private Map<String, Object> feedback(MemoryView view, Map<String, Object> extra) {
+		return feedback(view.id(), view.version(), extra);
 	}
 
-	private Map<String, Object> feedback(UUID memoryId, int version, String outcome, Map<String, Object> extra) {
+	private Map<String, Object> feedback(UUID memoryId, int version, Map<String, Object> extra) {
 		var args = new HashMap<String, Object>(extra);
 		args.put("memoryId", memoryId);
 		args.put("version", version);
-		args.put("outcome", outcome);
 		return args;
 	}
 
