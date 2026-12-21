@@ -70,7 +70,7 @@ class FeedbackServiceTests {
 	void savesWithAgentSource() {
 		MemoryView m = active();
 
-		FeedbackReceipt receipt = feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version()));
+		FeedbackReceipt receipt = feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", null));
 
 		assertThat(receipt.duplicate()).isFalse();
 		assertThat(feedback.list(m.id())).singleElement()
@@ -84,7 +84,7 @@ class FeedbackServiceTests {
 	@DisplayName("같은 보고를 반복해도 1건만 남고 먼저 기록된 id로 응답한다")
 	void repeatedReportKeepsOne() {
 		MemoryView m = active();
-		var command = new FeedbackCommand(m.id(), m.version());
+		var command = new FeedbackCommand(m.id(), m.version(), "HELPFUL", null);
 
 		FeedbackReceipt first = feedback.submitByAgent(agent, audience, command);
 		FeedbackReceipt again = feedback.submitByAgent(agent, audience, command);
@@ -102,9 +102,9 @@ class FeedbackServiceTests {
 		MemoryView v3 = memory.change(v2.id(), v2.version(), "RESUME", null);
 		UUID other = UUID.randomUUID();
 
-		feedback.submitByAgent(agent, audience, new FeedbackCommand(v1.id(), v1.version()));
-		feedback.submitByAgent(agent, audience, new FeedbackCommand(v3.id(), v3.version()));
-		feedback.submitByAgent(other, new MemoryAudience(other, null, null), new FeedbackCommand(v1.id(), v1.version()));
+		feedback.submitByAgent(agent, audience, new FeedbackCommand(v1.id(), v1.version(), "HELPFUL", null));
+		feedback.submitByAgent(agent, audience, new FeedbackCommand(v3.id(), v3.version(), "HELPFUL", null));
+		feedback.submitByAgent(other, new MemoryAudience(other, null, null), new FeedbackCommand(v1.id(), v1.version(), "HELPFUL", null));
 
 		assertThat(count(v1.id())).isEqualTo(3);
 	}
@@ -114,12 +114,42 @@ class FeedbackServiceTests {
 	void rejectsUnknownMemoryAndVersion() {
 		MemoryView m = active();
 
-		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(UUID.randomUUID(), 1)))
+		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(UUID.randomUUID(), 1, "HELPFUL", null)))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version() + 1)))
+		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version() + 1, "HELPFUL", null)))
 			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), 0)))
+		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), 0, "HELPFUL", null)))
 			.isInstanceOf(IllegalArgumentException.class);
+		assertThat(count(m.id())).isZero();
+	}
+
+	@Test
+	@DisplayName("outcome과 reason을 저장하고 비밀값은 가리며 처음 결과를 유지한다")
+	void storesOutcomeAndKeepsFirst() {
+		MemoryView m = active();
+
+		var first = feedback.submitByAgent(agent, audience,
+			new FeedbackCommand(m.id(), m.version(), "OUTDATED", "token=abc123 라서 낡았다"));
+		var again = feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", null));
+
+		assertThat(again.duplicate()).isTrue();
+		assertThat(again.outcome()).isEqualTo("OUTDATED");
+		assertThat(feedback.list(m.id())).singleElement().satisfies(v -> {
+			assertThat(v.outcome()).isEqualTo("OUTDATED");
+			assertThat(v.reason()).doesNotContain("abc123").contains("[REDACTED]");
+		});
+	}
+
+	@Test
+	@DisplayName("잘못된 outcome과 너무 긴 reason은 거부한다")
+	void rejectsBadOutcomeAndLongReason() {
+		MemoryView m = active();
+
+		for (String outcome : new String[] {null, "", "GOOD"})
+			assertThatThrownBy(() -> feedback.submitByAgent(agent, audience,
+				new FeedbackCommand(m.id(), m.version(), outcome, null))).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> feedback.submitByAgent(agent, audience,
+			new FeedbackCommand(m.id(), m.version(), "HELPFUL", "가".repeat(1001)))).isInstanceOf(IllegalArgumentException.class);
 		assertThat(count(m.id())).isZero();
 	}
 
@@ -139,7 +169,7 @@ class FeedbackServiceTests {
 					} catch (InterruptedException e) {
 						throw new IllegalStateException(e);
 					}
-					return feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version()));
+					return feedback.submitByAgent(agent, audience, new FeedbackCommand(m.id(), m.version(), "HELPFUL", null));
 				}, pool));
 			start.countDown();
 			List<FeedbackReceipt> receipts = calls.stream().map(CompletableFuture::join).toList();
