@@ -28,7 +28,6 @@ export const SCOPE_LABELS: Record<string, string> = {
   GLOBAL: '전역',
   PROJECT: '프로젝트',
   MACHINE: '머신',
-  TOOL: '도구',
 }
 
 export const STATUS_LABELS: Record<string, string> = {
