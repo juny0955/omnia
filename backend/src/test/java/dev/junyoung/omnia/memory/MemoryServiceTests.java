@@ -146,6 +146,23 @@ class MemoryServiceTests {
 	}
 
 	@Test
+	@DisplayName("프로젝트 규칙이 20건을 넘어도 전역 규칙과 함께 잘리지 않고 범위 순으로 돌려준다")
+	void doesNotTruncateAtTwenty() {
+		UUID project = UUID.randomUUID();
+		MemoryView g = active(new MemoryDraft("mem-many global", "전역", "GLOBAL", null));
+		List<UUID> ids = new java.util.ArrayList<>();
+		for (int i = 0; i < 25; i++) {
+			ids.add(active(new MemoryDraft("mem-many " + i, "프로젝트", "PROJECT", project.toString())).id());
+		}
+
+		var result = service.search(new MemoryAudience(null, project, null), "mem-many");
+
+		assertThat(result).hasSize(26);
+		assertThat(result.get(25).id()).isEqualTo(g.id());
+		assertThat(result.subList(0, 25)).extracting(MemoryView::id).containsExactlyInAnyOrderElementsOf(ids);
+	}
+
+	@Test
 	@DisplayName("상태 전이를 지키고 정지된 기억은 검색에서 빠진다")
 	void enforcesTransitions() {
 		MemoryView m = active(global("mem-transition"));

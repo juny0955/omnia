@@ -137,6 +137,19 @@ class MemoryToolTests {
 	}
 
 	@Test
+	@DisplayName("프로젝트 규칙이 20건을 넘어도 memory_search와 project_context가 전역 규칙까지 모두 준다")
+	void returnsMoreThanTwentyRules() throws Exception {
+		activeRule("GLOBAL", null);
+		for (int i = 0; i < 21; i++) activeRule("PROJECT", projectA.toString());
+
+		for (ResultActions r : List.of(search(full, projectA), success(full, "project_context", Map.of("projectId", projectA)))) {
+			r.andExpect(jsonPath(CONTENT + ".memories.length()").value(22))
+				.andExpect(jsonPath(CONTENT + ".memories[20].scope").value("PROJECT"))
+				.andExpect(jsonPath(CONTENT + ".memories[21].scope").value("GLOBAL"));
+		}
+	}
+
+	@Test
 	@DisplayName("전역 규칙은 projectId 없이 조회되고 기계 범위는 서버가 아는 값으로만 맞춘다")
 	void scopesGlobalAndMachine() throws Exception {
 		activeRule("GLOBAL", null);

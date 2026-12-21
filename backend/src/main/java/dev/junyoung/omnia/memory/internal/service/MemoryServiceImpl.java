@@ -32,7 +32,6 @@ class MemoryServiceImpl implements MemoryService {
 	static final int MAX_TEXT = 4000;
 	static final int MAX_QUERY = 200;
 	static final int MAX_LIST = 500;
-	static final int SEARCH_LIMIT = 20;
 
 	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE");
 	private static final Set<String> TYPES = Set.of("PREFERENCE", "CORRECTION", "SUCCESS", "FAILURE", "EXCEPTION",
@@ -92,7 +91,7 @@ class MemoryServiceImpl implements MemoryService {
 			.param("project", audience == null || audience.projectId() == null ? null : audience.projectId().toString())
 			.param("machine", audience == null || audience.machineId() == null ? null : audience.machineId().toString())
 			.param("like", like)
-			.param("limit", SEARCH_LIMIT)
+			.param("limit", MAX_LIST)
 			.query(MemoryServiceImpl::memory).list();
 	}
 
