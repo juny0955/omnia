@@ -26,18 +26,13 @@ import dev.junyoung.omnia.memory.ProposalService;
 import dev.junyoung.omnia.memory.ProposalView;
 import lombok.RequiredArgsConstructor;
 
-/**
- * 에이전트에게 보여도 되는 메모리 제안만 걸러 다룬다. 에이전트는 CREATE 후보와 같은 범위의 유지보수 제안을 보고 CREATE 후보만 수정하며,
- * 승인·거절은 의사만 기록하고 확정은 관리자가 한다.
- */
+/** 에이전트에게 보여도 되는 메모리 제안만 걸러 다룬다. 에이전트는 같은 범위의 제안을 보고 CREATE 제안만 수정하며, 확정은 관리자가 한다. */
 @Component
 @RequiredArgsConstructor
 public class MemoryProposals {
 
 	static final String CREATE = "CREATE";
-	// SCOPE는 범위를 바꾸므로 에이전트에게 보이지 않는다.
-	private static final Set<String> MAINTENANCE = Set.of("EDIT", "MERGE", "SPLIT", "SUSPEND", "ARCHIVE");
-	private static final Set<String> INTENTS = Set.of("APPROVE", "REJECT");
+	private static final Set<String> MAINTENANCE = Set.of("EDIT", "SUSPEND", "RESUME", "ARCHIVE");
 	private static final Set<Permission> REQUIRED = Set.of(Permission.MEMORY_READ, Permission.MEMORY_REVIEW,
 		Permission.PROJECT_READ);
 
@@ -57,13 +52,13 @@ public class MemoryProposals {
 		return detail(audience, require(audience, id));
 	}
 
-	/** 원래 범위의 CANDIDATE 제목·본문만 고친다. version이 다르면 서버 쪽 검사까지 가지 않고 거부한다. */
+	/** 원래 범위의 CREATE 제안 제목·본문만 고친다. version이 다르면 서버 쪽 검사까지 가지 않고 거부한다. */
 	public ProposalResult revise(AuthenticatedAgent caller, UUID projectId, UUID id, int version, String title,
 		String content) {
 		MemoryAudience audience = audience(caller, projectId);
 		ProposalView current = require(audience, id);
-		if (!CREATE.equals(current.action()) || !"CANDIDATE".equals(current.status())) {
-			throw new IllegalArgumentException("후보 상태의 제안만 수정할 수 있다.");
+		if (!CREATE.equals(current.action()) || !"PENDING".equals(current.status())) {
+			throw new IllegalArgumentException("검토 대기 중인 신규 후보만 수정할 수 있다.");
 		}
 		if (current.version() != version) {
 			throw new ConcurrentModificationException("제안 version이 바뀌었다.");
@@ -72,20 +67,6 @@ public class MemoryProposals {
 		ProposalView revised = proposals.revise(id, version,
 			new MemoryDraft(title, content, current.scope(), current.scopeKey()), caller.agentId());
 		return detail(audience, revised);
-	}
-
-	/** 승인·거절 의사만 남긴다. 제안의 내용과 상태는 바뀌지 않는다. */
-	public ProposalIntentResult intent(AuthenticatedAgent caller, UUID projectId, UUID id, int version, String action) {
-		if (action == null || !INTENTS.contains(action)) {
-			throw new IllegalArgumentException("action에 허용된 값은 APPROVE, REJECT이다.");
-		}
-		MemoryAudience audience = audience(caller, projectId);
-		ProposalView current = require(audience, id);
-		if (current.version() != version) {
-			throw new ConcurrentModificationException("제안 version이 바뀌었다.");
-		}
-		ProposalView recorded = proposals.recordIntent(id, version, action, caller.agentId());
-		return new ProposalIntentResult(detail(audience, recorded), action, false, reviewUrl(id));
 	}
 
 	/** 권한이나 프로젝트가 맞지 않으면 null이다. 이미 안내한 제안 version은 newCount에서 뺀다. */
@@ -137,23 +118,24 @@ public class MemoryProposals {
 		return proposal;
 	}
 
-	// 유지보수 제안은 원본이 모두 제안 시점 version의
-	// ACTIVE이고 제안과 같은 범위일 때만 보여, 범위가 바뀐 원본의 내용이 새지 않게 한다.
+	// 유지보수 제안은 대상이 기준 version 그대로이고 제안과 같은 범위일 때만 보여, 범위가 바뀐 원본의 내용이 새지 않게 한다.
 	private boolean isVisible(MemoryAudience audience, ProposalView p, Map<UUID, MemoryView> memories) {
 		if (p.scope() == null || !inScope(audience, p.scope(), p.scopeKey())) {
 			return false;
 		}
-		if (CREATE.equals(p.action())) {
-			return "CANDIDATE".equals(p.status());
+		if (!"PENDING".equals(p.status())) {
+			return false;
 		}
-		if (!MAINTENANCE.contains(p.action()) || !"PENDING".equals(p.status())) {
+		if (CREATE.equals(p.action())) {
+			return true;
+		}
+		if (!MAINTENANCE.contains(p.action())) {
 			return false;
 		}
 		var sources = proposals.detail(p.id()).sources();
 		return !sources.isEmpty() && sources.stream().allMatch(ref -> {
 			MemoryView m = memories.get(ref.memoryId());
-			return m != null && m.version() == ref.version() && "ACTIVE".equals(m.status())
-				&& p.scope().equals(m.scope()) && Objects.equals(p.scopeKey(), m.scopeKey());
+			return m != null && m.version() == ref.version() && p.scope().equals(m.scope()) && Objects.equals(p.scopeKey(), m.scopeKey());
 		});
 	}
 

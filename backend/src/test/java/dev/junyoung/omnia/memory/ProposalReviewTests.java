@@ -12,6 +12,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,7 @@ class ProposalReviewTests {
 	@Autowired MemoryService memory;
 	@Autowired ProposalService proposals;
 	@Autowired MaintenanceService maintenance;
+	@Autowired JdbcClient jdbc;
 
 	private UUID experience;
 
@@ -34,81 +36,105 @@ class ProposalReviewTests {
 		experience = memory.observe(new ExperienceView(null, "CORRECTION", "작업 중", "worktree를 따로 쓴다", null, null, null, null));
 	}
 
-	private MemoryDraft draft(String title, String scope, String key) {
-		return new MemoryDraft(title, title + " 내용", scope, key);
+	private MemoryDraft draft(String title) {
+		return new MemoryDraft(title, title + " 내용", "GLOBAL", null);
 	}
 
 	private MemoryView active(String title) {
-		MemoryView c = memory.propose(draft(title, "GLOBAL", null), List.of(experience));
-		return memory.change(c.id(), c.version(), "APPROVE", null);
+		ProposalView p = proposals.propose(draft(title), List.of(experience), true);
+		proposals.decide(p.id(), p.version(), "APPROVE");
+		return current(title);
 	}
 
-	private ProposalView propose(String action, List<MemoryView> sources, List<MemoryDraft> outputs) {
-		return maintenance.create(new MaintenanceRequest(action, "ADMIN", "중복 정리",
-			sources.stream().map(s -> new SourceRef(s.id(), s.version())).toList(), outputs, List.of()));
+	private MemoryView current(String title) {
+		return memory.list().stream().filter(m -> m.title().equals(title)).findFirst().orElseThrow();
 	}
 
-	private MemoryView current(UUID id) {
-		return memory.list().stream().filter(m -> m.id().equals(id)).findFirst().orElseThrow();
+	private ProposalView propose(String action, MemoryView source, MemoryDraft output) {
+		return maintenance.create(new MaintenanceRequest(action, "ADMIN", "정리", List.of(new SourceRef(source.id(), source.version())),
+			output == null ? List.of() : List.of(output), List.of(experience)));
 	}
 
 	@Test
-	@DisplayName("병합을 승인하면 새 기억이 활성화되고 원본은 보관되며 근거가 이어진다")
-	void mergeKeepsEvidence() {
-		MemoryView a = active("규칙 A");
-		MemoryView b = active("규칙 B");
-		ProposalView p = propose("MERGE", List.of(a, b), List.of(draft("규칙 AB", "GLOBAL", null)));
+	@DisplayName("생성 제안을 승인하면 기억이 활성화되고 근거와 revision이 이어진다")
+	void createApprovalActivatesMemory() {
+		ProposalView p = proposals.propose(draft("규칙 A"), List.of(experience), false);
 
-		assertThat(p.before()).contains("규칙 A", "규칙 B");
-		assertThat(p.evidence()).extracting(ExperienceView::id).containsExactly(experience);
-
+		assertThat(p.before()).isNull();
+		assertThat(proposals.pending()).extracting(ProposalView::id).contains(p.id());
 		proposals.decide(p.id(), p.version(), "APPROVE");
 
-		assertThat(current(a.id()).status()).isEqualTo("ARCHIVED");
-		assertThat(current(b.id()).status()).isEqualTo("ARCHIVED");
-		MemoryView merged = memory.list().stream().filter(m -> m.title().equals("규칙 AB")).findFirst().orElseThrow();
-		assertThat(merged.status()).isEqualTo("ACTIVE");
-		assertThat(memory.evidence(merged.id())).extracting(ExperienceView::id).containsExactly(experience);
-		assertThat(proposals.detail(p.id()).history()).extracting(ProposalEvent::event)
-			.containsExactly("CREATED", "APPROVED");
+		MemoryView m = current("규칙 A");
+		assertThat(m.status()).isEqualTo("ACTIVE");
+		assertThat(m.version()).isEqualTo(1);
+		assertThat(memory.evidence(m.id())).extracting(ExperienceView::id).containsExactly(experience);
 		assertThat(proposals.pending()).extracting(ProposalView::id).doesNotContain(p.id());
+		assertThat(proposals.get(p.id()).status()).isEqualTo("APPROVED");
+		assertThat(jdbc.sql("SELECT proposal_id FROM memory.revision WHERE memory_id = :id AND version = 1")
+			.param("id", m.id()).query(UUID.class).single()).isEqualTo(p.id());
+		assertThat(jdbc.sql("SELECT user_authored FROM memory.proposal WHERE id = :id")
+			.param("id", p.id()).query(Boolean.class).single()).isFalse();
 	}
 
 	@Test
-	@DisplayName("분리를 승인하면 산출물이 모두 만들어진다")
-	void splitCreatesAll() {
-		MemoryView a = active("큰 규칙");
-		ProposalView p = propose("SPLIT", List.of(a), List.of(draft("작은 1", "GLOBAL", null), draft("작은 2", "GLOBAL", null)));
+	@DisplayName("수정 제안은 기준 version의 원문을 보여 주고 승인하면 version이 오른다")
+	void editApprovalBumpsVersion() {
+		MemoryView a = active("규칙");
+		ProposalView p = propose("EDIT", a, draft("규칙 다듬음"));
 
-		assertThat(p.title()).isEqualTo("작은 1 외 1건");
+		assertThat(p.before()).contains("규칙", "v1");
+		assertThat(proposals.detail(p.id()).sources()).containsExactly(new SourceRef(a.id(), a.version()));
 		proposals.decide(p.id(), p.version(), "APPROVE");
 
-		assertThat(memory.list()).filteredOn(m -> m.title().startsWith("작은")).hasSize(2)
-			.allMatch(m -> m.status().equals("ACTIVE"));
-		assertThat(current(a.id()).status()).isEqualTo("ARCHIVED");
+		MemoryView edited = current("규칙 다듬음");
+		assertThat(edited.id()).isEqualTo(a.id());
+		assertThat(edited.version()).isEqualTo(2);
+		assertThat(edited.status()).isEqualTo("ACTIVE");
+		assertThat(jdbc.sql("SELECT proposal_id FROM memory.revision WHERE memory_id = :id AND version = 2")
+			.param("id", a.id()).query(UUID.class).single()).isEqualTo(p.id());
 	}
 
 	@Test
-	@DisplayName("거절하면 원본은 그대로다")
-	void rejectKeepsSources() {
+	@DisplayName("중지·재개·보관 제안을 승인하면 상태가 바뀐다")
+	void statusProposals() {
 		MemoryView a = active("규칙");
-		ProposalView p = propose("ARCHIVE", List.of(a), List.of());
+		ProposalView suspend = propose("SUSPEND", a, null);
+		proposals.decide(suspend.id(), suspend.version(), "APPROVE");
+		MemoryView suspended = current("규칙");
+		assertThat(suspended.status()).isEqualTo("SUSPENDED");
+
+		ProposalView resume = propose("RESUME", suspended, null);
+		proposals.decide(resume.id(), resume.version(), "APPROVE");
+		MemoryView resumed = current("규칙");
+		assertThat(resumed.status()).isEqualTo("ACTIVE");
+
+		ProposalView archive = propose("ARCHIVE", resumed, null);
+		proposals.decide(archive.id(), archive.version(), "APPROVE");
+		assertThat(current("규칙").status()).isEqualTo("ARCHIVED");
+	}
+
+	@Test
+	@DisplayName("거절하면 기억은 그대로다")
+	void rejectKeepsMemory() {
+		MemoryView a = active("규칙");
+		ProposalView p = propose("ARCHIVE", a, null);
 
 		proposals.decide(p.id(), p.version(), "REJECT");
 
-		assertThat(current(a.id())).isEqualTo(a);
+		assertThat(current("규칙")).isEqualTo(a);
+		assertThat(proposals.get(p.id()).status()).isEqualTo("REJECTED");
 	}
 
 	@Test
-	@DisplayName("승인 전에 원본이 바뀌면 적용하지 않는다")
-	void staleSourceIsNotApplied() {
+	@DisplayName("승인 전에 기억이 바뀌면 적용하지 않는다")
+	void staleBaseVersionIsNotApplied() {
 		MemoryView a = active("규칙");
-		ProposalView p = propose("ARCHIVE", List.of(a), List.of());
+		ProposalView p = propose("ARCHIVE", a, null);
 		memory.change(a.id(), a.version(), "SUSPEND", null);
 
 		assertThatThrownBy(() -> proposals.decide(p.id(), p.version(), "APPROVE"))
 			.isInstanceOf(ConcurrentModificationException.class);
-		assertThat(current(a.id()).status()).isEqualTo("SUSPENDED");
+		assertThat(current("규칙").status()).isEqualTo("SUSPENDED");
 		assertThat(proposals.get(p.id()).status()).isEqualTo("PENDING");
 	}
 
@@ -116,7 +142,7 @@ class ProposalReviewTests {
 	@DisplayName("같은 제안을 두 번 처리할 수 없다")
 	void doubleDecision() {
 		MemoryView a = active("규칙");
-		ProposalView p = propose("ARCHIVE", List.of(a), List.of());
+		ProposalView p = propose("ARCHIVE", a, null);
 		proposals.decide(p.id(), p.version(), "APPROVE");
 
 		assertThatThrownBy(() -> proposals.decide(p.id(), p.version(), "APPROVE"))
@@ -129,106 +155,68 @@ class ProposalReviewTests {
 	@DisplayName("수정하면 이전 버전의 승인은 무효가 된다")
 	void revisionInvalidatesApproval() {
 		MemoryView a = active("규칙");
-		ProposalView p = propose("EDIT", List.of(a), List.of(draft("규칙 다듬음", "GLOBAL", null)));
+		ProposalView p = propose("EDIT", a, draft("규칙 다듬음"));
 
-		ProposalView revised = proposals.revise(p.id(), p.version(), draft("규칙 다시 다듬음", "GLOBAL", null));
+		ProposalView revised = proposals.revise(p.id(), p.version(), draft("규칙 다시 다듬음"));
 
 		assertThat(revised.version()).isEqualTo(p.version() + 1);
 		assertThatThrownBy(() -> proposals.decide(p.id(), p.version(), "APPROVE"))
 			.isInstanceOf(ConcurrentModificationException.class);
 		proposals.decide(p.id(), revised.version(), "APPROVE");
-		assertThat(current(a.id()).title()).isEqualTo("규칙 다시 다듬음");
-		assertThat(current(a.id()).status()).isEqualTo("ACTIVE");
+		assertThat(current("규칙 다시 다듬음").status()).isEqualTo("ACTIVE");
 	}
 
 	@Test
-	@DisplayName("다중 산출물은 수정할 수 없다")
-	void multiOutputCannotBeRevised() {
+	@DisplayName("생성 제안도 수정할 수 있고 상태 제안은 수정할 수 없다")
+	void reviseOnlyDraftProposals() {
+		ProposalView c = proposals.propose(draft("후보"), List.of(experience), false);
+		ProposalView revised = proposals.revise(c.id(), c.version(), draft("후보 수정"));
+		assertThat(revised.title()).isEqualTo("후보 수정");
+		assertThat(proposals.revise(c.id(), revised.version(), draft("후보 또 수정"), UUID.randomUUID()).version()).isEqualTo(3);
+
+		ProposalView s = propose("SUSPEND", active("규칙"), null);
+		assertThatThrownBy(() -> proposals.revise(s.id(), s.version(), draft("x")))
+			.isInstanceOf(IllegalArgumentException.class);
+		MemoryView e = active("규칙 둘");
+		ProposalView edit = propose("EDIT", e, draft("규칙 둘 수정"));
+		assertThatThrownBy(() -> proposals.revise(edit.id(), edit.version(), draft("x"), UUID.randomUUID()))
+			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("범위는 제안으로 바꿀 수 없다")
+	void scopeCannotChange() {
 		MemoryView a = active("규칙");
-		ProposalView p = propose("SPLIT", List.of(a), List.of(draft("1", "GLOBAL", null), draft("2", "GLOBAL", null)));
 
-		assertThatThrownBy(() -> proposals.revise(p.id(), p.version(), draft("3", "GLOBAL", null)))
+		assertThatThrownBy(() -> propose("EDIT", a, new MemoryDraft("규칙", "내용", "PROJECT", UUID.randomUUID().toString())))
 			.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> propose("SCOPE", a, draft("규칙"))).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
-	@DisplayName("범위는 SCOPE 제안으로만 바꿀 수 있다")
-	void scopeChangeNeedsScopeAction() {
+	@DisplayName("기억 상태와 맞지 않는 제안은 만들 수 없다")
+	void invalidTargetStatus() {
 		MemoryView a = active("규칙");
-		UUID project = UUID.randomUUID();
 
-		assertThatThrownBy(() -> propose("EDIT", List.of(a), List.of(draft("규칙", "PROJECT", project.toString()))))
-			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> propose("SCOPE", List.of(a), List.of(draft("규칙", "GLOBAL", null))))
-			.isInstanceOf(IllegalArgumentException.class);
-
-		ProposalView p = propose("SCOPE", List.of(a), List.of(draft("규칙", "PROJECT", project.toString())));
-		proposals.decide(p.id(), p.version(), "APPROVE");
-		assertThat(current(a.id()).scope()).isEqualTo("PROJECT");
+		assertThatThrownBy(() -> propose("RESUME", a, null)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> propose("EDIT", a, null)).isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> propose("MERGE", a, draft("합"))).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
-	@DisplayName("전역 외 범위는 빈 키를 거부한다")
-	void scopedOutputRequiresKey() {
-		MemoryView a = active("규칙");
-		for (String scope : List.of("PROJECT", "MACHINE")) {
-			assertThatThrownBy(() -> propose("SCOPE", List.of(a), List.of(draft("규칙", scope, ""))))
-				.isInstanceOf(IllegalArgumentException.class);
-		}
-	}
-
-	@Test
-	@DisplayName("범위가 다르거나 활성이 아닌 원본은 병합할 수 없다")
-	void invalidSources() {
-		MemoryView a = active("규칙");
-		MemoryView c = memory.propose(draft("후보", "GLOBAL", null), List.of(experience));
-		MemoryView machine = memory.propose(draft("범위", "MACHINE", UUID.randomUUID().toString()), List.of(experience));
-		MemoryView scoped = memory.change(machine.id(), machine.version(), "APPROVE", null);
-
-		assertThatThrownBy(() -> propose("MERGE", List.of(a, c), List.of(draft("합", "GLOBAL", null))))
-			.isInstanceOf(IllegalArgumentException.class);
-		assertThatThrownBy(() -> propose("MERGE", List.of(a, scoped), List.of(draft("합", "GLOBAL", null))))
-			.isInstanceOf(IllegalArgumentException.class);
-	}
-
-	@Test
-	@DisplayName("검토 중인 원본으로 다른 제안을 만들 수 없다")
+	@DisplayName("검토 중인 기억으로 다른 제안을 만들 수 없다")
 	void noDuplicatePending() {
 		MemoryView a = active("규칙");
-		propose("ARCHIVE", List.of(a), List.of());
+		propose("ARCHIVE", a, null);
 
-		assertThatThrownBy(() -> propose("SUSPEND", List.of(a), List.of()))
-			.isInstanceOf(IllegalArgumentException.class);
+		assertThatThrownBy(() -> propose("SUSPEND", a, null)).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
-	@DisplayName("에이전트 의견은 이력에만 남고 상태와 버전은 그대로다")
-	void intentIsNonBinding() {
-		MemoryView a = active("규칙");
-		ProposalView p = propose("ARCHIVE", List.of(a), List.of());
-
-		ProposalView after = proposals.recordIntent(p.id(), p.version(), "APPROVE", UUID.randomUUID());
-
-		assertThat(after.status()).isEqualTo("PENDING");
-		assertThat(after.version()).isEqualTo(p.version());
-		assertThat(current(a.id()).status()).isEqualTo("ACTIVE");
-		assertThat(proposals.detail(p.id()).history()).extracting(ProposalEvent::event).contains("INTENT_APPROVE");
-	}
-
-	@Test
-	@DisplayName("일반 후보도 같은 API로 보고 승인하며 오래된 버전은 거부된다")
-	void ordinaryCandidate() {
-		MemoryView c = memory.propose(draft("후보", "GLOBAL", null), List.of(experience));
-
-		assertThat(proposals.pending()).filteredOn(v -> v.id().equals(c.id())).singleElement()
-			.satisfies(v -> assertThat(v.action()).isEqualTo("CREATE"));
-		ProposalView revised = proposals.revise(c.id(), c.version(), draft("후보 수정", "GLOBAL", null));
-		assertThatThrownBy(() -> proposals.decide(c.id(), c.version(), "APPROVE"))
-			.isInstanceOf(ConcurrentModificationException.class);
-
-		proposals.decide(c.id(), revised.version(), "APPROVE");
-
-		assertThat(current(c.id()).status()).isEqualTo("ACTIVE");
-		assertThatThrownBy(() -> proposals.get(c.id())).isInstanceOf(ProposalNotFoundException.class);
+	@DisplayName("없는 제안은 찾을 수 없다")
+	void unknownProposal() {
+		assertThatThrownBy(() -> proposals.get(UUID.randomUUID())).isInstanceOf(ProposalNotFoundException.class);
+		assertThatThrownBy(() -> proposals.decide(UUID.randomUUID(), 1, "APPROVE"))
+			.isInstanceOf(ProposalNotFoundException.class);
 	}
 }

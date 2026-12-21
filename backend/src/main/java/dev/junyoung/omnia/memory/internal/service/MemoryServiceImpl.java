@@ -31,21 +31,17 @@ class MemoryServiceImpl implements MemoryService {
 	static final int MAX_TITLE = 200;
 	static final int MAX_TEXT = 4000;
 	static final int MAX_QUERY = 200;
-	static final int MAX_EVIDENCE = 50;
 	static final int MAX_LIST = 500;
 	static final int SEARCH_LIMIT = 20;
 
 	private static final Set<String> SCOPES = Set.of("GLOBAL", "PROJECT", "MACHINE");
 	private static final Set<String> TYPES = Set.of("PREFERENCE", "CORRECTION", "SUCCESS", "FAILURE", "EXCEPTION",
 		"FEEDBACK");
-	// 현재 상태 -> 액션 결과 상태. EDIT은 별도로 처리한다.
+	// 현재 상태 -> 액션 결과 상태. EDIT은 상태를 바꾸지 않아 별도로 처리한다.
 	private static final Map<String, Map<String, String>> TRANSITIONS = Map.of(
-		"APPROVE", Map.of("CANDIDATE", "ACTIVE"),
-		"REJECT", Map.of("CANDIDATE", "REJECTED"),
 		"SUSPEND", Map.of("ACTIVE", "SUSPENDED"),
 		"RESUME", Map.of("SUSPENDED", "ACTIVE"),
-		"ARCHIVE", Map.of("CANDIDATE", "ARCHIVED", "ACTIVE", "ARCHIVED", "SUSPENDED", "ARCHIVED",
-			"REJECTED", "ARCHIVED"));
+		"ARCHIVE", Map.of("ACTIVE", "ARCHIVED", "SUSPENDED", "ARCHIVED"));
 	private static final Pattern[] CREDENTIALS = {
 		Pattern.compile("(?i)\\b(api[_-]?key|secret|token|password|passwd|authorization)\\b\\s*[:=]\\s*[^\r\n]+"),
 		Pattern.compile("(?i)\\bbearer\\s+[A-Za-z0-9._~+/=-]{16,}"),
@@ -118,8 +114,7 @@ class MemoryServiceImpl implements MemoryService {
 	@Transactional(readOnly = true)
 	public List<ExperienceListItem> experiences() {
 		return jdbc.sql("""
-				SELECT x.*, (EXISTS (SELECT 1 FROM memory.learning_experience l
-				                     WHERE l.experience_id = x.id AND (l.resolution IS NOT NULL OR l.status = 'DUPLICATE'))
+				SELECT x.*, (x.status <> 'PENDING'
 				          OR EXISTS (SELECT 1 FROM memory.evidence v WHERE v.experience_id = x.id)) AS processed
 				FROM memory.experience x ORDER BY x.created_at DESC, x.id LIMIT :limit
 				""")
@@ -138,37 +133,34 @@ class MemoryServiceImpl implements MemoryService {
 			throw new IllegalArgumentException("memory not found");
 		}
 		return jdbc.sql("""
-				SELECT x.* FROM memory.experience x JOIN memory.evidence v ON v.experience_id = x.id
-				WHERE v.memory_id = :id ORDER BY x.created_at DESC, x.id
+				SELECT DISTINCT x.* FROM memory.experience x
+				JOIN memory.evidence v ON v.experience_id = x.id
+				JOIN memory.proposal p ON p.id = v.proposal_id AND p.status = 'APPROVED'
+				WHERE p.memory_id = :id ORDER BY x.created_at DESC, x.id
 				""")
 			.param("id", id).query(MemoryServiceImpl::experience).list();
 	}
 
 	@Override
-	public MemoryView propose(MemoryDraft draft, List<UUID> experienceIds) {
+	@Transactional(readOnly = true)
+	public MemoryDraft check(MemoryDraft draft) {
 		Draft d = validate(draft);
-		List<UUID> ids = experienceIds == null ? List.of() : experienceIds.stream().distinct().toList();
-		if (ids.size() > MAX_EVIDENCE || ids.stream().anyMatch(java.util.Objects::isNull)) {
-			throw new IllegalArgumentException("invalid evidence ids");
-		}
-		if (!ids.isEmpty() && jdbc.sql("SELECT count(*) FROM memory.experience WHERE id IN (:ids)")
-			.param("ids", ids).query(Long.class).single() != ids.size()) {
-			throw new IllegalArgumentException("unknown evidence id");
-		}
+		return new MemoryDraft(d.title(), d.content(), d.scope(), d.scopeKey());
+	}
+
+	@Override
+	public MemoryView create(MemoryDraft draft) {
+		Draft d = validate(draft);
 		UUID id = UUID.randomUUID();
 		OffsetDateTime now = now();
 		jdbc.sql("""
 				INSERT INTO memory.memory (id, title, content, scope, scope_key, status, version, created_at, updated_at)
-				VALUES (:id, :title, :content, :scope, :scopeKey, 'CANDIDATE', 1, :now, :now)
+				VALUES (:id, :title, :content, :scope, :scopeKey, 'ACTIVE', 1, :now, :now)
 				""")
 			.param("id", id).param("title", d.title()).param("content", d.content())
 			.param("scope", d.scope()).param("scopeKey", d.scopeKey()).param("now", now).update();
-		for (UUID experienceId : ids) {
-			jdbc.sql("INSERT INTO memory.evidence (memory_id, experience_id) VALUES (:m, :e)")
-				.param("m", id).param("e", experienceId).update();
-		}
-		revision(id, 1, "PROPOSE", d, "CANDIDATE", now);
-		return new MemoryView(id, d.title(), d.content(), d.scope(), d.scopeKey(), "CANDIDATE", 1);
+		revision(id, 1, "CREATE", d, "ACTIVE", now);
+		return new MemoryView(id, d.title(), d.content(), d.scope(), d.scopeKey(), "ACTIVE", 1);
 	}
 
 	@Override
@@ -195,7 +187,7 @@ class MemoryServiceImpl implements MemoryService {
 			if (current.status().equals("ARCHIVED")) {
 				throw new IllegalArgumentException("archived memory cannot be edited");
 			}
-			status = "CANDIDATE";
+			status = current.status();
 		} else {
 			status = TRANSITIONS.get(action).get(current.status());
 			if (status == null) {

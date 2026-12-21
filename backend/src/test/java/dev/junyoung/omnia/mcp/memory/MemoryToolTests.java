@@ -62,6 +62,9 @@ class MemoryToolTests {
 	MemoryService memory;
 
 	@Autowired
+	dev.junyoung.omnia.memory.ProposalService proposals;
+
+	@Autowired
 	ProjectWriter projects;
 
 	@Autowired
@@ -83,12 +86,13 @@ class MemoryToolTests {
 	void approvedRuleIsVisibleOnlyInItsProject() throws Exception {
 		String experience = id(success(full, "memory_observe", Map.of("type", "correction", "context", "배포",
 			"observation", "스테이징 누락", "feedback", "먼저 확인", "projectId", projectA)));
-		MemoryView candidate = memory.propose(
+		var candidate = proposals.propose(
 			new MemoryDraft("스테이징", "배포 전 스테이징 확인", "PROJECT", projectA.toString()),
-			List.of(UUID.fromString(experience)));
+			List.of(UUID.fromString(experience)), false);
 
 		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
-		MemoryView active = memory.change(candidate.id(), candidate.version(), "APPROVE", null);
+		proposals.decide(candidate.id(), candidate.version(), "APPROVE");
+		MemoryView active = memory.list().stream().filter(m -> m.title().equals("스테이징")).findFirst().orElseThrow();
 
 		search(full, projectA)
 			.andExpect(jsonPath(CONTENT + ".memories.length()").value(1))
@@ -178,8 +182,8 @@ class MemoryToolTests {
 	}
 
 	private void activeRule(String scope, String scopeKey) {
-		MemoryView candidate = memory.propose(new MemoryDraft("규칙", "본문", scope, scopeKey), List.of());
-		memory.change(candidate.id(), candidate.version(), "APPROVE", null);
+		var candidate = proposals.propose(new MemoryDraft("규칙", "본문", scope, scopeKey), List.of(), false);
+		proposals.decide(candidate.id(), candidate.version(), "APPROVE");
 	}
 
 	private Map<String, Object> observation(UUID project, UUID task) {

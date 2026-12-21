@@ -50,7 +50,7 @@ class MemoryAdminApiTests {
 	MemoryService memory;
 
 	@Test
-	@DisplayName("경험을 근거로 후보를 제안하고 승인한 뒤 철회한다")
+	@DisplayName("경험을 근거로 제안하고 승인한 뒤 보관한다")
 	void proposesApprovesAndArchives() throws Exception {
 		UUID agentId = agents.createAgent("memory-" + UUID.randomUUID(), null, Set.of());
 		UUID experience = memory.observe(new ExperienceView(null, "CORRECTION", "배포 작업", "스테이징을 건너뜀",
@@ -63,20 +63,22 @@ class MemoryAdminApiTests {
 			{"draft":{"title":"스테이징 확인","content":"배포 전에 스테이징을 확인한다","scope":"GLOBAL","scopeKey":null},
 			"experienceIds":["%s"]}""".formatted(experience))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("CANDIDATE"))
+			.andExpect(jsonPath("$.status").value("PENDING"))
 			.andReturn().getResponse().getContentAsString();
-		String id = JsonPath.read(created, "$.id");
-		int version = JsonPath.read(created, "$.version");
+		String proposal = JsonPath.read(created, "$.id");
+		int proposalVersion = JsonPath.read(created, "$.version");
 
 		read("/api/admin/memory/experiences")
 			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].processed").value(true));
+		send(post("/api/admin/memory/proposals/" + proposal),
+			"{\"version\":%d,\"action\":\"APPROVE\"}".formatted(proposalVersion)).andExpect(status().isNoContent());
+		String list = read("/api/admin/memory").andExpect(jsonPath("$[?(@.title=='스테이징 확인')].status").value("ACTIVE"))
+			.andReturn().getResponse().getContentAsString();
+		String id = JsonPath.<java.util.List<String>>read(list, "$[?(@.title=='스테이징 확인')].id").get(0);
+		int version = JsonPath.<java.util.List<Integer>>read(list, "$[?(@.title=='스테이징 확인')].version").get(0);
 		read("/api/admin/memory/" + id + "/evidence").andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].id").value(experience.toString()));
-		String approved = send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"APPROVE\"}".formatted(version))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"))
-			.andReturn().getResponse().getContentAsString();
-		send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"ARCHIVE\"}"
-			.formatted((int) JsonPath.read(approved, "$.version")))
+		send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"ARCHIVE\"}".formatted(version))
 			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ARCHIVED"));
 		read("/api/admin/memory").andExpect(jsonPath("$[?(@.id=='" + id + "')].status").value("ARCHIVED"));
 	}
@@ -93,11 +95,11 @@ class MemoryAdminApiTests {
 		String id = JsonPath.read(created, "$.id");
 		int version = JsonPath.read(created, "$.version");
 
-		send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"APPROVE\"}".formatted(version))
-			.andExpect(status().isOk());
-		send(post("/api/admin/memory/" + id), "{\"version\":%d,\"action\":\"REJECT\"}".formatted(version))
+		send(post("/api/admin/memory/proposals/" + id), "{\"version\":%d,\"action\":\"APPROVE\"}".formatted(version))
+			.andExpect(status().isNoContent());
+		send(post("/api/admin/memory/proposals/" + id), "{\"version\":%d,\"action\":\"REJECT\"}".formatted(version))
 			.andExpect(status().isConflict());
-		send(post("/api/admin/memory/" + id), "{\"version\":99,\"action\":\"UNKNOWN\"}")
+		send(post("/api/admin/memory/" + UUID.randomUUID()), "{\"version\":99,\"action\":\"UNKNOWN\"}")
 			.andExpect(status().isBadRequest());
 	}
 
@@ -142,6 +144,6 @@ class MemoryAdminApiTests {
 			.andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
 		send(post(path), approve).andExpect(status().isConflict());
 		send(post(path), approve.replace("1", "2")).andExpect(status().isNoContent());
-		read(path).andExpect(status().isNotFound());
+		read(path).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
 	}
 }
