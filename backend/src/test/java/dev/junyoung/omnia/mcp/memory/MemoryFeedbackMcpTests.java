@@ -116,6 +116,20 @@ class MemoryFeedbackMcpTests {
 	}
 
 	@Test
+	@DisplayName("outcome이 없거나 잘못되면 거부하고 응답에 outcome을 담는다")
+	void requiresValidOutcome() throws Exception {
+		MemoryView active = activeRule("GLOBAL", null);
+		var noOutcome = feedback(active, Map.of());
+		noOutcome.remove("outcome");
+		var invalid = feedback(active, Map.of("outcome", "GOOD"));
+
+		failure(full, noOutcome);
+		failure(full, invalid);
+		success(full, feedback(active, Map.of("outcome", "INCORRECT", "reason", "틀렸다")))
+			.andExpect(jsonPath(CONTENT + ".outcome").value("INCORRECT"));
+	}
+
+	@Test
 	@DisplayName("없는 메모리는 피드백할 수 없다")
 	void rejectsUnknownMemory() throws Exception {
 		failure(full, feedback(UUID.randomUUID(), 1, Map.of()));
@@ -166,6 +180,7 @@ class MemoryFeedbackMcpTests {
 		var args = new HashMap<String, Object>(extra);
 		args.put("memoryId", memoryId);
 		args.put("version", version);
+		args.putIfAbsent("outcome", "HELPFUL");
 		return args;
 	}
 

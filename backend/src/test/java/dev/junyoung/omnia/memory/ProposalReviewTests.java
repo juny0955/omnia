@@ -41,8 +41,7 @@ class ProposalReviewTests {
 	}
 
 	private MemoryView active(String title) {
-		ProposalView p = proposals.propose(draft(title), List.of(experience), true);
-		proposals.decide(p.id(), p.version(), "APPROVE");
+		proposals.proposeAndApprove(draft(title), List.of(experience));
 		return current(title);
 	}
 
@@ -218,5 +217,78 @@ class ProposalReviewTests {
 		assertThatThrownBy(() -> proposals.get(UUID.randomUUID())).isInstanceOf(ProposalNotFoundException.class);
 		assertThatThrownBy(() -> proposals.decide(UUID.randomUUID(), 1, "APPROVE"))
 			.isInstanceOf(ProposalNotFoundException.class);
+	}
+
+	@Test
+	@DisplayName("사용자가 직접 쓴 생성 제안은 만들면서 승인되고 user_authored로 남는다")
+	void userAuthoredCreateIsApprovedAtOnce() {
+		ProposalView p = proposals.proposeAndApprove(draft("직접 작성"), List.of(experience));
+
+		MemoryView m = current("직접 작성");
+		assertThat(p.status()).isEqualTo("APPROVED");
+		assertThat(p.memoryId()).isEqualTo(m.id());
+		assertThat(proposals.pending()).extracting(ProposalView::id).doesNotContain(p.id());
+		assertThat(jdbc.sql("SELECT user_authored FROM memory.proposal WHERE id = :id")
+			.param("id", p.id()).query(Boolean.class).single()).isTrue();
+		assertThat(proposals.detail(p.id()).history()).extracting(ProposalEvent::event)
+			.containsExactly("PROPOSED", "APPROVED", "APPLIED");
+	}
+
+	@Test
+	@DisplayName("사용자가 직접 쓴 수정·중지·재개·보관은 즉시 적용되고 ADMIN 제안만 허용한다")
+	void userAuthoredMaintenanceAppliesAtOnce() {
+		MemoryView a = active("규칙");
+		ProposalView edit = approveNow("EDIT", a, draft("규칙 수정"));
+		assertThat(edit.status()).isEqualTo("APPROVED");
+		MemoryView edited = current("규칙 수정");
+		assertThat(edited.version()).isEqualTo(2);
+
+		approveNow("SUSPEND", edited, null);
+		MemoryView suspended = current("규칙 수정");
+		assertThat(suspended.status()).isEqualTo("SUSPENDED");
+		approveNow("RESUME", suspended, null);
+		MemoryView resumed = current("규칙 수정");
+		assertThat(resumed.status()).isEqualTo("ACTIVE");
+		approveNow("ARCHIVE", resumed, null);
+		assertThat(current("규칙 수정")).extracting(MemoryView::status, MemoryView::version).containsExactly("ARCHIVED", 5);
+
+		assertThatThrownBy(() -> maintenance.createAndApprove(new MaintenanceRequest("ARCHIVE", "ANALYZER", "정리",
+			List.of(new SourceRef(a.id(), 5)), List.of(), List.of()))).isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	@DisplayName("즉시 승인도 오래된 version이면 거부하고 아무것도 남기지 않는다")
+	void userAuthoredStaleVersionIsRejected() {
+		MemoryView a = active("규칙");
+		memory.change(a.id(), a.version(), "SUSPEND", null);
+
+		assertThatThrownBy(() -> approveNow("ARCHIVE", a, null)).isInstanceOf(ConcurrentModificationException.class);
+		assertThat(current("규칙").status()).isEqualTo("SUSPENDED");
+		assertThat(proposals.pending()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("제안 이력은 제안·결정·적용 순서로 나온다")
+	void historyFollowsProposalAndRevision() {
+		MemoryView a = active("규칙");
+		ProposalView p = propose("ARCHIVE", a, null);
+		assertThat(proposals.detail(p.id()).history()).extracting(ProposalEvent::event).containsExactly("PROPOSED");
+
+		proposals.decide(p.id(), p.version(), "APPROVE");
+
+		assertThat(proposals.detail(p.id()).history())
+			.extracting(ProposalEvent::event, ProposalEvent::version, ProposalEvent::note)
+			.containsExactly(org.assertj.core.groups.Tuple.tuple("PROPOSED", 1, "정리"),
+				org.assertj.core.groups.Tuple.tuple("APPROVED", 1, null),
+				org.assertj.core.groups.Tuple.tuple("APPLIED", 2, "ARCHIVE"));
+		ProposalView rejected = propose("SUSPEND", active("규칙 둘"), null);
+		proposals.decide(rejected.id(), rejected.version(), "REJECT");
+		assertThat(proposals.detail(rejected.id()).history()).extracting(ProposalEvent::event)
+			.containsExactly("PROPOSED", "REJECTED");
+	}
+
+	private ProposalView approveNow(String action, MemoryView source, MemoryDraft output) {
+		return maintenance.createAndApprove(new MaintenanceRequest(action, "ADMIN", "직접", List.of(new SourceRef(source.id(), source.version())),
+			output == null ? List.of() : List.of(output), List.of()));
 	}
 }

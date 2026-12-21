@@ -133,6 +133,19 @@ class MemoryServiceTests {
 	}
 
 	@Test
+	@DisplayName("같은 제목이어도 모두 돌려주되 PROJECT, MACHINE, GLOBAL 순으로 정렬한다")
+	void ordersByScopeWithoutDroppingRules() {
+		UUID project = UUID.randomUUID();
+		UUID machine = UUID.randomUUID();
+		MemoryView g = active(new MemoryDraft("conf lang", "전역", "GLOBAL", null));
+		MemoryView m = active(new MemoryDraft("conf lang 2", "기기", "MACHINE", machine.toString()));
+		MemoryView p = active(new MemoryDraft("conf lang", "프로젝트", "PROJECT", project.toString()));
+
+		assertThat(service.search(new MemoryAudience(null, project, machine), "conf")).extracting(MemoryView::id)
+			.containsExactly(p.id(), m.id(), g.id());
+	}
+
+	@Test
 	@DisplayName("상태 전이를 지키고 정지된 기억은 검색에서 빠진다")
 	void enforcesTransitions() {
 		MemoryView m = active(global("mem-transition"));

@@ -8,4 +8,7 @@ public interface MaintenanceService {
 	 * @throws java.util.ConcurrentModificationException 원본 버전이 오래된 경우
 	 */
 	ProposalView create(MaintenanceRequest request);
+
+	/** 사용자가 직접 쓴 제안(origin ADMIN)을 만들자마자 승인해 한 트랜잭션에서 적용한다. */
+	ProposalView createAndApprove(MaintenanceRequest request);
 }

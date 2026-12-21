@@ -32,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 public class MemoryProposals {
 
 	static final String CREATE = "CREATE";
+	private static final Set<String> INTENTS = Set.of("APPROVE", "REJECT");
 	private static final Set<String> MAINTENANCE = Set.of("EDIT", "SUSPEND", "RESUME", "ARCHIVE");
 	private static final Set<Permission> REQUIRED = Set.of(Permission.MEMORY_READ, Permission.MEMORY_REVIEW,
 		Permission.PROJECT_READ);
@@ -67,6 +68,19 @@ public class MemoryProposals {
 		ProposalView revised = proposals.revise(id, version,
 			new MemoryDraft(title, content, current.scope(), current.scopeKey()), caller.agentId());
 		return detail(audience, revised);
+	}
+
+	/** 승인·거절 의사를 확인만 하고 돌려준다. 새 모델에는 에이전트 의사를 둘 곳이 없어 저장하지 않고 제안도 바꾸지 않는다. */
+	public ProposalIntentResult intent(AuthenticatedAgent caller, UUID projectId, UUID id, int version, String action) {
+		if (action == null || !INTENTS.contains(action)) {
+			throw new IllegalArgumentException("action에 허용된 값은 APPROVE, REJECT이다.");
+		}
+		MemoryAudience audience = audience(caller, projectId);
+		ProposalView current = require(audience, id);
+		if (current.version() != version) {
+			throw new ConcurrentModificationException("제안 version이 바뀌었다.");
+		}
+		return new ProposalIntentResult(detail(audience, current), action, false, reviewUrl(id));
 	}
 
 	/** 권한이나 프로젝트가 맞지 않으면 null이다. 이미 안내한 제안 version은 newCount에서 뺀다. */

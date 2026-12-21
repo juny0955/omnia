@@ -112,7 +112,32 @@ class MemoryProposalToolTests {
 	}
 
 	@Test
-	@DisplayName("다른 범위의 제안은 목록에 없고 조회·수정이 모두 거부된다")
+	@DisplayName("승인·거절 의사는 확인만 하고 제안을 확정하지 않으며 오래된 version은 거부한다")
+	void reviewEchoesIntentOnly() throws Exception {
+		var candidate = candidate("GLOBAL", null, List.of());
+		Map<String, Object> args = Map.of("projectId", projectA, "id", candidate.id(), "version", candidate.version(),
+			"action", "APPROVE");
+
+		success(reviewer, "memory_proposal_review", args)
+			.andExpect(jsonPath(CONTENT + ".finalized").value(false))
+			.andExpect(jsonPath(CONTENT + ".intent").value("APPROVE"))
+			.andExpect(jsonPath(CONTENT + ".proposal.status").value("PENDING"))
+			.andExpect(jsonPath(CONTENT + ".proposal.scopeKey").value(nullValue()))
+			.andExpect(jsonPath(CONTENT + ".reviewUrl").value("/memory?proposal=" + candidate.id()));
+		org.assertj.core.api.Assertions.assertThat(proposals.get(candidate.id()).status()).isEqualTo("PENDING");
+		org.assertj.core.api.Assertions.assertThat(memory.list()).isEmpty();
+
+		failure(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", candidate.id(),
+			"version", candidate.version() + 1, "action", "APPROVE"));
+		failure(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", candidate.id(),
+			"version", candidate.version(), "action", "ARCHIVE"));
+		failure(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", UUID.randomUUID(),
+			"version", 1, "action", "REJECT"))
+			.andExpect(jsonPath("$.result.content[0].text").value(containsString("제안을 찾을 수 없다")));
+	}
+
+	@Test
+	@DisplayName("다른 범위의 제안은 목록에 없고 조회·수정·의사 확인이 모두 거부된다")
 	void crossScopeIsHidden() throws Exception {
 		var other = candidate("PROJECT", projectB.toString(), List.of());
 		var mine = candidate("PROJECT", projectA.toString(), List.of());
@@ -125,6 +150,8 @@ class MemoryProposalToolTests {
 			failure(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", hidden.id()));
 			failure(reviewer, "memory_proposal_revise", Map.of("projectId", projectA, "id", hidden.id(),
 				"version", hidden.version(), "title", "t", "content", "c"));
+			failure(reviewer, "memory_proposal_review", Map.of("projectId", projectA, "id", hidden.id(),
+				"version", hidden.version(), "action", "REJECT"));
 		}
 	}
 
@@ -144,6 +171,8 @@ class MemoryProposalToolTests {
 			failure(denied, "memory_proposal_list", Map.of("projectId", projectA));
 			failure(denied, "memory_proposal_get", id);
 			failure(denied, "memory_proposal_revise", revise);
+			failure(denied, "memory_proposal_review", Map.of("projectId", projectA, "id", candidate.id(),
+				"version", candidate.version(), "action", "APPROVE"));
 		}
 		failure(reviewer, "memory_proposal_list", Map.of("projectId", UUID.randomUUID()));
 	}

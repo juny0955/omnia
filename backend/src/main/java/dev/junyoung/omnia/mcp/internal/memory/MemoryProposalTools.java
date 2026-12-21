@@ -77,6 +77,25 @@ public class MemoryProposalTools {
 			version(version), title, content));
 	}
 
+	@McpTool(
+		name = "memory_proposal_review",
+		description = """
+			제안에 대한 사용자의 승인(APPROVE) 또는 거절(REJECT) 의사를 확인한다. 이 도구는 의사를 저장하지 않고 제안을 확정하지도 않는다.
+			사용자 확인을 검증할 수 없으므로 결과의 reviewUrl(관리자 대시보드 상대 경로)을 사용자에게 알려 직접 처리하게 한다.
+			""",
+		generateOutputSchema = true,
+		annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,
+			openWorldHint = false))
+	@PreAuthorize(AUTH)
+	public Map<String, Object> memoryProposalReview(
+		@McpToolParam(description = "프로젝트 id") String projectId,
+		@McpToolParam(description = "제안 id") String id,
+		@McpToolParam(description = "memory_proposal_get으로 확인한 최신 version") Integer version,
+		@McpToolParam(description = "APPROVE 또는 REJECT") String action) {
+		return output(proposals.intent(CurrentAgent.get(), uuid("projectId", projectId), uuid("id", id),
+			version(version), action));
+	}
+
 	// 타입 있는 출력은 null 필드(before, scopeKey 등)를 검증에서 거부하므로 객체 스키마로 돌려준다.
 	private static Map<String, Object> output(Object result) {
 		return JSON.convertValue(result, OUTPUT);

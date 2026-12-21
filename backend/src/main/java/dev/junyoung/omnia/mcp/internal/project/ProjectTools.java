@@ -110,6 +110,7 @@ public class ProjectTools {
 			프로젝트 작업을 시작하거나 이어받기 전에 먼저 호출한다.
 			프로젝트 목표, 문서 목록, 활성 작업, 최근 HANDOFF·BLOCKER 기록과 활동을 돌려준다.
 			memory:read 권한이 있으면 이 프로젝트에 적용되는 승인된 활성 규칙을 memories로 함께 돌려준다.
+			memories는 범위가 좁은 순(PROJECT, MACHINE, GLOBAL)이며 각 규칙에 scope가 있다. 같은 행동에 대해 규칙이 서로 다르면 범위가 좁은 쪽(PROJECT > MACHINE > GLOBAL)을 따른다.
 			필요한 문서는 project_document_get으로 읽고, 작업을 수정하기 전에 project_task_get으로 설명, 기록, 최신 version을 확인한다.
 			작업을 시작하면 project_task_update로 IN_PROGRESS로 바꾼다. IN_PROGRESS는 진행 표시이며 다른 에이전트의 작업을 막는 잠금이 아니다.
 			진행 중에는 PROGRESS·BLOCKER, 중단하거나 넘길 때는 한 일·남은 일·주의할 점을 HANDOFF로 남긴다.

@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.RestController;
 import dev.junyoung.omnia.api.internal.controller.dto.ProposalResponse;
 import dev.junyoung.omnia.memory.ExperienceListItem;
 import dev.junyoung.omnia.memory.ExperienceView;
+import dev.junyoung.omnia.memory.MaintenanceRequest;
+import dev.junyoung.omnia.memory.MaintenanceService;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
 import dev.junyoung.omnia.memory.ProposalService;
+import dev.junyoung.omnia.memory.SourceRef;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -26,11 +29,12 @@ class MemoryAdminController {
 
 	private final MemoryService memory;
 	private final ProposalService proposals;
+	private final MaintenanceService maintenance;
 
-	record ProposeRequest(MemoryDraft draft, List<UUID> experienceIds) {
+	record ProposeRequest(MemoryDraft draft, List<UUID> experienceIds, Boolean approve) {
 	}
 
-	record ChangeRequest(int version, String action, MemoryDraft draft) {
+	record ChangeRequest(int version, String action, MemoryDraft draft, String reason) {
 	}
 
 	@GetMapping
@@ -50,11 +54,15 @@ class MemoryAdminController {
 
 	@PostMapping
 	ProposalResponse propose(@RequestBody ProposeRequest request) {
-		return ProposalResponse.from(proposals.propose(request.draft(), request.experienceIds(), true));
+		return ProposalResponse.from(Boolean.TRUE.equals(request.approve()) ? proposals.proposeAndApprove(request.draft(), request.experienceIds())
+			: proposals.propose(request.draft(), request.experienceIds(), true));
 	}
 
 	@PostMapping("/{id}")
-	MemoryView change(@PathVariable UUID id, @RequestBody ChangeRequest request) {
-		return memory.change(id, request.version(), request.action(), request.draft());
+	ProposalResponse change(@PathVariable UUID id, @RequestBody ChangeRequest request) {
+		String reason = request.reason() == null || request.reason().isBlank() ? "관리자 직접 변경" : request.reason();
+		return ProposalResponse.from(maintenance.createAndApprove(new MaintenanceRequest(request.action(), "ADMIN", reason,
+			List.of(new SourceRef(id, request.version())), request.draft() == null ? List.of() : List.of(request.draft()),
+			List.of())));
 	}
 }

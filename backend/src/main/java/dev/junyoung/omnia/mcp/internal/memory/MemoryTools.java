@@ -63,6 +63,7 @@ public class MemoryTools {
 		name = "memory_search",
 		description = """
 			이 에이전트에게 적용되는 승인된 활성 규칙을 조회한다. 후보, 거절, 중지, 철회된 규칙은 나오지 않는다.
+			범위가 좁은 순(PROJECT, MACHINE, GLOBAL)으로 정렬해 돌려주며 각 규칙에 scope가 있다. 같은 행동에 대해 규칙이 서로 다르면 범위가 좁은 쪽(PROJECT > MACHINE > GLOBAL)을 따른다.
 			프로젝트 규칙을 보려면 projectId를 넣고 project:read 권한이 필요하다. 전역·기기 범위 규칙은 projectId 없이도 조회된다.
 			""",
 		generateOutputSchema = true,

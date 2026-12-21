@@ -68,7 +68,7 @@ class MemoryResetMigrationTests {
 				assertThat(strings(c, "SELECT column_name FROM information_schema.columns WHERE table_schema = 'memory' AND table_name = 'experience'"))
 					.contains("status", "reason");
 				assertThat(strings(c, "SELECT column_name FROM information_schema.columns WHERE table_schema = 'memory' AND table_name = 'feedback'"))
-					.containsExactlyInAnyOrder("id", "memory_id", "memory_version", "source", "created_at");
+					.containsExactlyInAnyOrder("id", "memory_id", "memory_version", "source", "created_at", "outcome", "reason");
 			}
 		}
 	}
@@ -132,8 +132,10 @@ class MemoryResetMigrationTests {
 				st.execute(proposal.formatted("EDIT", memory, "1"));
 				assertThatThrownBy(() -> st.execute(proposal.formatted("ARCHIVE", memory, "1")))
 					.hasMessageContaining("uq_proposal_pending_memory");
-				st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a')");
-				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a')"))
+				st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL')");
+				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 2, 'AGENT:a', 'GOOD')"))
+					.hasMessageContaining("feedback_outcome_check");
+				assertThatThrownBy(() -> st.execute("INSERT INTO memory.feedback (id, memory_id, memory_version, source, outcome) VALUES (gen_random_uuid(), " + memory + ", 1, 'AGENT:a', 'HELPFUL')"))
 					.hasMessageContaining("feedback_memory_id_memory_version_source_key");
 			}
 		}

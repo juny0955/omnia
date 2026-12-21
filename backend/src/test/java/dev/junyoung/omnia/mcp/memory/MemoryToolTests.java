@@ -122,6 +122,21 @@ class MemoryToolTests {
 	}
 
 	@Test
+	@DisplayName("project_context와 memory_search는 같은 규칙을 범위 순으로 id·version·scope와 함께 준다")
+	void contextAndSearchAgreeOnOrderedRules() throws Exception {
+		activeRule("GLOBAL", null);
+		activeRule("PROJECT", projectA.toString());
+
+		for (ResultActions r : List.of(search(full, projectA), success(full, "project_context", Map.of("projectId", projectA)))) {
+			r.andExpect(jsonPath(CONTENT + ".memories.length()").value(2))
+				.andExpect(jsonPath(CONTENT + ".memories[0].scope").value("PROJECT"))
+				.andExpect(jsonPath(CONTENT + ".memories[1].scope").value("GLOBAL"))
+				.andExpect(jsonPath(CONTENT + ".memories[0].id").exists())
+				.andExpect(jsonPath(CONTENT + ".memories[0].version").value(1));
+		}
+	}
+
+	@Test
 	@DisplayName("전역 규칙은 projectId 없이 조회되고 기계 범위는 서버가 아는 값으로만 맞춘다")
 	void scopesGlobalAndMachine() throws Exception {
 		activeRule("GLOBAL", null);
@@ -182,7 +197,7 @@ class MemoryToolTests {
 	}
 
 	private void activeRule(String scope, String scopeKey) {
-		var candidate = proposals.propose(new MemoryDraft("규칙", "본문", scope, scopeKey), List.of(), false);
+		var candidate = proposals.propose(new MemoryDraft("규칙-" + scope, "본문", scope, scopeKey), List.of(), false);
 		proposals.decide(candidate.id(), candidate.version(), "APPROVE");
 	}
 
