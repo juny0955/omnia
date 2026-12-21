@@ -42,6 +42,19 @@ class MemoryServiceTests {
 		return service.list().stream().filter(m -> m.title().equals(draft.title())).findFirst().orElseThrow();
 	}
 
+	private UUID project() {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("INSERT INTO project.project (id, name) VALUES (:id, '테스트')").param("id", id).update();
+		return id;
+	}
+
+	private UUID machine() {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("INSERT INTO agent.machine (id, name) VALUES (:id, :name)")
+			.param("id", id).param("name", id.toString()).update();
+		return id;
+	}
+
 	@Test
 	@DisplayName("제안한 기억은 근거와 함께 대기 제안으로 저장되고 승인 전에는 검색되지 않는다")
 	void proposesPendingWithEvidence() {
@@ -116,11 +129,11 @@ class MemoryServiceTests {
 	@Test
 	@DisplayName("승인된 기억만 범위에 맞는 대상에게 검색된다")
 	void searchesActiveByAudience() {
-		UUID project = UUID.randomUUID();
-		UUID machine = UUID.randomUUID();
+		UUID project = project();
+		UUID machine = machine();
 		MemoryView g = active(global("mem-search-global"));
 		MemoryView p = active(new MemoryDraft("mem-search-project", "프로젝트 규칙", "PROJECT", project.toString().toUpperCase()));
-		MemoryView otherProject = active(new MemoryDraft("mem-search-other", "다른 프로젝트", "PROJECT", UUID.randomUUID().toString()));
+		MemoryView otherProject = active(new MemoryDraft("mem-search-other", "다른 프로젝트", "PROJECT", project().toString()));
 
 		var audience = new MemoryAudience(null, project, machine);
 
@@ -135,8 +148,8 @@ class MemoryServiceTests {
 	@Test
 	@DisplayName("같은 제목이어도 모두 돌려주되 PROJECT, MACHINE, GLOBAL 순으로 정렬한다")
 	void ordersByScopeWithoutDroppingRules() {
-		UUID project = UUID.randomUUID();
-		UUID machine = UUID.randomUUID();
+		UUID project = project();
+		UUID machine = machine();
 		MemoryView g = active(new MemoryDraft("conf lang", "전역", "GLOBAL", null));
 		MemoryView m = active(new MemoryDraft("conf lang 2", "기기", "MACHINE", machine.toString()));
 		MemoryView p = active(new MemoryDraft("conf lang", "프로젝트", "PROJECT", project.toString()));

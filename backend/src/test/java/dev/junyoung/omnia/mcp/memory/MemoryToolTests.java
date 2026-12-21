@@ -65,6 +65,9 @@ class MemoryToolTests {
 	dev.junyoung.omnia.memory.ProposalService proposals;
 
 	@Autowired
+	dev.junyoung.omnia.memory.MaintenanceService maintenance;
+
+	@Autowired
 	ProjectWriter projects;
 
 	@Autowired
@@ -105,6 +108,21 @@ class MemoryToolTests {
 		MemoryView resumed = memory.change(suspended.id(), suspended.version(), "RESUME", null);
 		memory.change(resumed.id(), resumed.version(), "ARCHIVE", null);
 		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
+	}
+
+	@Test
+	@DisplayName("범위 변경 제안은 승인 전에는 이전 프로젝트에만 승인 후에는 새 프로젝트에만 노출된다")
+	void scopeChangeVisibility() throws Exception {
+		activeRule("PROJECT", projectA.toString());
+		MemoryView source = memory.list().stream().filter(m -> m.title().equals("규칙-PROJECT")).findFirst().orElseThrow();
+		var proposal = maintenance.create(new dev.junyoung.omnia.memory.MaintenanceRequest("EDIT", "ADMIN", "범위 변경",
+			List.of(new dev.junyoung.omnia.memory.SourceRef(source.id(), source.version())),
+			List.of(new MemoryDraft(source.title(), source.content(), "PROJECT", projectB.toString())), List.of()));
+		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(1));
+		search(full, projectB).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
+		proposals.decide(proposal.id(), proposal.version(), "APPROVE");
+		search(full, projectA).andExpect(jsonPath(CONTENT + ".memories.length()").value(0));
+		search(full, projectB).andExpect(jsonPath(CONTENT + ".memories[0].id").value(source.id().toString()));
 	}
 
 	@Test

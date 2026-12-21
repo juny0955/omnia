@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.agent.Permission;
 import dev.junyoung.omnia.agent.administration.AgentAdministration;
+import dev.junyoung.omnia.agent.machine.Machines;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
@@ -50,6 +51,9 @@ class MemoryFeedbackMcpTests {
 
 	@Autowired
 	AgentAdministration administration;
+
+	@Autowired
+	Machines machines;
 
 	@Autowired
 	MemoryService memory;
@@ -160,7 +164,7 @@ class MemoryFeedbackMcpTests {
 	@Test
 	@DisplayName("호출자가 보낸 기계 값으로는 기계 범위 메모리를 맞출 수 없다")
 	void ignoresCallerIdentityFields() throws Exception {
-		MemoryView tool = activeRule("MACHINE", UUID.randomUUID().toString());
+		MemoryView tool = activeRule("MACHINE", machines.create("other-" + UUID.randomUUID(), null).toString());
 
 		failure(full, feedback(tool, Map.of("machineId", UUID.randomUUID())));
 	}

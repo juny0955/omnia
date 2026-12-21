@@ -226,11 +226,18 @@ class MemoryServiceImpl implements MemoryService {
 		if (key == null || key.isBlank()) {
 			throw new IllegalArgumentException("scopeKey is required");
 		}
+		UUID id;
 		try {
-			return UUID.fromString(key.strip()).toString();
+			id = UUID.fromString(key.strip());
 		} catch (IllegalArgumentException e) {
 			throw new IllegalArgumentException("scopeKey must be a UUID");
 		}
+		String table = scope.equals("PROJECT") ? "project.project" : "agent.machine";
+		if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM " + table + " WHERE id = :id)")
+			.param("id", id).query(Boolean.class).single()) {
+			throw new IllegalArgumentException("scopeKey target not found");
+		}
+		return id.toString();
 	}
 
 	private static String required(String value, String name, int max) {
