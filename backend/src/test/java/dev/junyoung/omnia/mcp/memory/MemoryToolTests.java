@@ -122,6 +122,20 @@ class MemoryToolTests {
 	}
 
 	@Test
+	@DisplayName("project_context와 memory_search는 같은 충돌 해소 결과를 id·version과 함께 준다")
+	void contextAndSearchAgreeOnResolvedRules() throws Exception {
+		activeRule("GLOBAL", null);
+		MemoryView global = memory.list().stream().filter(m -> m.title().equals("규칙-GLOBAL")).findFirst().orElseThrow();
+		MemoryView project = memory.create(new MemoryDraft(global.title(), "프로젝트가 우선", "PROJECT", projectA.toString()));
+
+		for (ResultActions r : List.of(search(full, projectA), success(full, "project_context", Map.of("projectId", projectA)))) {
+			r.andExpect(jsonPath(CONTENT + ".memories.length()").value(1))
+				.andExpect(jsonPath(CONTENT + ".memories[0].id").value(project.id().toString()))
+				.andExpect(jsonPath(CONTENT + ".memories[0].version").value(1));
+		}
+	}
+
+	@Test
 	@DisplayName("전역 규칙은 projectId 없이 조회되고 기계 범위는 서버가 아는 값으로만 맞춘다")
 	void scopesGlobalAndMachine() throws Exception {
 		activeRule("GLOBAL", null);
@@ -182,7 +196,7 @@ class MemoryToolTests {
 	}
 
 	private void activeRule(String scope, String scopeKey) {
-		var candidate = proposals.propose(new MemoryDraft("규칙", "본문", scope, scopeKey), List.of(), false);
+		var candidate = proposals.propose(new MemoryDraft("규칙-" + scope, "본문", scope, scopeKey), List.of(), false);
 		proposals.decide(candidate.id(), candidate.version(), "APPROVE");
 	}
 

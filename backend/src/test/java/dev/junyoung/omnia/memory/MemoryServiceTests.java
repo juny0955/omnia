@@ -133,6 +133,25 @@ class MemoryServiceTests {
 	}
 
 	@Test
+	@DisplayName("같은 행동의 규칙이 충돌하면 PROJECT > MACHINE > GLOBAL 하나만 남고 무관한 규칙은 유지한다")
+	void resolvesConflictsByScope() {
+		UUID project = UUID.randomUUID();
+		UUID machine = UUID.randomUUID();
+		MemoryView g = active(new MemoryDraft("Conf Answer  Lang", "전역", "GLOBAL", null));
+		MemoryView m = active(new MemoryDraft("conf answer lang", "기기", "MACHINE", machine.toString()));
+		MemoryView p = active(new MemoryDraft("CONF ANSWER LANG", "프로젝트", "PROJECT", project.toString()));
+		MemoryView unrelated = active(new MemoryDraft("conf unrelated", "무관", "GLOBAL", null));
+
+		assertThat(service.search(new MemoryAudience(null, project, machine), "conf")).extracting(MemoryView::id)
+			.containsExactlyInAnyOrder(p.id(), unrelated.id());
+		assertThat(service.search(new MemoryAudience(null, null, machine), "conf")).extracting(MemoryView::id)
+			.containsExactlyInAnyOrder(m.id(), unrelated.id());
+		assertThat(service.search(new MemoryAudience(null, null, null), "conf")).extracting(MemoryView::id)
+			.containsExactlyInAnyOrder(g.id(), unrelated.id());
+		assertThat(service.search(new MemoryAudience(null, project, machine), "전역")).isEmpty();
+	}
+
+	@Test
 	@DisplayName("상태 전이를 지키고 정지된 기억은 검색에서 빠진다")
 	void enforcesTransitions() {
 		MemoryView m = active(global("mem-transition"));
