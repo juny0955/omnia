@@ -195,7 +195,7 @@ class LearningService implements MemoryLearning {
 	}
 
 	private void mark(List<UUID> ids, String status, String reason) {
-		jdbc.sql("UPDATE memory.experience SET status = :status, reason = :reason WHERE id IN (:ids)")
+		jdbc.sql("UPDATE memory.experience SET status = :status, reason = :reason WHERE id IN (:ids) AND status IN ('PENDING', 'DEFERRED', 'FAILED')")
 			.param("status", status).param("reason", reason).param("ids", ids).update();
 	}
 
