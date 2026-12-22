@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -42,8 +44,8 @@ class LearningService implements MemoryLearning {
 
 	private record Batch(int examined, int duplicates, UUID project, List<ExperienceView> pending,
 		List<MemoryView> rules, List<ProposalView> candidates, List<LearningInput.Rule> shown,
-		List<LearningInput.Experience> input, String evidenceKey) {}
-	private record InputRow(ExperienceView experience, String evidenceKey) {}
+		List<LearningInput.Experience> input, String evidenceKey, Map<UUID, String> units) {}
+	private record InputRow(ExperienceView experience, String evidenceKey, String unit) {}
 
 	@Override
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -68,7 +70,10 @@ class LearningService implements MemoryLearning {
 
 	private Batch prepare() {
 		List<InputRow> selected = jdbc.sql("""
-			SELECT e.*, basis.evidence_key FROM memory.experience e
+			SELECT e.*, basis.evidence_key,
+				-- Task ID가 없으면 에이전트와 날짜가 다른 경험을 서로 독립된 근거로 본다.
+				COALESCE(e.task_id::text, COALESCE(e.agent_id::text, '') || '@' || e.created_at::date) AS unit
+			FROM memory.experience e
 			CROSS JOIN LATERAL (SELECT string_agg(x.id::text, ',' ORDER BY x.id) AS evidence_key
 				FROM memory.experience x WHERE x.project_id IS NOT DISTINCT FROM e.project_id) basis
 			LEFT JOIN curation.memory_analysis a ON a.target_type = 'EXPERIENCE' AND a.target_id = e.id
@@ -78,10 +83,11 @@ class LearningService implements MemoryLearning {
 			""").query((rs, n) -> new InputRow(new ExperienceView(rs.getObject("id", UUID.class), rs.getString("type"),
 				rs.getString("context"), rs.getString("observation"), rs.getString("feedback"),
 				rs.getObject("project_id", UUID.class), rs.getObject("task_id", UUID.class),
-				rs.getObject("agent_id", UUID.class)), rs.getString("evidence_key"))).list();
-		if (selected.isEmpty()) return new Batch(0, 0, null, List.of(), List.of(), List.of(), List.of(), List.of(), "");
+				rs.getObject("agent_id", UUID.class)), rs.getString("evidence_key"), rs.getString("unit"))).list();
+		if (selected.isEmpty()) return new Batch(0, 0, null, List.of(), List.of(), List.of(), List.of(), List.of(), "", Map.of());
 		UUID project = selected.getFirst().experience().projectId();
 		String evidenceKey = selected.getFirst().evidenceKey();
+		Map<UUID, String> units = selected.stream().collect(Collectors.toMap(r -> r.experience().id(), InputRow::unit));
 		List<ExperienceView> rows = selected.stream().map(InputRow::experience)
 			.filter(e -> Objects.equals(e.projectId(), project)).toList();
 		Set<UUID> linked = new HashSet<>(jdbc.sql("SELECT DISTINCT experience_id FROM memory.evidence")
@@ -105,7 +111,7 @@ class LearningService implements MemoryLearning {
 				duplicates++;
 			} else pending.add(e);
 		}
-		if (pending.isEmpty()) return new Batch(rows.size(), duplicates, project, pending, List.of(), List.of(), List.of(), List.of(), evidenceKey);
+		if (pending.isEmpty()) return new Batch(rows.size(), duplicates, project, pending, List.of(), List.of(), List.of(), List.of(), evidenceKey, units);
 		List<MemoryView> rules = memories.list().stream().filter(r -> r.scope().equals("GLOBAL")
 			|| r.scope().equals("PROJECT") && Objects.equals(r.scopeKey(), Objects.toString(project, null))).limit(40).toList();
 		List<ProposalView> candidates = new ArrayList<>(proposals.pending().stream()
@@ -116,7 +122,7 @@ class LearningService implements MemoryLearning {
 		for (ProposalView p : candidates) shown.add(new LearningInput.Rule(shown.size(), cut(p.title()), cut(p.content()), p.scope(), "PENDING"));
 		List<LearningInput.Experience> input = new ArrayList<>();
 		for (ExperienceView e : pending) input.add(new LearningInput.Experience(input.size(), e.type(), cut(e.context()), cut(e.observation()), cut(e.feedback())));
-		return new Batch(rows.size(), duplicates, project, pending, rules, candidates, shown, input, evidenceKey);
+		return new Batch(rows.size(), duplicates, project, pending, rules, candidates, shown, input, evidenceKey, units);
 	}
 
 	private LearningReport save(Batch batch, LearningDecision decision) {
@@ -145,7 +151,7 @@ class LearningService implements MemoryLearning {
 					continue;
 				}
 				if (target == null) {
-					if (!ready(evidence, f.explicit())) {
+					if (!ready(evidence, f.explicit(), batch.units())) {
 						mark(ids, "DEFERRED", "독립 작업의 근거가 부족함");
 						deferred += ids.size();
 						continue;
@@ -205,9 +211,9 @@ class LearningService implements MemoryLearning {
 	}
 	private static String norm(String s) { return s == null ? "" : s.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT); }
 	private static String cut(String s) { return s == null || s.length() <= 500 ? s : s.substring(0, 500); }
-	private static boolean ready(List<ExperienceView> e, boolean explicit) {
+	private static boolean ready(List<ExperienceView> e, boolean explicit, Map<UUID, String> units) {
 		return explicit && e.stream().anyMatch(x -> x.type().equals("PREFERENCE"))
-			|| e.stream().filter(x -> x.type().equals("CORRECTION") && x.taskId() != null).map(ExperienceView::taskId).distinct().count() >= 2
+			|| e.stream().filter(x -> x.type().equals("CORRECTION")).map(x -> units.get(x.id())).distinct().count() >= 2
 			|| e.stream().filter(x -> x.type().equals("SUCCESS") && x.taskId() != null).map(ExperienceView::taskId).distinct().count() >= 3;
 	}
 	private static void validate(LearningDecision d, int experiences, int rules) {
