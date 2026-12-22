@@ -10,7 +10,6 @@ import {
   HISTORY_EVENT_LABELS,
   PROPOSAL_ACTION_LABELS,
   PROPOSAL_STATUS_LABELS,
-  beforeScope,
   SCOPE_LABELS,
   isUuid,
   type MemoryDraft,
@@ -96,7 +95,7 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
 
   const single = p?.outputs.length === 1
   const pending = p?.status === 'PENDING'
-  const was = p?.action === 'EDIT' ? beforeScope(p.before) : null
+  const was = p?.action === 'EDIT' && p.beforeScope ? { scope: p.beforeScope, scopeKey: p.beforeScopeKey } : null
   const scopeChanged = was && p && (was.scope !== p.scope || was.scopeKey !== p.scopeKey)
 
   return (

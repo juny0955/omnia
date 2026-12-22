@@ -3,15 +3,15 @@ import { useResource } from '../api/useResource.ts'
 import { ListStatus } from '../components/ListStatus.tsx'
 import { CandidateDialog } from './CandidateDialog.tsx'
 import { ExperienceItem } from './ExperienceItem.tsx'
-import type { ListedExperience } from './types.ts'
+import { EXPERIENCE_STATUS_LABELS, type ListedExperience } from './types.ts'
 
-export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
+export function ExperiencesTab({ onCreated }: { onCreated: (approved: boolean) => void }) {
   const experiences = useResource<ListedExperience[]>('/api/admin/memory/experiences')
-  const [filter, setFilter] = useState('UNPROCESSED')
+  const [filter, setFilter] = useState('PENDING')
   const [checked, setChecked] = useState<string[]>([])
   const [creating, setCreating] = useState(false)
   const visible = experiences.data?.filter(
-    (experience) => filter === 'ALL' || experience.processed === (filter === 'PROCESSED'),
+    (experience) => filter === 'ALL' || experience.status === filter,
   )
 
   return (
@@ -26,8 +26,11 @@ export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
             setChecked([])
           }}
         >
-          <option value="UNPROCESSED">미처리</option>
-          <option value="PROCESSED">처리됨</option>
+          {Object.entries(EXPERIENCE_STATUS_LABELS).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
           <option value="ALL">전체</option>
         </select>
       </div>
@@ -38,7 +41,7 @@ export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
           disabled={checked.length === 0}
           onClick={() => setCreating(true)}
         >
-          후보 만들기 ({checked.length})
+          제안 만들기 ({checked.length})
         </button>
       </div>
       <ListStatus
@@ -68,9 +71,9 @@ export function ExperiencesTab({ onCreated }: { onCreated: () => void }) {
       {creating && (
         <CandidateDialog
           experienceIds={checked}
-          onCreated={() => {
+          onCreated={(approved) => {
             setChecked([])
-            onCreated()
+            onCreated(approved)
           }}
           onClose={() => setCreating(false)}
         />
