@@ -169,7 +169,7 @@ class ProposalManager implements ProposalService, MaintenanceService {
 			? new MemoryDraft(source.title(), source.content(), source.scope(), source.scopeKey())
 			: memory.check(outputs.get(0));
 		UUID id = insert(r.action(), source.id(), source.version(), "ADMIN".equals(r.origin()), draft,
-			r.reason().strip(), r.experienceIds());
+			dev.junyoung.omnia.memory.internal.CredentialRedactor.redact(r.reason().strip()), r.experienceIds());
 		return view(find(id).orElseThrow(), true);
 	}
 

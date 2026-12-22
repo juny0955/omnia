@@ -104,6 +104,13 @@ class MemoryServiceImpl implements MemoryService {
 
 	@Override
 	@Transactional(readOnly = true)
+	public List<MemoryView> listActive() {
+		return jdbc.sql("SELECT * FROM memory.memory WHERE status = 'ACTIVE' ORDER BY updated_at DESC, id")
+			.query(MemoryServiceImpl::memory).list();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public List<ExperienceListItem> experiences() {
 		return jdbc.sql("""
 				SELECT x.*

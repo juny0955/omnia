@@ -120,7 +120,7 @@ class ItemProcessorTests {
 	private RunContext context(String systemPrompt, Duration timeout) {
 		try {
 			var builtin = new BuiltinExecutor(llmModels, knowledge, mock(ProjectDocumentReader.class),
-				props.toolLimits(), itemExecutor);
+				props.toolLimits(), itemExecutor, new dev.junyoung.omnia.curation.internal.executor.ModelCallLock());
 			return new RunContext(agentId, builtin.open(modelId), builtin.openProject(modelId),
 				(domain, otherDomain) -> systemPrompt, timeout, new dev.junyoung.omnia.curation.internal.service.TuningSnapshot(routingEnabled, routingProperties.rejectBelow(), routingProperties.domainThreshold(), routingProperties.projectThreshold(), props.maxConsecutiveFailures(), props.maxChanges()));
 		} catch (Exception e) {
