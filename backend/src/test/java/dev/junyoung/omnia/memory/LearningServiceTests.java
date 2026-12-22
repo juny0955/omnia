@@ -57,6 +57,20 @@ class LearningServiceTests {
 		assertThat(item(id).reason()).isNotBlank();
 	}
 	@Test
+	@DisplayName("작업 없는 정정은 에이전트나 날짜가 달라야 독립 근거로 센다")
+	void countsTaskLessCorrectionByAgentAndDate() {
+		UUID a = observe("CORRECTION", "같은 대화 정정", null);
+		UUID b = observe("CORRECTION", "같은 대화 재지적", null);
+		learning.analyze(finding("NEW", List.of(0, 1), null, false));
+		assertThat(item(a).status()).isEqualTo("DEFERRED");
+		assertThat(item(b).status()).isEqualTo("DEFERRED");
+		clearMemory();
+		memory.observe(new ExperienceView(null, "CORRECTION", "작업", "에이전트 A 정정", null, null, null, UUID.randomUUID()));
+		memory.observe(new ExperienceView(null, "CORRECTION", "작업", "에이전트 B 정정", null, null, null, UUID.randomUUID()));
+		learning.analyze(finding("NEW", List.of(0, 1), null, false));
+		assertThat(proposals.pending()).hasSize(1);
+	}
+	@Test
 	@DisplayName("보류 경험은 새 경험이 들어온 뒤에만 다시 분석한다")
 	void deferredNeedsNewEvidence() {
 		UUID first = observe("CORRECTION", "첫 정정", null);
