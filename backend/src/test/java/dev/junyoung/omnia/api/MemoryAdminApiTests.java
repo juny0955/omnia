@@ -58,7 +58,7 @@ class MemoryAdminApiTests {
 
 		read("/api/admin/memory/experiences").andExpect(status().isOk())
 			.andExpect(jsonPath("$[?(@.id=='" + experience + "')]").isNotEmpty())
-			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].processed").value(false));
+			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].status").value("PENDING"));
 		String created = send(post("/api/admin/memory"), """
 			{"draft":{"title":"스테이징 확인","content":"배포 전에 스테이징을 확인한다","scope":"GLOBAL","scopeKey":null},
 			"experienceIds":["%s"]}""".formatted(experience))
@@ -69,7 +69,7 @@ class MemoryAdminApiTests {
 		int proposalVersion = JsonPath.read(created, "$.version");
 
 		read("/api/admin/memory/experiences")
-			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].processed").value(true));
+			.andExpect(jsonPath("$[?(@.id=='" + experience + "')].status").value("PENDING"));
 		send(post("/api/admin/memory/proposals/" + proposal),
 			"{\"version\":%d,\"action\":\"APPROVE\"}".formatted(proposalVersion)).andExpect(status().isNoContent());
 		String list = read("/api/admin/memory").andExpect(jsonPath("$[?(@.title=='스테이징 확인')].status").value("ACTIVE"))

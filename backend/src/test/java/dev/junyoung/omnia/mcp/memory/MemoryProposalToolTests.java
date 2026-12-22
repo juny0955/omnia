@@ -236,6 +236,20 @@ class MemoryProposalToolTests {
 		failure(reviewer, "memory_proposal_get", Map.of("projectId", projectB, "id", edit.id()));
 	}
 
+	@Test
+	@DisplayName("범위 변경 제안은 원본과 새 범위를 모두 볼 수 있으면 대상 규칙·기준 버전·이력과 함께 보인다")
+	void scopeChangeVisibleWithBothScopes() throws Exception {
+		MemoryView source = active("GLOBAL", null);
+		var edit = maintenance("EDIT", source, new MemoryDraft("변경", "본문", "PROJECT", projectA.toString()));
+
+		success(reviewer, "memory_proposal_list", Map.of("projectId", projectA))
+			.andExpect(jsonPath(CONTENT + ".proposals[?(@.id=='" + edit.id() + "')].baseVersion").value(source.version()));
+		success(reviewer, "memory_proposal_get", Map.of("projectId", projectA, "id", edit.id()))
+			.andExpect(jsonPath(CONTENT + ".memoryId").value(source.id().toString()))
+			.andExpect(jsonPath(CONTENT + ".baseVersion").value(source.version()))
+			.andExpect(jsonPath(CONTENT + ".history[0].event").value("PROPOSED"));
+	}
+
 	private final List<UUID> maintenanceHidden = new java.util.ArrayList<>();
 
 	private MemoryView active(String scope, String scopeKey) {

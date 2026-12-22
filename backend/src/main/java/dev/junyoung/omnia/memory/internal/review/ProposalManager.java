@@ -97,6 +97,32 @@ class ProposalManager implements ProposalService, MaintenanceService {
 
 	@Override
 	@Transactional
+	public void attachEvidence(UUID id, List<UUID> experienceIds) {
+		Row row = lockRow(id).orElseThrow(() -> new ProposalNotFoundException(id));
+		if (!"PENDING".equals(row.status())) {
+			throw new ConcurrentModificationException("이미 처리된 제안이다: " + id);
+		}
+		Set<UUID> ids = new LinkedHashSet<>(experienceIds);
+		if (ids.contains(null) || ids.size() > MAX_EVIDENCE || (!ids.isEmpty()
+			&& jdbc.sql("SELECT count(*) FROM memory.experience WHERE id IN (:ids)")
+				.param("ids", ids).query(Long.class).single() != ids.size())) {
+			throw new IllegalArgumentException("invalid evidence ids");
+		}
+		long existing = jdbc.sql("SELECT count(*) FROM memory.evidence WHERE proposal_id = ?")
+			.param(id).query(Long.class).single();
+		long overlap = ids.isEmpty() ? 0 : jdbc.sql("SELECT count(*) FROM memory.evidence WHERE proposal_id = :id AND experience_id IN (:ids)")
+			.param("id", id).param("ids", ids).query(Long.class).single();
+		if (existing + ids.size() - overlap > MAX_EVIDENCE) {
+			throw new IllegalArgumentException("too many evidence ids");
+		}
+		for (UUID experience : ids) {
+			jdbc.sql("INSERT INTO memory.evidence (proposal_id, experience_id) VALUES (?, ?) ON CONFLICT DO NOTHING")
+				.param(id).param(experience).update();
+		}
+	}
+
+	@Override
+	@Transactional
 	public ProposalView proposeAndApprove(MemoryDraft draft, List<UUID> experienceIds) {
 		ProposalView p = propose(draft, experienceIds, true);
 		decide(p.id(), p.version(), "APPROVE");

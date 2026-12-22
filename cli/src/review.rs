@@ -37,8 +37,16 @@ struct Output {
     scope_key: Option<String>,
 }
 #[derive(Deserialize)]
+struct Source {
+    version: i64,
+}
+#[derive(Deserialize)]
 struct Proposal {
     id: String,
+    #[serde(rename = "memoryId", default)]
+    memory_id: Option<String>,
+    #[serde(default)]
+    sources: Vec<Source>,
     title: String,
     content: String,
     scope: String,
@@ -59,6 +67,27 @@ struct Proposal {
 enum Outcome {
     Done,
     Stale,
+    Invalid,
+}
+
+fn action_label(action: &str) -> String {
+    match action {
+        "CREATE" => "새 규칙",
+        "EDIT" => "수정",
+        "SUSPEND" => "중지",
+        "RESUME" => "재개",
+        "ARCHIVE" => "보관",
+        other => return safe(other),
+    }
+    .into()
+}
+/// before 첫 줄은 "[SCOPE:key] 제목 (vN, id)" 형식이라 변경 전 범위를 여기서 읽는다.
+fn before_scope(before: &str) -> Option<(&str, Option<&str>)> {
+    let head = before.strip_prefix('[')?.split_once(']')?.0;
+    Some(match head.split_once(':') {
+        Some((scope, key)) => (scope, Some(key)),
+        None => (head, None),
+    })
 }
 
 /// 개행·제어·방향 전환 문자를 눈에 보이는 표기로 바꿔 한 줄 안에 가둔다.
@@ -106,12 +135,37 @@ fn show(out: &mut impl Write, p: &Proposal) -> std::io::Result<()> {
         "적용 범위: {}",
         scope_label(&p.scope, p.scope_key.as_deref())
     )?;
-    writeln!(out, "요청: {}\n사유: {}", safe(&p.action), safe(&p.reason))?;
-    writeln!(out, "--- 기존 내용 ---")?;
-    for line in p.before.as_deref().unwrap_or("").lines() {
-        writeln!(out, "- {}", safe(line))?;
+    writeln!(
+        out,
+        "요청: {}\n사유: {}",
+        action_label(&p.action),
+        safe(&p.reason)
+    )?;
+    if let Some(id) = &p.memory_id {
+        let base = p.sources.first().map(|s| format!(" (기준 v{})", s.version));
+        writeln!(out, "대상 규칙: {}{}", safe(id), base.unwrap_or_default())?;
     }
-    if p.outputs.is_empty() {
+    let was = p.before.as_deref().and_then(before_scope);
+    if p.action == "EDIT"
+        && let Some((scope, key)) = was
+        && (scope, key) != (p.scope.as_str(), p.scope_key.as_deref())
+    {
+        writeln!(
+            out,
+            "범위 변경: {} -> {}",
+            scope_label(scope, key),
+            scope_label(&p.scope, p.scope_key.as_deref())
+        )?;
+    }
+    if p.action != "CREATE" {
+        writeln!(out, "--- 기존 내용 ---")?;
+        for line in p.before.as_deref().unwrap_or("").lines() {
+            writeln!(out, "- {}", safe(line))?;
+        }
+    }
+    if matches!(p.action.as_str(), "SUSPEND" | "RESUME" | "ARCHIVE") {
+        writeln!(out, "내용은 바뀌지 않고 규칙 상태만 바뀝니다")?;
+    } else if p.outputs.is_empty() {
         writeln!(out, "--- 변경 후 ---")?;
         for line in p.content.lines() {
             writeln!(out, "+ {}", safe(line))?;
@@ -175,6 +229,7 @@ fn decide(
     match status {
         s if s.is_success() => Ok(Outcome::Done),
         StatusCode::CONFLICT | StatusCode::NOT_FOUND => Ok(Outcome::Stale),
+        StatusCode::BAD_REQUEST => Ok(Outcome::Invalid),
         s => Err(status_error(s)),
     }
 }
@@ -212,7 +267,7 @@ pub fn run(
                 i + 1,
                 safe(&p.scope),
                 safe(&p.title),
-                safe(&p.action)
+                action_label(&p.action)
             )?;
         }
         let Some(choice) = ask(input, out, "번호 선택 (q: 종료): ") else {
@@ -267,7 +322,11 @@ pub fn run(
             )?,
             Outcome::Stale => writeln!(
                 out,
-                "다른 곳에서 먼저 변경되어 적용하지 않았습니다. 목록을 새로 불러옵니다"
+                "제안이나 대상 규칙이 다른 곳에서 먼저 변경되어 적용하지 않았습니다. 목록을 새로 불러옵니다"
+            )?,
+            Outcome::Invalid => writeln!(
+                out,
+                "서버가 이 제안을 적용할 수 없다고 응답했습니다(대상 규칙 상태 등). 목록을 새로 불러옵니다"
             )?,
         }
     }
@@ -285,7 +344,7 @@ mod tests {
     const ID: &str = "12345678-1234-1234-1234-123456789abc";
     fn proposal(extra: &str) -> String {
         format!(
-            r#"{{"id":"{ID}","title":"규칙","content":"a\nb","scope":"GLOBAL","scopeKey":null,"status":"CANDIDATE","version":3,"reason":"사유","before":"a\nc","action":"EDIT"{extra}}}"#
+            r#"{{"id":"{ID}","title":"규칙","content":"a\nb","scope":"GLOBAL","scopeKey":null,"status":"PENDING","memoryId":"abcdef12-1234-1234-1234-123456789abc","version":3,"reason":"사유","before":"[PROJECT:p-1] 규칙 (v2, abcdef12)\na\nc","action":"EDIT"{extra}}}"#
         )
     }
     /// (요청 시작, 응답 상태, 본문) 순서대로 응답하고 받은 요청 전문을 돌려준다.
@@ -386,6 +445,10 @@ mod tests {
         let (r, out) = run_with(&addr, "1\na\n");
         r.unwrap();
         assert!(out.contains("승인했습니다") && out.contains("- c") && out.contains("+ b"));
+        assert!(
+            out.contains("대상 규칙: abcdef12")
+                && out.contains("범위 변경: PROJECT / p-1 -> GLOBAL")
+        );
         assert!(!out.contains("admin-secret") && !out.contains("pw"));
         let seen = h.join().unwrap();
         assert!(seen[3].contains(r#""action":"APPROVE""#) && seen[3].contains(r#""version":3"#));
@@ -470,6 +533,28 @@ mod tests {
         assert!(out.contains("결과 2/2: B | 적용 범위: PROJECT / p-1 ---"));
         assert!(out.contains("+ x\u{fffd}[2Jy") && !out.contains('\u{1b}'));
         assert!(out.contains("c\\n[PREFERENCE]") && out.contains("피드백: (없음)"));
+        h.join().unwrap();
+    }
+
+    #[test]
+    fn 상태_변경_제안은_내용_변경_없음을_알리고_적용_불가는_다시_읽는다() {
+        let suspend = proposal("").replace(r#""action":"EDIT""#, r#""action":"SUSPEND""#);
+        let (addr, h) = serve(vec![
+            login(),
+            (
+                "GET /api/admin/memory/proposals ",
+                200,
+                format!("[{suspend}]"),
+            ),
+            ("GET /api/admin/memory/proposals/", 200, suspend.clone()),
+            ("POST /api/admin/memory/proposals/", 400, String::new()),
+            ("GET /api/admin/memory/proposals ", 200, "[]".into()),
+        ]);
+        let (r, out) = run_with(&addr, "1\na\n");
+        r.unwrap();
+        assert!(out.contains("요청: 중지") && out.contains("규칙 상태만 바뀝니다"));
+        assert!(!out.contains("--- 변경 후 ---") && !out.contains("범위 변경"));
+        assert!(out.contains("적용할 수 없다고 응답"));
         h.join().unwrap();
     }
 

@@ -15,6 +15,9 @@ public interface ProposalService {
 	/** 근거 경험을 달아 새 기억을 만드는 CREATE 제안을 만든다. 자격 증명이 든 초안은 거부한다. */
 	ProposalView propose(MemoryDraft draft, List<UUID> experienceIds, boolean userAuthored);
 
+	/** 검토 중인 제안에 근거를 추가한다. */
+	void attachEvidence(UUID id, List<UUID> experienceIds);
+
 	/** 사용자가 직접 쓴 CREATE 제안을 만들면서 승인해 한 트랜잭션에서 기억까지 만든다. */
 	ProposalView proposeAndApprove(MemoryDraft draft, List<UUID> experienceIds);
 

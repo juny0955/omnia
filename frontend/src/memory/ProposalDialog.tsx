@@ -7,9 +7,11 @@ import { useScopeKey } from './projects.tsx'
 import { MemoryFields, readDraft } from './MemoryFields.tsx'
 import {
   ACTION_LABELS,
+  HISTORY_EVENT_LABELS,
   PROPOSAL_ACTION_LABELS,
+  PROPOSAL_STATUS_LABELS,
+  beforeScope,
   SCOPE_LABELS,
-  STATUS_LABELS,
   isUuid,
   type MemoryDraft,
   type ProposalDetail,
@@ -46,13 +48,14 @@ export function ProposalDialog({ id, onDecided, onClose }: Props) {
 
 function ProposalReview({ id, onDecided, onClose }: Props) {
   const proposal = useResource<ProposalDetail>(`/api/admin/memory/proposals/${id}`)
+  const scopeKey = useScopeKey()
   const [error, setError] = useState('')
   const [editing, setEditing] = useState(false)
   const p = proposal.data
 
   function fail(e: unknown) {
     if (e instanceof ApiError && e.status === 409) {
-      setError('다른 곳에서 이미 변경된 제안입니다. 최신 내용을 확인한 뒤 다시 결정하세요.')
+      setError('제안이나 대상 규칙이 다른 곳에서 이미 변경되었습니다. 최신 내용을 확인한 뒤 다시 결정하세요.')
       setEditing(false)
       proposal.reload()
       onDecided()
@@ -63,7 +66,7 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
 
   async function decide(action: 'APPROVE' | 'REJECT') {
     if (!p) return
-    const target = `${PROPOSAL_ACTION_LABELS[p.action] ?? p.action} · ${SCOPE_LABELS[p.scope] ?? p.scope} · v${p.version} · 산출물 ${p.outputs.length}건`
+    const target = `${PROPOSAL_ACTION_LABELS[p.action] ?? p.action} · ${SCOPE_LABELS[p.scope] ?? p.scope} · v${p.version}`
     if (!window.confirm(`"${p.title}" (${target}) 제안을 ${ACTION_LABELS[action]}하시겠습니까?`)) return
     setError('')
     try {
@@ -92,6 +95,9 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
   }
 
   const single = p?.outputs.length === 1
+  const pending = p?.status === 'PENDING'
+  const was = p?.action === 'EDIT' ? beforeScope(p.before) : null
+  const scopeChanged = was && p && (was.scope !== p.scope || was.scopeKey !== p.scopeKey)
 
   return (
     <Dialog title={p?.title ?? '제안 검토'} wide onClose={onClose}>
@@ -105,8 +111,21 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
         <>
           <p>
             <span className="badge">{PROPOSAL_ACTION_LABELS[p.action] ?? p.action}</span>{' '}
-            <span className="badge">{STATUS_LABELS[p.status] ?? p.status}</span> v{p.version}
+            <span className="badge">{PROPOSAL_STATUS_LABELS[p.status] ?? p.status}</span> v{p.version}
           </p>
+          {p.memoryId && (
+            <p className="break">
+              대상 규칙: <span className="mono">{p.memoryId}</span>
+              {p.sources[0] && ` · 기준 v${p.sources[0].version}`}
+            </p>
+          )}
+          {scopeChanged && was && (
+            <p className="break">
+              범위 변경: {SCOPE_LABELS[was.scope] ?? was.scope}
+              {was.scopeKey && ` · ${scopeKey(was.scope, was.scopeKey)}`} → {SCOPE_LABELS[p.scope] ?? p.scope}
+              {p.scopeKey && ` · ${scopeKey(p.scope, p.scopeKey)}`}
+            </p>
+          )}
           {p.reason && <p className="break">사유: {p.reason}</p>}
           {p.before !== null && (
             <>
@@ -114,7 +133,8 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
               <pre className="prompt-body mono">{p.before}</pre>
             </>
           )}
-          <h3>{p.before === null ? '제안 내용' : `변경 후 (${p.outputs.length}건)`}</h3>
+          <h3>{p.before === null ? '제안 내용' : '변경 후'}</h3>
+          {p.outputs.length === 0 && <p className="note">내용은 바뀌지 않고 규칙 상태만 바뀝니다.</p>}
           {editing && single ? (
             <form
               onSubmit={(event) => {
@@ -154,8 +174,8 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
           <ul>
             {p.history.map((h, i) => (
               <li key={i} className="break">
-                {new Date(h.createdAt).toLocaleString('ko-KR')} · v{h.version} · {h.event} · {h.actor}
-                {h.note && ` · ${h.note}`}
+                {new Date(h.createdAt).toLocaleString('ko-KR')} · v{h.version} · {HISTORY_EVENT_LABELS[h.event] ?? h.event} · {h.actor}
+                {h.note && ` · ${h.event === 'APPLIED' ? (ACTION_LABELS[h.note] ?? PROPOSAL_ACTION_LABELS[h.note] ?? h.note) : h.note}`}
               </li>
             ))}
           </ul>
@@ -170,7 +190,7 @@ function ProposalReview({ id, onDecided, onClose }: Props) {
         <button type="button" className="button button-secondary" onClick={onClose}>
           닫기
         </button>
-        {p && !editing && (
+        {p && pending && !editing && (
           <>
             {single && (
               <button type="button" className="button button-secondary" onClick={() => setEditing(true)}>

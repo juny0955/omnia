@@ -22,6 +22,8 @@ import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
 import dev.junyoung.omnia.memory.MemoryView;
 import dev.junyoung.omnia.memory.ProposalNotFoundException;
+import dev.junyoung.omnia.memory.ProposalDetail;
+import dev.junyoung.omnia.memory.ProposalEvent;
 import dev.junyoung.omnia.memory.ProposalService;
 import dev.junyoung.omnia.memory.ProposalView;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +47,7 @@ public class MemoryProposals {
 
 	public ProposalListResult list(AuthenticatedAgent caller, UUID projectId) {
 		MemoryAudience audience = audience(caller, projectId);
-		return new ProposalListResult(visible(audience).stream().map(p -> result(p, List.of())).toList());
+		return new ProposalListResult(visible(audience).stream().map(p -> result(p, List.of(), baseVersion(p.id()), List.of())).toList());
 	}
 
 	public ProposalResult get(AuthenticatedAgent caller, UUID projectId, UUID id) {
@@ -132,7 +134,7 @@ public class MemoryProposals {
 		return proposal;
 	}
 
-	// 유지보수 제안은 대상이 기준 version 그대로이고 제안과 같은 범위일 때만 보여, 범위가 바뀐 원본의 내용이 새지 않게 한다.
+	// 유지보수 제안은 대상이 기준 version 그대로이고 원본 범위와 제안 범위를 모두 볼 수 있을 때만 보여, 볼 수 없는 범위의 내용이 새지 않게 한다.
 	private boolean isVisible(MemoryAudience audience, ProposalView p, Map<UUID, MemoryView> memories) {
 		if (p.scope() == null || !inScope(audience, p.scope(), p.scopeKey())) {
 			return false;
@@ -149,7 +151,7 @@ public class MemoryProposals {
 		var sources = proposals.detail(p.id()).sources();
 		return !sources.isEmpty() && sources.stream().allMatch(ref -> {
 			MemoryView m = memories.get(ref.memoryId());
-			return m != null && m.version() == ref.version() && p.scope().equals(m.scope()) && Objects.equals(p.scopeKey(), m.scopeKey());
+			return m != null && m.version() == ref.version() && inScope(audience, m.scope(), m.scopeKey());
 		});
 	}
 
@@ -167,15 +169,25 @@ public class MemoryProposals {
 	}
 
 	// GLOBAL 제안도 다른 프로젝트의 경험이 새지 않도록 호출한 프로젝트의 근거만 남긴다.
-	private static ProposalResult detail(MemoryAudience audience, ProposalView p) {
+	private ProposalResult detail(MemoryAudience audience, ProposalView p) {
 		var evidence = p.evidence() == null ? List.<ExperienceView>of()
 			: p.evidence().stream().filter(e -> audience.projectId().equals(e.projectId())).toList();
-		return result(p, evidence);
+		var d = proposals.detail(p.id());
+		return result(p, evidence, base(d), d.history());
 	}
 
-	private static ProposalResult result(ProposalView p, List<ExperienceView> evidence) {
-		return new ProposalResult(p.id(), p.title(), p.content(), p.scope(), p.scopeKey(), p.status(), p.version(),
-			p.action(), p.reason(), p.before(), evidence, reviewUrl(p.id()));
+	private Integer baseVersion(UUID id) {
+		return base(proposals.detail(id));
+	}
+
+	private static Integer base(ProposalDetail d) {
+		return d.sources().isEmpty() ? null : d.sources().get(0).version();
+	}
+
+	private static ProposalResult result(ProposalView p, List<ExperienceView> evidence, Integer baseVersion,
+		List<ProposalEvent> history) {
+		return new ProposalResult(p.id(), p.memoryId(), baseVersion, p.title(), p.content(), p.scope(), p.scopeKey(), p.status(), p.version(),
+			p.action(), p.reason(), p.before(), evidence, history, reviewUrl(p.id()));
 	}
 
 	private record AnnounceKey(UUID agentId, UUID projectId) {
