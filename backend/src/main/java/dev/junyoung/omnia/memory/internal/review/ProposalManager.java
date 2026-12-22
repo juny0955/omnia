@@ -84,7 +84,9 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		List<MemoryDraft> outputs = hasDraft(row.action()) ? List.of(row.draft()) : List.of();
 		List<SourceRef> sources = row.baseVersion() == null ? List.of()
 			: List.of(new SourceRef(row.memoryId(), row.baseVersion()));
-		return new ProposalDetail(view(row, true), outputs, sources, history(row));
+		MemoryDraft was = beforeRevision(row).orElse(null);
+		return new ProposalDetail(view(row, true), outputs, sources, history(row), was == null ? null : was.scope(),
+			was == null ? null : was.scopeKey());
 	}
 
 	@Override
@@ -293,16 +295,21 @@ class ProposalManager implements ProposalService, MaintenanceService {
 		return events;
 	}
 
-	/** 기준 version 당시의 기억 내용. 기억이 이후에 바뀌어도 제안이 본 원문을 그대로 보여 준다. */
-	private String before(Row row) {
+	private Optional<MemoryDraft> beforeRevision(Row row) {
 		if (row.baseVersion() == null) {
-			return null;
+			return Optional.empty();
 		}
 		return jdbc.sql("SELECT title, content, scope, scope_key FROM memory.revision WHERE memory_id = ? AND version = ?")
 			.param(row.memoryId()).param(row.baseVersion())
-			.query((rs, n) -> "[" + rs.getString("scope") + (rs.getString("scope_key") == null ? "" : ":" + rs.getString("scope_key"))
-				+ "] " + rs.getString("title") + " (v" + row.baseVersion() + ", " + row.memoryId() + ")\n" + rs.getString("content"))
-			.optional().orElse(null);
+			.query((rs, n) -> new MemoryDraft(rs.getString("title"), rs.getString("content"), rs.getString("scope"),
+				rs.getString("scope_key")))
+			.optional();
+	}
+
+	/** 기준 version 당시의 기억 내용. 기억이 이후에 바뀌어도 제안이 본 원문을 그대로 보여 준다. */
+	private String before(Row row) {
+		return beforeRevision(row).map(d -> "[" + d.scope() + (d.scopeKey() == null ? "" : ":" + d.scopeKey()) + "] " + d.title()
+			+ " (v" + row.baseVersion() + ", " + row.memoryId() + ")\n" + d.content()).orElse(null);
 	}
 
 	private void apply(Row row) {

@@ -60,7 +60,7 @@ class MemoryProposalsTests {
 
 	ProposalView stubbed(ProposalView v) {
 		when(service.get(v.id())).thenReturn(v);
-		when(service.detail(v.id())).thenReturn(new ProposalDetail(v, List.of(), List.of(), List.of()));
+		when(service.detail(v.id())).thenReturn(new ProposalDetail(v, List.of(), List.of(), List.of(), null, null));
 		return v;
 	}
 
@@ -160,8 +160,8 @@ class MemoryProposalsTests {
 		var event = new ProposalEvent(1, "PROPOSED", "ADMIN", "사유", null);
 		when(service.pending()).thenReturn(List.of(visible, hidden));
 		when(service.get(visible.id())).thenReturn(visible);
-		when(service.detail(visible.id())).thenReturn(new ProposalDetail(visible, List.of(), List.of(new SourceRef(global.id(), 4)), List.of(event)));
-		when(service.detail(hidden.id())).thenReturn(new ProposalDetail(hidden, List.of(), List.of(new SourceRef(foreign.id(), 4)), List.of()));
+		when(service.detail(visible.id())).thenReturn(new ProposalDetail(visible, List.of(), List.of(new SourceRef(global.id(), 4)), List.of(event), null, null));
+		when(service.detail(hidden.id())).thenReturn(new ProposalDetail(hidden, List.of(), List.of(new SourceRef(foreign.id(), 4)), List.of(), null, null));
 
 		assertThat(subject.list(caller, projectId).proposals()).extracting("id").containsExactly(visible.id());
 		var result = subject.get(caller, projectId, visible.id());
