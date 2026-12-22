@@ -50,7 +50,8 @@ public class MemoryCurationRunner {
 		String maintenanceError = null;
 		try {
 			var report = learning.run(setting.modelId(), remaining(deadline));
-			runs.learning(id, "SUCCEEDED", JSON.writeValueAsString(report), null);
+			learningError = report.failed() > 0 ? report.error() : null;
+			runs.learning(id, learningError == null ? "SUCCEEDED" : "FAILED", JSON.writeValueAsString(report), learningError);
 		} catch (Exception e) {
 			learningError = message(e);
 			runs.learning(id, "FAILED", null, learningError);

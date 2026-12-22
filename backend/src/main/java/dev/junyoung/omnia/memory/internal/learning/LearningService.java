@@ -11,6 +11,8 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MaintenanceRequest;
@@ -38,20 +40,40 @@ class LearningService implements MemoryLearning {
 	private final MaintenanceService maintenance;
 	private final TransactionTemplate tx;
 
+	private record Batch(int examined, int duplicates, UUID project, List<ExperienceView> pending,
+		List<MemoryView> rules, List<ProposalView> candidates, List<LearningInput.Rule> shown,
+		List<LearningInput.Experience> input) {}
+
 	@Override
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public LearningReport analyze(LearningModel model) {
-		return tx.execute(status -> run(model));
+		Batch batch = tx.execute(status -> prepare());
+		if (batch.pending().isEmpty()) return new LearningReport(batch.examined(), batch.duplicates(), 0, 0, 0, 0, 0);
+		LearningDecision decision;
+		try {
+			decision = model.decide(new LearningInput(batch.input(), batch.shown()));
+			validate(decision, batch.pending().size(), batch.shown().size());
+		} catch (Exception e) {
+			String detail = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+			String error = CredentialRedactor.redact(detail);
+			return tx.execute(status -> {
+				lockEligible(batch.pending());
+				mark(batch.pending().stream().map(ExperienceView::id).toList(), "FAILED", error);
+				return new LearningReport(batch.examined(), batch.duplicates(), 0, 0, 0, 0, 0, batch.pending().size(), error);
+			});
+		}
+		return tx.execute(status -> save(batch, decision));
 	}
 
-	private LearningReport run(LearningModel model) {
+	private Batch prepare() {
 		List<ExperienceView> rows = jdbc.sql("""
 			SELECT * FROM memory.experience WHERE status IN ('PENDING', 'FAILED', 'DEFERRED')
-			ORDER BY CASE WHEN status = 'DEFERRED' THEN 1 ELSE 0 END, created_at, id LIMIT 50 FOR UPDATE SKIP LOCKED
+			ORDER BY CASE WHEN status = 'DEFERRED' THEN 1 ELSE 0 END, created_at, id LIMIT 50
 			""").query((rs, n) -> new ExperienceView(rs.getObject("id", UUID.class), rs.getString("type"),
 				rs.getString("context"), rs.getString("observation"), rs.getString("feedback"),
 				rs.getObject("project_id", UUID.class), rs.getObject("task_id", UUID.class),
 				rs.getObject("agent_id", UUID.class))).list();
-		if (rows.isEmpty()) return LearningReport.EMPTY;
+		if (rows.isEmpty()) return new Batch(0, 0, null, List.of(), List.of(), List.of(), List.of(), List.of());
 		UUID project = rows.getFirst().projectId();
 		rows = rows.stream().filter(e -> Objects.equals(e.projectId(), project)).toList();
 		Set<UUID> linked = new HashSet<>(jdbc.sql("SELECT DISTINCT experience_id FROM memory.evidence")
@@ -75,7 +97,7 @@ class LearningService implements MemoryLearning {
 				duplicates++;
 			} else pending.add(e);
 		}
-		if (pending.isEmpty()) return new LearningReport(rows.size(), duplicates, 0, 0, 0, 0, 0);
+		if (pending.isEmpty()) return new Batch(rows.size(), duplicates, project, pending, List.of(), List.of(), List.of(), List.of());
 		List<MemoryView> rules = memories.list().stream().filter(r -> r.scope().equals("GLOBAL")
 			|| r.scope().equals("PROJECT") && Objects.equals(r.scopeKey(), Objects.toString(project, null))).limit(40).toList();
 		List<ProposalView> candidates = new ArrayList<>(proposals.pending().stream()
@@ -86,14 +108,15 @@ class LearningService implements MemoryLearning {
 		for (ProposalView p : candidates) shown.add(new LearningInput.Rule(shown.size(), cut(p.title()), cut(p.content()), p.scope(), "PENDING"));
 		List<LearningInput.Experience> input = new ArrayList<>();
 		for (ExperienceView e : pending) input.add(new LearningInput.Experience(input.size(), e.type(), cut(e.context()), cut(e.observation()), cut(e.feedback())));
-		LearningDecision decision;
-		try {
-			decision = model.decide(new LearningInput(input, shown));
-			validate(decision, pending.size(), shown.size());
-		} catch (Exception e) {
-			mark(pending.stream().map(ExperienceView::id).toList(), "FAILED", "모델 호출 또는 출력 검증 실패");
-			return new LearningReport(rows.size(), duplicates, 0, 0, 0, 0, 0);
-		}
+		return new Batch(rows.size(), duplicates, project, pending, rules, candidates, shown, input);
+	}
+
+	private LearningReport save(Batch batch, LearningDecision decision) {
+		List<ExperienceView> pending = batch.pending();
+		List<MemoryView> rules = batch.rules();
+		List<ProposalView> candidates = batch.candidates();
+		UUID project = batch.project();
+		lockEligible(pending);
 		int created = 0, attached = 0, findings = 0, deferred = 0;
 		Set<Integer> used = new HashSet<>();
 		for (LearningDecision.Finding f : decision.findings()) {
@@ -144,7 +167,15 @@ class LearningService implements MemoryLearning {
 		List<UUID> unused = new ArrayList<>();
 		for (int i = 0; i < pending.size(); i++) if (!used.contains(i)) unused.add(pending.get(i).id());
 		if (!unused.isEmpty()) mark(unused, "DEFERRED", "모델이 규칙 후보를 찾지 못함");
-		return new LearningReport(rows.size(), duplicates, created, attached, findings, 0, deferred + unused.size());
+		return new LearningReport(batch.examined(), batch.duplicates(), created, attached, findings, 0, deferred + unused.size());
+	}
+
+	private void lockEligible(List<ExperienceView> pending) {
+		List<UUID> ids = pending.stream().map(ExperienceView::id).toList();
+		int count = jdbc.sql("""
+			SELECT id FROM memory.experience WHERE id IN (:ids) AND status IN ('PENDING', 'DEFERRED', 'FAILED') FOR UPDATE
+			""").param("ids", ids).query(UUID.class).list().size();
+		if (count != ids.size()) throw new java.util.ConcurrentModificationException("분석 중 경험 상태가 변경되었습니다");
 	}
 
 	private void mark(List<UUID> ids, String status, String reason) {

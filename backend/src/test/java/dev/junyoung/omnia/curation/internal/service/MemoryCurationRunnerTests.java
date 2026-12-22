@@ -48,6 +48,16 @@ class MemoryCurationRunnerTests {
 	}
 
 	@Test
+	@DisplayName("학습 보고서의 모델 실패도 단계 실패로 기록한다")
+	void recordsLearningReportFailure() {
+		when(learning.run(eq(model), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0, 1, "모델 오류"));
+		runner.execute(id, setting);
+		verify(runs).learning(eq(id), eq("FAILED"), org.mockito.ArgumentMatchers.contains("\"failed\":1"), eq("모델 오류"));
+		verify(maintenance).run(eq(model), any());
+		verify(runs).finish(id, "FAILED", "모델 오류");
+	}
+
+	@Test
 	@DisplayName("학습과 유지보수 성공을 순서대로 기록한다")
 	void recordsSuccess() {
 		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);

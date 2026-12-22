@@ -8,12 +8,14 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.transaction.annotation.Transactional;
+
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
 import dev.junyoung.omnia.memory.learning.LearningDecision;
@@ -22,13 +24,18 @@ import dev.junyoung.omnia.memory.learning.MemoryLearning;
 
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
-@Transactional
 @DisplayName("경험 학습")
 class LearningServiceTests {
 	@Autowired MemoryService memory;
 	@Autowired ProposalService proposals;
 	@Autowired MemoryLearning learning;
 	@Autowired JdbcClient jdbc;
+
+	@BeforeEach
+	@AfterEach
+	void clearMemory() {
+		jdbc.sql("TRUNCATE memory.evidence, memory.revision, memory.proposal, memory.feedback, memory.memory, memory.experience CASCADE").update();
+	}
 
 	private UUID observe(String type, String text, UUID task) {
 		return memory.observe(new ExperienceView(null, type, "작업", text, null, null, task, null));
@@ -90,7 +97,9 @@ class LearningServiceTests {
 	@DisplayName("모델 오류와 잘못된 출력은 실패로 기록하고 재시도한다")
 	void retriesFailures() {
 		UUID id = observe("PREFERENCE", "재시도", null);
-		learning.analyze(input -> { throw new IllegalStateException(); });
+		var failure = learning.analyze(input -> { throw new IllegalStateException("모델 연결 실패"); });
+		assertThat(failure.failed()).isEqualTo(1);
+		assertThat(failure.error()).isEqualTo("모델 연결 실패");
 		assertThat(item(id).status()).isEqualTo("FAILED");
 		assertThat(item(id).reason()).isNotBlank();
 		learning.analyze(finding("NEW", List.of(9), null, true));
@@ -101,6 +110,33 @@ class LearningServiceTests {
 		learning.analyze(finding("NEW", List.of(0), null, true));
 		assertThat(item(id).status()).isEqualTo("DONE");
 	}
+	@Test
+	@DisplayName("모델 호출 중 다른 트랜잭션이 경험 행을 갱신한다")
+	void modelCallDoesNotHoldTransactionOrLock() {
+		UUID id = observe("PREFERENCE", "잠금 확인", null);
+		learning.analyze(input -> {
+			assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+			try (var executor = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+				var update = executor.submit(() -> jdbc.sql("UPDATE memory.experience SET reason = '갱신' WHERE id = ?").param(id).update());
+				assertThat(update.get(3, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(1);
+			}
+			return new LearningDecision(List.of());
+		});
+		assertThat(item(id).status()).isEqualTo("DEFERRED");
+	}
+
+	@Test
+	@DisplayName("모델 호출 중 처리된 경험은 저장 시 다시 덮어쓰지 않는다")
+	void rejectsChangedExperience() {
+		UUID id = observe("PREFERENCE", "상태 변경", null);
+		assertThatThrownBy(() -> learning.analyze(input -> {
+			jdbc.sql("UPDATE memory.experience SET status = 'DONE' WHERE id = ?").param(id).update();
+			return finding("NEW", List.of(0), null, true).decide(input);
+		})).isInstanceOf(java.util.ConcurrentModificationException.class);
+		assertThat(item(id).status()).isEqualTo("DONE");
+		assertThat(proposals.pending()).isEmpty();
+	}
+
 	@Test
 	@DisplayName("기존 규칙과 충돌하면 승인 대기 중지 제안을 만든다")
 	void proposesSuspensionForConflict() {
