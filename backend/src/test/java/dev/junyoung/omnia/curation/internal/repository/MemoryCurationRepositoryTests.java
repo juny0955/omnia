@@ -41,8 +41,10 @@ class MemoryCurationRepositoryTests {
 		assertThat(runs.maintenance(id, "SUCCEEDED", "{}", null)).isTrue();
 		assertThat(runs.finish(id, "FAILED", "학습 실패")).isTrue();
 		assertThat(runs.learning(id, "SUCCEEDED", "{}", null)).isFalse();
-		assertThat(runs.get(id)).containsEntry("learning_error", "모델 오류")
-			.containsEntry("maintenance_status", "SUCCEEDED");
+		assertThat(runs.find(id)).get().satisfies(run -> {
+			assertThat(run.learningError()).isEqualTo("모델 오류");
+			assertThat(run.maintenanceStatus()).isEqualTo("SUCCEEDED");
+		});
 	}
 
 	@Test
@@ -66,6 +68,6 @@ class MemoryCurationRepositoryTests {
 		UUID id = runs.start("SCHEDULE", OffsetDateTime.now(), UUID.randomUUID(), 60);
 		jdbc.sql("UPDATE curation.memory_run SET started_at = now() - interval '61 seconds' WHERE id = ?").param(id).update();
 		assertThat(runs.failExpired()).isEqualTo(1);
-		assertThat(runs.get(id)).containsEntry("status", "FAILED");
+		assertThat(runs.find(id)).get().extracting(r -> r.status()).isEqualTo("FAILED");
 	}
 }

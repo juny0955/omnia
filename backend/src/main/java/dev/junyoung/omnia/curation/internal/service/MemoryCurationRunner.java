@@ -9,6 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import dev.junyoung.omnia.curation.internal.repository.MemoryRunRepository;
+import dev.junyoung.omnia.curation.administration.MemoryCurationUnavailableException;
 import dev.junyoung.omnia.curation.internal.repository.MemorySettingRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,15 +29,15 @@ public class MemoryCurationRunner {
 
 	public UUID start(OffsetDateTime scheduledAt) {
 		var setting = settings.get();
-		if (!setting.enabled()) throw new IllegalStateException("메모리 큐레이션이 꺼져 있습니다");
-		if (!active.compareAndSet(false, true)) throw new IllegalStateException("메모리 큐레이션이 실행 중입니다");
+		if (!setting.enabled()) throw new MemoryCurationUnavailableException("메모리 큐레이션이 꺼져 있습니다");
+		if (!active.compareAndSet(false, true)) throw new MemoryCurationUnavailableException("메모리 큐레이션이 실행 중입니다");
 		try {
 			runs.failExpired();
 			UUID id;
 			try {
 				id = runs.start(scheduledAt == null ? "MANUAL" : "SCHEDULE", scheduledAt, setting.modelId(), setting.timeoutSeconds());
 			} catch (DuplicateKeyException e) {
-				throw new IllegalStateException("메모리 큐레이션이 실행 중이거나 예약 시각이 이미 처리되었습니다", e);
+				throw new MemoryCurationUnavailableException("메모리 큐레이션이 실행 중이거나 예약 시각이 이미 처리되었습니다", e);
 			}
 			try {
 				curationRunExecutor.execute(() -> {

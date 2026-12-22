@@ -1,17 +1,22 @@
 package dev.junyoung.omnia.curation.internal.repository;
 
 import java.time.OffsetDateTime;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Optional;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import lombok.RequiredArgsConstructor;
+import dev.junyoung.omnia.curation.administration.MemoryCurationAdministration.Run;
+import tools.jackson.databind.json.JsonMapper;
 
 @Repository
 @RequiredArgsConstructor
 public class MemoryRunRepository {
+	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private final JdbcClient jdbc;
 
 	public UUID start(String trigger, OffsetDateTime scheduledAt, UUID modelId, int timeoutSeconds) {
@@ -50,11 +55,29 @@ public class MemoryRunRepository {
 			""").update();
 	}
 
-	public List<Map<String, Object>> list() {
-		return jdbc.sql("SELECT * FROM curation.memory_run ORDER BY started_at DESC LIMIT 100").query().listOfRows();
+	public List<Run> list(String status, int limit, int offset) {
+		return jdbc.sql("""
+			SELECT * FROM curation.memory_run WHERE CAST(:status AS text) IS NULL OR status = :status
+			ORDER BY started_at DESC, id DESC LIMIT :limit OFFSET :offset
+			""").param("status", status).param("limit", limit).param("offset", offset)
+			.query((rs, n) -> mapRun(rs)).list();
 	}
 
-	public Map<String, Object> get(UUID id) {
-		return jdbc.sql("SELECT * FROM curation.memory_run WHERE id = ?").param(id).query().singleRow();
+	public Optional<Run> find(UUID id) {
+		return jdbc.sql("SELECT * FROM curation.memory_run WHERE id = ?").param(id)
+			.query((rs, n) -> mapRun(rs)).optional();
 	}
+
+	private static Run mapRun(ResultSet rs) throws SQLException {
+		String learning = rs.getString("learning_result");
+		String maintenance = rs.getString("maintenance_result");
+		return new Run(rs.getObject("id", UUID.class), rs.getString("trigger_type"),
+			rs.getObject("scheduled_at", OffsetDateTime.class), rs.getObject("llm_model_id", UUID.class),
+			rs.getInt("timeout_seconds"), rs.getString("status"), rs.getString("learning_status"),
+			learning == null ? null : JSON.readTree(learning), rs.getString("learning_error"),
+			rs.getString("maintenance_status"), maintenance == null ? null : JSON.readTree(maintenance),
+			rs.getString("maintenance_error"), rs.getString("error_message"),
+			rs.getObject("started_at", OffsetDateTime.class), rs.getObject("finished_at", OffsetDateTime.class));
+	}
+
 }
