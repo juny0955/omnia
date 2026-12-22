@@ -6,7 +6,7 @@ import java.util.List;
 public record LearningDecision(List<Finding> findings) {
 
 	public LearningDecision {
-		findings = findings == null ? List.of() : List.copyOf(findings);
+		findings = List.copyOf(findings);
 	}
 
 	/**

@@ -111,7 +111,7 @@ class MemoryServiceTests {
 	}
 
 	@Test
-	@DisplayName("경험 목록의 processed는 미처리가 아니거나 근거로 연결됐을 때만 true다")
+	@DisplayName("경험 목록은 저장된 상태와 사유를 제공한다")
 	void marksProcessedExperiences() {
 		UUID untouched = experience("미분석");
 		UUID excluded = experience("제외");
@@ -121,9 +121,9 @@ class MemoryServiceTests {
 		proposals.propose(global("mem-processed"), List.of(linked), false);
 
 		assertThat(service.experiences()).filteredOn(x -> Set.of(untouched, excluded, linked).contains(x.id()))
-			.extracting(ExperienceListItem::id, ExperienceListItem::processed)
-			.containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(untouched, false),
-				org.assertj.core.groups.Tuple.tuple(excluded, true), org.assertj.core.groups.Tuple.tuple(linked, true));
+			.extracting(ExperienceListItem::id, ExperienceListItem::status, ExperienceListItem::reason)
+			.containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple(untouched, "PENDING", null),
+				org.assertj.core.groups.Tuple.tuple(excluded, "EXCLUDED", "일회성"), org.assertj.core.groups.Tuple.tuple(linked, "PENDING", null));
 	}
 
 	@Test

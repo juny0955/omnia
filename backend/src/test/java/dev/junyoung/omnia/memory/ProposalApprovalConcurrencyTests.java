@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import dev.junyoung.omnia.TestcontainersConfiguration;
 
@@ -32,6 +33,7 @@ class ProposalApprovalConcurrencyTests {
 	@Autowired ProposalService proposals;
 	@Autowired MaintenanceService maintenance;
 	@Autowired JdbcClient jdbc;
+	@Autowired TransactionTemplate tx;
 
 	@AfterEach
 	void clean() {
@@ -80,6 +82,33 @@ class ProposalApprovalConcurrencyTests {
 		assertThat(count("memory")).isEqualTo(1);
 		assertThat(count("revision")).isEqualTo(1);
 		assertThat(proposals.get(p.id()).status()).isEqualTo("APPROVED");
+	}
+
+	@Test
+	@DisplayName("거절과 동시에 근거를 추가하면 거절된 제안에는 붙지 않는다")
+	void evidenceCannotAttachAfterConcurrentRejection() throws Exception {
+		UUID experience = memory.observe(new ExperienceView(null, "PREFERENCE", "작업", "근거", null, null, null, null));
+		ProposalView proposal = proposals.propose(draft("규칙"), List.of(), false);
+		CountDownLatch rejected = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		ExecutorService pool = Executors.newFixedThreadPool(2);
+		try {
+			Future<?> decision = pool.submit(() -> tx.executeWithoutResult(status -> {
+				proposals.decide(proposal.id(), proposal.version(), "REJECT");
+				rejected.countDown();
+				try { release.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException(e); }
+			}));
+			rejected.await();
+			Future<?> attachment = pool.submit(() -> proposals.attachEvidence(proposal.id(), List.of(experience)));
+			release.countDown();
+			decision.get();
+			org.assertj.core.api.Assertions.assertThatThrownBy(attachment::get)
+				.isInstanceOf(ExecutionException.class).hasCauseInstanceOf(ConcurrentModificationException.class);
+			assertThat(proposals.get(proposal.id()).evidence()).isEmpty();
+		} finally {
+			release.countDown();
+			pool.shutdownNow();
+		}
 	}
 
 	@Test

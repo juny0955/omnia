@@ -106,14 +106,13 @@ class MemoryServiceImpl implements MemoryService {
 	@Transactional(readOnly = true)
 	public List<ExperienceListItem> experiences() {
 		return jdbc.sql("""
-				SELECT x.*, (x.status <> 'PENDING'
-				          OR EXISTS (SELECT 1 FROM memory.evidence v WHERE v.experience_id = x.id)) AS processed
+				SELECT x.*
 				FROM memory.experience x ORDER BY x.created_at DESC, x.id LIMIT :limit
 				""")
 			.param("limit", MAX_LIST).query((rs, n) -> {
 				ExperienceView e = experience(rs, n);
 				return new ExperienceListItem(e.id(), e.type(), e.context(), e.observation(), e.feedback(),
-					e.projectId(), e.taskId(), e.agentId(), rs.getBoolean("processed"));
+					e.projectId(), e.taskId(), e.agentId(), rs.getString("status"), rs.getString("reason"));
 			}).list();
 	}
 
