@@ -31,11 +31,15 @@ export const SCOPE_LABELS: Record<string, string> = {
 }
 
 export const STATUS_LABELS: Record<string, string> = {
-  CANDIDATE: '후보',
   ACTIVE: '활성',
-  REJECTED: '거절',
   SUSPENDED: '중지',
   ARCHIVED: '보관',
+}
+
+export const PROPOSAL_STATUS_LABELS: Record<string, string> = {
+  PENDING: '검토 대기',
+  APPROVED: '승인',
+  REJECTED: '거절',
 }
 
 export const TYPE_LABELS: Record<string, string> = {
@@ -57,16 +61,17 @@ export const ACTION_LABELS: Record<string, string> = {
 
 // 상태별로 보여줄 관리 동작. 실제 허용 여부는 서버가 검증한다.
 export const STATUS_ACTIONS: Record<string, string[]> = {
-  CANDIDATE: ['APPROVE', 'REJECT'],
   ACTIVE: ['SUSPEND', 'ARCHIVE'],
   SUSPENDED: ['RESUME', 'ARCHIVE'],
-  REJECTED: ['ARCHIVE'],
   ARCHIVED: [],
 }
 
 export const CONFIRM_ACTIONS = ['REJECT', 'ARCHIVE']
 
-export type Proposal = Memory & {
+// memoryId는 CREATE가 승인되기 전에는 null이다.
+export type Proposal = Omit<Memory, 'status'> & {
+  memoryId: string | null
+  status: string
   reason: string
   before: string | null
   action: string
@@ -85,9 +90,20 @@ export const isUuid = (value: string) => UUID.test(value)
 export const PROPOSAL_ACTION_LABELS: Record<string, string> = {
   CREATE: '새 메모리',
   EDIT: '수정',
-  SCOPE: '범위 변경',
-  MERGE: '병합',
-  SPLIT: '분할',
   SUSPEND: '중지',
+  RESUME: '재개',
   ARCHIVE: '보관',
+}
+
+export const HISTORY_EVENT_LABELS: Record<string, string> = {
+  PROPOSED: '제안',
+  APPROVED: '승인',
+  REJECTED: '거절',
+  APPLIED: '규칙에 적용',
+}
+
+// before 첫 줄은 "[SCOPE:key] 제목 (vN, id)" 형식이라 변경 전 범위를 여기서 읽는다.
+export function beforeScope(before: string | null) {
+  const m = before?.match(/^\[([A-Z]+)(?::([^\]]+))?\]/)
+  return m ? { scope: m[1], scopeKey: m[2] ?? null } : null
 }
