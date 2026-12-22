@@ -19,8 +19,16 @@ export type Experience = {
   agentId: string | null
 }
 
-// processed는 경험 목록 API에만 있다.
-export type ListedExperience = Experience & { processed: boolean }
+// status·reason은 경험 목록 API에만 있다.
+export type ListedExperience = Experience & { status: string; reason: string | null }
+
+export const EXPERIENCE_STATUS_LABELS: Record<string, string> = {
+  PENDING: '대기',
+  DEFERRED: '보류',
+  FAILED: '실패',
+  EXCLUDED: '제외',
+  DONE: '완료',
+}
 
 export type MemoryDraft = { title: string; content: string; scope: string; scopeKey: string | null }
 
@@ -82,6 +90,8 @@ export type ProposalDetail = Proposal & {
   outputs: MemoryDraft[]
   sources: { memoryId: string; version: number }[]
   history: { version: number; event: string; actor: string; note: string | null; createdAt: string }[]
+  beforeScope: string | null
+  beforeScopeKey: string | null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -102,8 +112,29 @@ export const HISTORY_EVENT_LABELS: Record<string, string> = {
   APPLIED: '규칙에 적용',
 }
 
-// before 첫 줄은 "[SCOPE:key] 제목 (vN, id)" 형식이라 변경 전 범위를 여기서 읽는다.
-export function beforeScope(before: string | null) {
-  const m = before?.match(/^\[([A-Z]+)(?::([^\]]+))?\]/)
-  return m ? { scope: m[1], scopeKey: m[2] ?? null } : null
+export type MemoryCurationSetting = {
+  enabled: boolean
+  llmModelId: string | null
+  cron: string | null
+  zone: string
+  timeoutSeconds: number
+  updatedAt: string
+}
+
+type StepStatus = 'SUCCEEDED' | 'FAILED' | null
+export type MemoryCurationRun = {
+  id: string
+  triggerType: 'SCHEDULE' | 'MANUAL'
+  llmModelId: string | null
+  timeoutSeconds: number
+  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  learningStatus: StepStatus
+  learningResult: Record<string, number> | null
+  learningError: string | null
+  maintenanceStatus: StepStatus
+  maintenanceResult: Record<string, number> | null
+  maintenanceError: string | null
+  errorMessage: string | null
+  startedAt: string
+  finishedAt: string | null
 }

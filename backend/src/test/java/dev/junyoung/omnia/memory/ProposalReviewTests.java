@@ -83,6 +83,8 @@ class ProposalReviewTests {
 
 		assertThat(p.before()).contains("규칙", "v1");
 		assertThat(proposals.detail(p.id()).sources()).containsExactly(new SourceRef(a.id(), a.version()));
+		assertThat(proposals.detail(p.id()).beforeScope()).isEqualTo(a.scope());
+		assertThat(proposals.detail(p.id()).beforeScopeKey()).isEqualTo(a.scopeKey());
 		proposals.decide(p.id(), p.version(), "APPROVE");
 
 		MemoryView edited = current("규칙 다듬음");

@@ -5,10 +5,11 @@ import { Tabs } from '../components/Tabs.tsx'
 import { ExperiencesTab } from './ExperiencesTab.tsx'
 import { MemoriesTab } from './MemoriesTab.tsx'
 import { ProposalsTab } from './ProposalsTab.tsx'
+import { MemoryCuration } from './MemoryCuration.tsx'
 import { ProjectsProvider } from './projects.tsx'
 import { isUuid } from './types.ts'
 
-const TABS = ['메모리', '경험', '제안'] as const
+const TABS = ['메모리', '경험', '제안', '큐레이션'] as const
 
 export function MemoryPage() {
   const [params, setParams] = useSearchParams()
@@ -31,7 +32,8 @@ export function MemoryPage() {
         }}
       />
       {tab === '메모리' && <MemoriesTab />}
-      {tab === '경험' && <ExperiencesTab onCreated={() => setTab('메모리')} />}
+      {tab === '경험' && <ExperiencesTab onCreated={(approved) => setTab(approved ? '메모리' : '제안')} />}
+      {tab === '큐레이션' && <MemoryCuration />}
       {rawProposal && !proposalId && (
         <p className="error" role="alert">
           올바르지 않은 제안 링크입니다.
