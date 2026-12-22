@@ -42,7 +42,8 @@ class LearningService implements MemoryLearning {
 
 	private record Batch(int examined, int duplicates, UUID project, List<ExperienceView> pending,
 		List<MemoryView> rules, List<ProposalView> candidates, List<LearningInput.Rule> shown,
-		List<LearningInput.Experience> input) {}
+		List<LearningInput.Experience> input, String evidenceKey) {}
+	private record InputRow(ExperienceView experience, String evidenceKey) {}
 
 	@Override
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -66,16 +67,23 @@ class LearningService implements MemoryLearning {
 	}
 
 	private Batch prepare() {
-		List<ExperienceView> rows = jdbc.sql("""
-			SELECT * FROM memory.experience WHERE status IN ('PENDING', 'FAILED', 'DEFERRED')
-			ORDER BY CASE WHEN status = 'DEFERRED' THEN 1 ELSE 0 END, created_at, id LIMIT 50
-			""").query((rs, n) -> new ExperienceView(rs.getObject("id", UUID.class), rs.getString("type"),
+		List<InputRow> selected = jdbc.sql("""
+			SELECT e.*, basis.evidence_key FROM memory.experience e
+			CROSS JOIN LATERAL (SELECT string_agg(x.id::text, ',' ORDER BY x.id) AS evidence_key
+				FROM memory.experience x WHERE x.project_id IS NOT DISTINCT FROM e.project_id) basis
+			LEFT JOIN curation.memory_analysis a ON a.target_type = 'EXPERIENCE' AND a.target_id = e.id
+			WHERE e.status IN ('PENDING', 'FAILED') OR
+				(e.status = 'DEFERRED' AND a.evidence_key IS DISTINCT FROM basis.evidence_key)
+			ORDER BY CASE WHEN e.status = 'DEFERRED' THEN 1 ELSE 0 END, e.created_at, e.id LIMIT 50
+			""").query((rs, n) -> new InputRow(new ExperienceView(rs.getObject("id", UUID.class), rs.getString("type"),
 				rs.getString("context"), rs.getString("observation"), rs.getString("feedback"),
 				rs.getObject("project_id", UUID.class), rs.getObject("task_id", UUID.class),
-				rs.getObject("agent_id", UUID.class))).list();
-		if (rows.isEmpty()) return new Batch(0, 0, null, List.of(), List.of(), List.of(), List.of(), List.of());
-		UUID project = rows.getFirst().projectId();
-		rows = rows.stream().filter(e -> Objects.equals(e.projectId(), project)).toList();
+				rs.getObject("agent_id", UUID.class)), rs.getString("evidence_key"))).list();
+		if (selected.isEmpty()) return new Batch(0, 0, null, List.of(), List.of(), List.of(), List.of(), List.of(), "");
+		UUID project = selected.getFirst().experience().projectId();
+		String evidenceKey = selected.getFirst().evidenceKey();
+		List<ExperienceView> rows = selected.stream().map(InputRow::experience)
+			.filter(e -> Objects.equals(e.projectId(), project)).toList();
 		Set<UUID> linked = new HashSet<>(jdbc.sql("SELECT DISTINCT experience_id FROM memory.evidence")
 			.query(UUID.class).list());
 		List<ExperienceView> processed = jdbc.sql("""
@@ -97,7 +105,7 @@ class LearningService implements MemoryLearning {
 				duplicates++;
 			} else pending.add(e);
 		}
-		if (pending.isEmpty()) return new Batch(rows.size(), duplicates, project, pending, List.of(), List.of(), List.of(), List.of());
+		if (pending.isEmpty()) return new Batch(rows.size(), duplicates, project, pending, List.of(), List.of(), List.of(), List.of(), evidenceKey);
 		List<MemoryView> rules = memories.list().stream().filter(r -> r.scope().equals("GLOBAL")
 			|| r.scope().equals("PROJECT") && Objects.equals(r.scopeKey(), Objects.toString(project, null))).limit(40).toList();
 		List<ProposalView> candidates = new ArrayList<>(proposals.pending().stream()
@@ -108,7 +116,7 @@ class LearningService implements MemoryLearning {
 		for (ProposalView p : candidates) shown.add(new LearningInput.Rule(shown.size(), cut(p.title()), cut(p.content()), p.scope(), "PENDING"));
 		List<LearningInput.Experience> input = new ArrayList<>();
 		for (ExperienceView e : pending) input.add(new LearningInput.Experience(input.size(), e.type(), cut(e.context()), cut(e.observation()), cut(e.feedback())));
-		return new Batch(rows.size(), duplicates, project, pending, rules, candidates, shown, input);
+		return new Batch(rows.size(), duplicates, project, pending, rules, candidates, shown, input, evidenceKey);
 	}
 
 	private LearningReport save(Batch batch, LearningDecision decision) {
@@ -167,6 +175,14 @@ class LearningService implements MemoryLearning {
 		List<UUID> unused = new ArrayList<>();
 		for (int i = 0; i < pending.size(); i++) if (!used.contains(i)) unused.add(pending.get(i).id());
 		if (!unused.isEmpty()) mark(unused, "DEFERRED", "모델이 규칙 후보를 찾지 못함");
+		List<UUID> deferredIds = jdbc.sql("SELECT id FROM memory.experience WHERE id IN (:ids) AND status = 'DEFERRED'")
+			.param("ids", pending.stream().map(ExperienceView::id).toList()).query(UUID.class).list();
+		for (UUID id : deferredIds) {
+			jdbc.sql("""
+				INSERT INTO curation.memory_analysis (target_type, target_id, evidence_key) VALUES ('EXPERIENCE', :id, :key)
+				ON CONFLICT (target_type, target_id) DO UPDATE SET evidence_key = EXCLUDED.evidence_key, analyzed_at = now()
+				""").param("id", id).param("key", batch.evidenceKey()).update();
+		}
 		return new LearningReport(batch.examined(), batch.duplicates(), created, attached, findings, 0, deferred + unused.size());
 	}
 

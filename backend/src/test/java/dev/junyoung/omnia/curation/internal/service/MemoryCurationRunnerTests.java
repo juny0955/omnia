@@ -35,7 +35,7 @@ class MemoryCurationRunnerTests {
 
 	@Test
 	@DisplayName("학습 실패 후에도 유지보수를 실행하고 각 결과를 기록한다")
-	void recordsFailureAndContinues() {
+	void recordsFailureAndContinues() throws Exception {
 		when(learning.run(eq(model), any())).thenThrow(new IllegalStateException("모델 오류"));
 		when(maintenance.run(eq(model), any())).thenReturn(2);
 		runner.execute(id, setting);
@@ -49,7 +49,7 @@ class MemoryCurationRunnerTests {
 
 	@Test
 	@DisplayName("학습 보고서의 모델 실패도 단계 실패로 기록한다")
-	void recordsLearningReportFailure() {
+	void recordsLearningReportFailure() throws Exception {
 		when(learning.run(eq(model), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0, 1, "모델 오류"));
 		runner.execute(id, setting);
 		verify(runs).learning(eq(id), eq("FAILED"), org.mockito.ArgumentMatchers.contains("\"failed\":1"), eq("모델 오류"));
@@ -59,7 +59,7 @@ class MemoryCurationRunnerTests {
 
 	@Test
 	@DisplayName("학습과 유지보수 성공을 순서대로 기록한다")
-	void recordsSuccess() {
+	void recordsSuccess() throws Exception {
 		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);
 		runner.execute(id, setting);
 		var order = inOrder(learning, maintenance, runs);

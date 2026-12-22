@@ -12,6 +12,8 @@ public interface MemoryService {
 
 	List<MemoryView> list();
 
+	List<MemoryView> listActive();
+
 	List<ExperienceListItem> experiences();
 
 	List<ExperienceView> evidence(UUID id);

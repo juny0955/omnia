@@ -57,6 +57,29 @@ class LearningServiceTests {
 		assertThat(item(id).reason()).isNotBlank();
 	}
 	@Test
+	@DisplayName("보류 경험은 새 경험이 들어온 뒤에만 다시 분석한다")
+	void deferredNeedsNewEvidence() {
+		UUID first = observe("CORRECTION", "첫 정정", null);
+		AtomicInteger calls = new AtomicInteger();
+		LearningModel model = input -> {
+			calls.incrementAndGet();
+			return new LearningDecision(List.of());
+		};
+		learning.analyze(model);
+		learning.analyze(model);
+		assertThat(calls).hasValue(1);
+		assertThat(item(first).status()).isEqualTo("DEFERRED");
+		observe("CORRECTION", "새 정정", null);
+		learning.analyze(input -> {
+			calls.incrementAndGet();
+			assertThat(input.experiences()).hasSize(2);
+			return new LearningDecision(List.of());
+		});
+		learning.analyze(model);
+		assertThat(calls).hasValue(2);
+	}
+
+	@Test
 	@DisplayName("새 제안은 근거를 가지며 승인 전에는 검색되지 않는다")
 	void proposesAndAttaches() {
 		UUID first = observe("PREFERENCE", "선호", null);
