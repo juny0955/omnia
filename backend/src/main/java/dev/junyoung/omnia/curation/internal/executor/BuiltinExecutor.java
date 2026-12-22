@@ -30,6 +30,7 @@ public class BuiltinExecutor implements CurationExecutor {
 	private final ProjectDocumentReader projectDocuments;
 	private final ToolLimits toolLimits;
 	private final ExecutorService curationItemExecutor;
+	private final ModelCallLock modelCallLock;
 
 	private static final String ROUTING_PROMPT = """
 		보존 가치가 낮으면 반려한다. 일반 지식이면 knowledge를 선택한다.
@@ -50,7 +51,7 @@ public class BuiltinExecutor implements CurationExecutor {
 			public RoutingProposal route(RoutingRequest request) throws Exception {
 				String projects = request.projects().stream().map(p -> "id: " + p.id() + "\n이름: " + p.name()
 					+ "\n설명: " + p.description() + "\n목표: " + p.goal()).collect(java.util.stream.Collectors.joining("\n\n"));
-				ResponseEntity<ChatResponse, RoutingDecision> response = call(client, request.item(),
+				ResponseEntity<ChatResponse, RoutingDecision> response = call(llmModelId, client, request.item(),
 					ROUTING_PROMPT + "\n활성 프로젝트 목록:\n" + projects, request.timeout(), null, RoutingDecision.class);
 				Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 				return new RoutingProposal(response.entity(), usage == null ? null : usage.getPromptTokens(),
@@ -59,7 +60,7 @@ public class BuiltinExecutor implements CurationExecutor {
 
 			@Override
 			public Proposal propose(ProposalRequest request) throws Exception {
-				return BuiltinExecutor.this.propose(client, request);
+				return BuiltinExecutor.this.propose(llmModelId, client, request);
 			}
 		};
 	}
@@ -76,39 +77,39 @@ public class BuiltinExecutor implements CurationExecutor {
 
 			@Override
 			public ProjectProposal propose(ProjectProposalRequest request) throws Exception {
-				return proposeProject(client, request);
+				return proposeProject(llmModelId, client, request);
 			}
 		};
 	}
 
-	private ProjectProposal proposeProject(ChatClient client, ProjectProposalRequest request) throws Exception {
+	private ProjectProposal proposeProject(UUID modelId, ChatClient client, ProjectProposalRequest request) throws Exception {
 		ProjectReadTools tools = new ProjectReadTools(projectDocuments, request.projectId(), toolLimits);
-		ResponseEntity<ChatResponse, ProjectDecision> response = call(client, request.item(), request.systemPrompt(),
+		ResponseEntity<ChatResponse, ProjectDecision> response = call(modelId, client, request.item(), request.systemPrompt(),
 			request.timeout(), tools, ProjectDecision.class);
 		Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 		return new ProjectProposal(response.entity(), tools.readVersions(), tools.truncatedDocumentIds(),
 			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens());
 	}
 
-	private Proposal propose(ChatClient client, ProposalRequest request) throws Exception {
+	private Proposal propose(UUID modelId, ChatClient client, ProposalRequest request) throws Exception {
 		KnowledgeReadTools tools = new KnowledgeReadTools(knowledge, toolLimits);
-		ResponseEntity<ChatResponse, CurationDecision> response = call(client, request.item(), request.systemPrompt(),
+		ResponseEntity<ChatResponse, CurationDecision> response = call(modelId, client, request.item(), request.systemPrompt(),
 			request.timeout(), tools, CurationDecision.class);
 		Usage usage = response.response() == null ? null : response.response().getMetadata().getUsage();
 		return new Proposal(response.entity(), tools.readDocumentIds(), tools.truncatedDocumentIds(),
 			usage == null ? null : usage.getPromptTokens(), usage == null ? null : usage.getCompletionTokens());
 	}
 
-	private <T> ResponseEntity<ChatResponse, T> call(ChatClient client, ClaimedInbox item, String systemPrompt,
+	private <T> ResponseEntity<ChatResponse, T> call(UUID modelId, ChatClient client, ClaimedInbox item, String systemPrompt,
 		Duration timeout, Object tools, Class<T> resultType) throws Exception {
 		// 본문과 프롬프트의 중괄호가 템플릿 변수로 해석되지 않도록 매개변수로 넘긴다.
-		Future<ResponseEntity<ChatResponse, T>> call = curationItemExecutor.submit(() -> {
+		Future<ResponseEntity<ChatResponse, T>> call = curationItemExecutor.submit(() -> modelCallLock.call(modelId, timeout, () -> {
 			var request = client.prompt()
 				.system(s -> s.text("{systemPrompt}").param("systemPrompt", systemPrompt))
 				.user(u -> u.text("{item}").param("item", ItemPrompt.render(item, UUID.randomUUID())));
 			if (tools != null) request = request.tools(tools);
 			return request.call().responseEntity(resultType);
-		});
+		}));
 		try {
 			return call.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
 		} catch (TimeoutException e) {

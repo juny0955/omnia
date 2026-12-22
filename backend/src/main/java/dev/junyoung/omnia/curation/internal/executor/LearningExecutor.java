@@ -38,14 +38,15 @@ public class LearningExecutor {
 
 	private final LlmModels llmModels;
 	private final ExecutorService curationItemExecutor;
+	private final ModelCallLock modelCallLock;
 
 	public LearningModel open(UUID llmModelId, Duration timeout) {
 		ChatClient client = llmModels.chatClient(llmModelId);
 		return input -> {
-			Future<LearningDecision> call = curationItemExecutor.submit(() -> client.prompt()
+			Future<LearningDecision> call = curationItemExecutor.submit(() -> modelCallLock.call(llmModelId, timeout, () -> client.prompt()
 				.system(s -> s.text("{systemPrompt}").param("systemPrompt", SYSTEM_PROMPT))
 				.user(u -> u.text("{input}").param("input", render(input)))
-				.call().entity(LearningDecision.class));
+				.call().entity(LearningDecision.class)));
 			try {
 				return call.get(timeout.toNanos(), TimeUnit.NANOSECONDS);
 			} catch (TimeoutException e) {
