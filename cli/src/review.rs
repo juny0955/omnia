@@ -135,13 +135,21 @@ fn show(out: &mut impl Write, p: &Proposal) -> std::io::Result<()> {
         "적용 범위: {}",
         scope_label(&p.scope, p.scope_key.as_deref())
     )?;
-    writeln!(out, "요청: {}\n사유: {}", action_label(&p.action), safe(&p.reason))?;
+    writeln!(
+        out,
+        "요청: {}\n사유: {}",
+        action_label(&p.action),
+        safe(&p.reason)
+    )?;
     if let Some(id) = &p.memory_id {
         let base = p.sources.first().map(|s| format!(" (기준 v{})", s.version));
         writeln!(out, "대상 규칙: {}{}", safe(id), base.unwrap_or_default())?;
     }
     let was = p.before.as_deref().and_then(before_scope);
-    if p.action == "EDIT" && let Some((scope, key)) = was && (scope, key) != (p.scope.as_str(), p.scope_key.as_deref()) {
+    if p.action == "EDIT"
+        && let Some((scope, key)) = was
+        && (scope, key) != (p.scope.as_str(), p.scope_key.as_deref())
+    {
         writeln!(
             out,
             "범위 변경: {} -> {}",
@@ -437,7 +445,10 @@ mod tests {
         let (r, out) = run_with(&addr, "1\na\n");
         r.unwrap();
         assert!(out.contains("승인했습니다") && out.contains("- c") && out.contains("+ b"));
-        assert!(out.contains("대상 규칙: abcdef12") && out.contains("범위 변경: PROJECT / p-1 -> GLOBAL"));
+        assert!(
+            out.contains("대상 규칙: abcdef12")
+                && out.contains("범위 변경: PROJECT / p-1 -> GLOBAL")
+        );
         assert!(!out.contains("admin-secret") && !out.contains("pw"));
         let seen = h.join().unwrap();
         assert!(seen[3].contains(r#""action":"APPROVE""#) && seen[3].contains(r#""version":3"#));
