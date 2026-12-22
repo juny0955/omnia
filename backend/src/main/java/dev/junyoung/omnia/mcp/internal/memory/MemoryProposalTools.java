@@ -29,7 +29,7 @@ public class MemoryProposalTools {
 	@McpTool(
 		name = "memory_proposal_list",
 		description = """
-			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안을 돌려준다. 신규 후보(CREATE)와 같은 범위의 유지보수(EDIT, SUSPEND, RESUME, ARCHIVE) 제안만 보이고, 다른 범위의 제안은 보이지 않는다.
+			이 프로젝트에서 볼 수 있는 검토 대기 메모리 제안을 돌려준다. 신규 후보(CREATE)와 유지보수(EDIT, SUSPEND, RESUME, ARCHIVE) 제안이 보인다. 범위를 바꾸는 EDIT는 원본 범위와 새 범위를 모두 볼 수 있을 때만 보이고, 한쪽이라도 이 프로젝트에서 볼 수 없는 제안은 보이지 않는다.
 			사용자가 목록을 요청했을 때 호출한다. 작업 시작 때는 project_context의 중요한 충돌만, 작업 중에는 알리지 않고, 완료할 때 새 건수만 안내한다.
 			""",
 		generateOutputSchema = true,
@@ -44,7 +44,7 @@ public class MemoryProposalTools {
 	@McpTool(
 		name = "memory_proposal_get",
 		description = """
-			메모리 제안 하나의 본문, 사유, 변경 전 내용과 이 프로젝트의 근거 경험을 읽는다.
+			메모리 제안 하나의 본문, 사유, 대상 규칙(memoryId, baseVersion), 변경 전 내용, 처리 이력과 이 프로젝트의 근거 경험을 읽는다.
 			""",
 		generateOutputSchema = true,
 		annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true,

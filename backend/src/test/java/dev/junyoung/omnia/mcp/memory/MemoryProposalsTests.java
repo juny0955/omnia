@@ -28,7 +28,11 @@ import dev.junyoung.omnia.memory.ExperienceView;
 import dev.junyoung.omnia.memory.MemoryAudience;
 import dev.junyoung.omnia.memory.MemoryDraft;
 import dev.junyoung.omnia.memory.MemoryService;
+import dev.junyoung.omnia.memory.ProposalDetail;
+import dev.junyoung.omnia.memory.ProposalEvent;
 import dev.junyoung.omnia.memory.ProposalService;
+import dev.junyoung.omnia.memory.SourceRef;
+import dev.junyoung.omnia.memory.MemoryView;
 import dev.junyoung.omnia.memory.ProposalView;
 
 @DisplayName("메모리 제안 MCP 접근")
@@ -54,6 +58,12 @@ class MemoryProposalsTests {
 			action, evidence);
 	}
 
+	ProposalView stubbed(ProposalView v) {
+		when(service.get(v.id())).thenReturn(v);
+		when(service.detail(v.id())).thenReturn(new ProposalDetail(v, List.of(), List.of(), List.of()));
+		return v;
+	}
+
 	ExperienceView experience(UUID project) {
 		return new ExperienceView(UUID.randomUUID(), "FAILURE", "맥락", "관찰", null, project, null, agentId);
 	}
@@ -61,8 +71,8 @@ class MemoryProposalsTests {
 	@Test
 	@DisplayName("범위 밖 제안과 유지보수 제안은 목록에서 빠진다")
 	void listFiltersScopes() {
-		var global = view("GLOBAL", null, "CREATE", 1, List.of());
-		var mine = view("PROJECT", projectId.toString(), "CREATE", 1, List.of());
+		var global = stubbed(view("GLOBAL", null, "CREATE", 1, List.of()));
+		var mine = stubbed(view("PROJECT", projectId.toString(), "CREATE", 1, List.of()));
 		var otherProject = view("PROJECT", UUID.randomUUID().toString(), "CREATE", 1, List.of());
 		var maintenance = view("GLOBAL", null, "MERGE", 1, List.of());
 		when(service.pending()).thenReturn(List.of(global, mine, otherProject, maintenance));
@@ -84,8 +94,7 @@ class MemoryProposalsTests {
 	void evidenceIsFiltered() {
 		var own = experience(projectId);
 		var foreign = experience(UUID.randomUUID());
-		var proposal = view("GLOBAL", null, "CREATE", 1, List.of(own, foreign));
-		when(service.get(proposal.id())).thenReturn(proposal);
+		var proposal = stubbed(view("GLOBAL", null, "CREATE", 1, List.of(own, foreign)));
 
 		assertThat(proposals.get(caller, projectId, proposal.id()).evidence()).containsExactly(own);
 	}
@@ -106,8 +115,7 @@ class MemoryProposalsTests {
 	@Test
 	@DisplayName("수정안은 원래 범위를 유지하고 오래된 version은 거부한다")
 	void reviseKeepsScope() {
-		var proposal = view("PROJECT", projectId.toString(), "CREATE", 2, List.of());
-		when(service.get(proposal.id())).thenReturn(proposal);
+		var proposal = stubbed(view("PROJECT", projectId.toString(), "CREATE", 2, List.of()));
 		when(service.revise(any(), anyInt(), any(), any())).thenReturn(proposal);
 
 		proposals.revise(caller, projectId, proposal.id(), 2, "새 제목", "새 본문");
@@ -135,6 +143,32 @@ class MemoryProposalsTests {
 		var notice = proposals.notice(caller, projectId);
 		assertThat(notice.newCount()).isEqualTo(2);
 		assertThat(notice.pendingByType()).containsEntry("CREATE", 2);
+	}
+
+	@Test
+	@DisplayName("범위 변경 EDIT는 원본과 새 범위를 모두 볼 수 있어야 보이고 대상 규칙·기준 버전·이력을 담는다")
+	void scopeChangeNeedsBothScopes() {
+		var global = new MemoryView(UUID.randomUUID(), "규칙", "본문", "GLOBAL", null, "ACTIVE", 4);
+		var foreign = new MemoryView(UUID.randomUUID(), "규칙", "본문", "PROJECT", UUID.randomUUID().toString(), "ACTIVE", 4);
+		var memoryService = mock(MemoryService.class);
+		when(memoryService.list()).thenReturn(List.of(global, foreign));
+		var subject = new MemoryProposals(service, resolver, memoryService);
+		var visible = new ProposalView(UUID.randomUUID(), global.id(), "제목", "본문", "PROJECT", projectId.toString(), "PENDING", 1,
+			"사유", null, "EDIT", List.of());
+		var hidden = new ProposalView(UUID.randomUUID(), foreign.id(), "제목", "본문", "PROJECT", projectId.toString(), "PENDING", 1,
+			"사유", null, "EDIT", List.of());
+		var event = new ProposalEvent(1, "PROPOSED", "ADMIN", "사유", null);
+		when(service.pending()).thenReturn(List.of(visible, hidden));
+		when(service.get(visible.id())).thenReturn(visible);
+		when(service.detail(visible.id())).thenReturn(new ProposalDetail(visible, List.of(), List.of(new SourceRef(global.id(), 4)), List.of(event)));
+		when(service.detail(hidden.id())).thenReturn(new ProposalDetail(hidden, List.of(), List.of(new SourceRef(foreign.id(), 4)), List.of()));
+
+		assertThat(subject.list(caller, projectId).proposals()).extracting("id").containsExactly(visible.id());
+		var result = subject.get(caller, projectId, visible.id());
+		assertThat(result.memoryId()).isEqualTo(global.id());
+		assertThat(result.baseVersion()).isEqualTo(4);
+		assertThat(result.history()).containsExactly(event);
+		assertThat(subject.notice(caller, projectId).pendingByType()).containsEntry("EDIT", 1);
 	}
 
 	@Test
