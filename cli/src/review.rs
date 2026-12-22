@@ -56,6 +56,10 @@ struct Proposal {
     #[serde(default, deserialize_with = "or_default")]
     reason: String,
     before: Option<String>,
+    #[serde(rename = "beforeScope", default)]
+    before_scope: Option<String>,
+    #[serde(rename = "beforeScopeKey", default)]
+    before_scope_key: Option<String>,
     #[serde(default, deserialize_with = "or_default")]
     action: String,
     #[serde(default, deserialize_with = "or_default")]
@@ -81,15 +85,6 @@ fn action_label(action: &str) -> String {
     }
     .into()
 }
-/// before 첫 줄은 "[SCOPE:key] 제목 (vN, id)" 형식이라 변경 전 범위를 여기서 읽는다.
-fn before_scope(before: &str) -> Option<(&str, Option<&str>)> {
-    let head = before.strip_prefix('[')?.split_once(']')?.0;
-    Some(match head.split_once(':') {
-        Some((scope, key)) => (scope, Some(key)),
-        None => (head, None),
-    })
-}
-
 /// 개행·제어·방향 전환 문자를 눈에 보이는 표기로 바꿔 한 줄 안에 가둔다.
 fn safe(s: &str) -> String {
     s.chars()
@@ -145,9 +140,9 @@ fn show(out: &mut impl Write, p: &Proposal) -> std::io::Result<()> {
         let base = p.sources.first().map(|s| format!(" (기준 v{})", s.version));
         writeln!(out, "대상 규칙: {}{}", safe(id), base.unwrap_or_default())?;
     }
-    let was = p.before.as_deref().and_then(before_scope);
     if p.action == "EDIT"
-        && let Some((scope, key)) = was
+        && let Some(scope) = p.before_scope.as_deref()
+        && let key = p.before_scope_key.as_deref()
         && (scope, key) != (p.scope.as_str(), p.scope_key.as_deref())
     {
         writeln!(
@@ -344,7 +339,7 @@ mod tests {
     const ID: &str = "12345678-1234-1234-1234-123456789abc";
     fn proposal(extra: &str) -> String {
         format!(
-            r#"{{"id":"{ID}","title":"규칙","content":"a\nb","scope":"GLOBAL","scopeKey":null,"status":"PENDING","memoryId":"abcdef12-1234-1234-1234-123456789abc","version":3,"reason":"사유","before":"[PROJECT:p-1] 규칙 (v2, abcdef12)\na\nc","action":"EDIT"{extra}}}"#
+            r#"{{"id":"{ID}","title":"규칙","content":"a\nb","scope":"GLOBAL","scopeKey":null,"status":"PENDING","memoryId":"abcdef12-1234-1234-1234-123456789abc","version":3,"reason":"사유","before":"[PROJECT:p-1] 규칙 (v2, abcdef12)\na\nc","beforeScope":"PROJECT","beforeScopeKey":"p-1","action":"EDIT"{extra}}}"#
         )
     }
     /// (요청 시작, 응답 상태, 본문) 순서대로 응답하고 받은 요청 전문을 돌려준다.
