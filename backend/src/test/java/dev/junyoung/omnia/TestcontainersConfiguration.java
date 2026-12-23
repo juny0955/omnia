@@ -25,11 +25,6 @@ public class TestcontainersConfiguration {
 	}
 
 	@Bean
-	DynamicPropertyRegistrar runtimeSchedulerPollInterval() {
-		return registry -> registry.add("omnia.runtime.scheduler.poll-interval", () -> "PT24H");
-	}
-
-	@Bean
 	DynamicPropertyRegistrar adminPasswordHash() {
 		String hash = new BCryptPasswordEncoder(4).encode(ADMIN_PASSWORD);
 		return registry -> registry.add("omnia.admin.password-hash", () -> hash);
