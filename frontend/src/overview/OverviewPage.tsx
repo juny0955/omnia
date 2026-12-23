@@ -3,9 +3,6 @@ import { Link } from 'react-router'
 import { PageHeader } from '../components/PageHeader.tsx'
 import './overview.css'
 import { useResource } from '../api/useResource.ts'
-import { formatTime } from '../executions/format.ts'
-import { RunBadge } from '../executions/RunBadge.tsx'
-import type { Run } from '../executions/types.ts'
 import type { InboxStats } from '../inbox/types.ts'
 import type { Telemetry } from '../monitoring/types.ts'
 import type { Project } from '../project/types.ts'
@@ -27,19 +24,17 @@ export function OverviewPage() {
   const inbox = useResource<InboxStats>('/api/admin/inbox/stats')
   const knowledge = useResource<KnowledgeStats>('/api/admin/knowledge/stats')
   const documents = useResource<DocumentSummary[]>('/api/admin/knowledge/documents?limit=5')
-  const runs = useResource<Run[]>('/api/admin/runtime/runs?limit=200')
-  // 스케줄이 잦으면 빈 실행이 대부분이라, 무언가 처리했거나 문제가 난 실행만 고른다.
-  const notable = runs.data
-    ?.filter((run) => run.succeededItems + run.failedItems > 0 || run.status === 'FAILED' || run.status === 'ABORTED')
-    .slice(0, 5)
   const projects = useResource<Project[]>('/api/admin/projects')
-  const busy = projects.data?.filter((project) => project.status === 'ACTIVE' && project.taskCounts.inProgress + project.taskCounts.blocked > 0)
+  const active = projects.data
+    ?.filter((project) => project.status === 'ACTIVE')
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    .slice(0, 5)
   const proposals = useResource<Proposal[]>('/api/admin/memory/proposals')
   const memories = useResource<Memory[]>('/api/admin/memory')
   const projectName = (id: string) => projects.data?.find((project) => project.id === id)?.name ?? id
   const t = telemetry.data
   const topTools = t ? [...t.tools].sort((a, b) => b.calls - a.calls).slice(0, 3) : []
-  const error = inbox.error || knowledge.error || documents.error || runs.error || telemetry.error || projects.error || proposals.error || memories.error
+  const error = inbox.error || knowledge.error || documents.error || telemetry.error || projects.error || proposals.error || memories.error
 
   const stats = [
     { label: 'Inbox 처리 대기', value: inbox.data?.pending, to: '/inbox' },
@@ -127,13 +122,14 @@ export function OverviewPage() {
         )}
       </section>
 
+      <div className="overview-grid">
       <section className="overview-section">
         <header>
           <h2>활성 프로젝트</h2>
           <Link to="/projects">모두 보기</Link>
         </header>
-        {busy?.length === 0 && <p className="note">진행 중이거나 막힌 작업이 있는 프로젝트가 없습니다.</p>}
-        {busy?.map(({ id, name, taskCounts: c }) => {
+        {active?.length === 0 && <p className="note">활성 프로젝트가 없습니다.</p>}
+        {active?.map(({ id, name, taskCounts: c }) => {
           const counted = c.todo + c.inProgress + c.blocked + c.done
           return (
             <Link key={id} className="overview-row" to={`/projects/${id}`}>
@@ -142,23 +138,6 @@ export function OverviewPage() {
             </Link>
           )
         })}
-      </section>
-
-      <div className="overview-grid">
-      <section className="overview-section">
-        <header>
-          <h2>최근 실행</h2>
-          <Link to="/executions">모두 보기</Link>
-        </header>
-        {notable?.length === 0 && <p className="note">처리하거나 실패한 실행이 없습니다.</p>}
-        {notable?.map((run) => (
-          <div key={run.id} className="overview-row">
-            <span>
-              <RunBadge status={run.status} /> 성공 {run.succeededItems} · 실패 {run.failedItems}
-            </span>
-            <small>{formatTime(run.startedAt)}</small>
-          </div>
-        ))}
       </section>
       <section className="overview-section">
         <header>
