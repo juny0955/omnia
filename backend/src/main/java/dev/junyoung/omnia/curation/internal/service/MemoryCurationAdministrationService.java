@@ -42,7 +42,7 @@ class MemoryCurationAdministrationService implements MemoryCurationAdministratio
 	public List<Run> listRuns(String status, Integer limit, Integer offset) {
 		if (status != null) {
 			status = status.strip().toUpperCase(java.util.Locale.ROOT);
-			if (!Set.of("RUNNING", "SUCCEEDED", "FAILED").contains(status)) throw new IllegalArgumentException("invalid status");
+			if (!Set.of("RUNNING", "SUCCEEDED", "FAILED", "SKIPPED").contains(status)) throw new IllegalArgumentException("invalid status");
 		}
 		int n = limit == null ? 50 : limit;
 		int skip = offset == null ? 0 : offset;

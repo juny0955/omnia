@@ -14,7 +14,7 @@ import type { MemoryCurationRun, MemoryCurationSetting } from './types.ts'
 
 const SIZE = 50
 const BASE = '/api/admin/curation/memory'
-const STATUSES = ['RUNNING', 'SUCCEEDED', 'FAILED'] as const
+const STATUSES = ['RUNNING', 'SUCCEEDED', 'FAILED', 'SKIPPED'] as const
 
 export function MemoryCuration() {
   return (

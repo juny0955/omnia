@@ -47,7 +47,8 @@ class MemoryCurationAdminApiTests {
 
 	@BeforeEach
 	@AfterEach
-	void clear() {
+	void clear() throws Exception {
+		when(maintenance.run(any(), any())).thenReturn(new MemoryMaintenanceStep.Result(0, 0));
 		jdbc.sql("DELETE FROM curation.memory_run").update();
 		jdbc.sql("UPDATE curation.memory_setting SET enabled = false, llm_model_id = null, cron = null, zone = 'UTC', timeout_seconds = 300").update();
 	}
@@ -97,7 +98,7 @@ class MemoryCurationAdminApiTests {
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
 		while ("RUNNING".equals(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(id).query(String.class).single())
 			&& System.nanoTime() < deadline) Thread.sleep(20);
-		assertThat(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(id).query(String.class).single()).isEqualTo("SUCCEEDED");
+		assertThat(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(id).query(String.class).single()).isEqualTo("SKIPPED");
 	}
 
 	@Test
@@ -110,7 +111,7 @@ class MemoryCurationAdminApiTests {
 		try {
 			when(learning.run(any(), any())).thenReturn(LearningReport.EMPTY);
 			UUID memoryRun = startAndWait();
-			assertThat(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(memoryRun).query(String.class).single()).isEqualTo("SUCCEEDED");
+			assertThat(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(memoryRun).query(String.class).single()).isEqualTo("SKIPPED");
 			assertThat(jdbc.sql("SELECT status FROM curation.run WHERE id = ?").param(inboxRun).query(String.class).single()).isEqualTo("FAILED");
 			jdbc.sql("UPDATE curation.run SET status = 'SUCCEEDED' WHERE id = ?").param(inboxRun).update();
 			when(learning.run(any(), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0, 1, "모델 오류"));
@@ -149,6 +150,15 @@ class MemoryCurationAdminApiTests {
 		String list = mvc.perform(get(BASE + "/runs?status=FAILED&limit=1").header(HttpHeaders.AUTHORIZATION, auth()))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 		assertThat(JsonPath.<String>read(list, "$[0].id")).isEqualTo(id.toString());
+		jdbc.sql("""
+			INSERT INTO curation.memory_run (id, trigger_type, timeout_seconds, status, learning_status, maintenance_status,
+			maintenance_result, started_at, finished_at)
+			VALUES (?, 'MANUAL', 20, 'SKIPPED', 'SKIPPED', 'SKIPPED', '{"analyzed":0,"proposed":0}', now(), now())
+			""").param(UUID.randomUUID()).update();
+		String skipped = mvc.perform(get(BASE + "/runs?status=SKIPPED").header(HttpHeaders.AUTHORIZATION, auth()))
+			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<Integer>read(skipped, "$.length()")).isEqualTo(1);
+		assertThat(JsonPath.<String>read(skipped, "$[0].learningStatus")).isEqualTo("SKIPPED");
 		mvc.perform(get(BASE + "/runs/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, auth())).andExpect(status().isNotFound());
 		mvc.perform(get(BASE + "/runs?limit=0").header(HttpHeaders.AUTHORIZATION, auth())).andExpect(status().isBadRequest());
 	}

@@ -121,13 +121,13 @@ export type MemoryCurationSetting = {
   updatedAt: string
 }
 
-type StepStatus = 'SUCCEEDED' | 'FAILED' | null
+type StepStatus = 'SUCCEEDED' | 'FAILED' | 'SKIPPED' | null
 export type MemoryCurationRun = {
   id: string
   triggerType: 'SCHEDULE' | 'MANUAL'
   llmModelId: string | null
   timeoutSeconds: number
-  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED'
+  status: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'SKIPPED'
   learningStatus: StepStatus
   learningResult: Record<string, number> | null
   learningError: string | null

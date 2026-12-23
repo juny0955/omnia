@@ -38,19 +38,20 @@ class MemoryCurationRunnerTests {
 	void recordsFailureAndContinues() throws Exception {
 		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
 		when(learning.run(eq(model), any())).thenThrow(new IllegalStateException("모델 오류"));
-		when(maintenance.run(eq(model), any())).thenReturn(2);
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(3, 2));
 		runner.execute(id, setting);
 		var order = inOrder(learning, runs, maintenance);
 		order.verify(learning).run(eq(model), any());
 		order.verify(runs).learning(id, "FAILED", null, "모델 오류");
 		order.verify(maintenance).run(eq(model), any());
-		order.verify(runs).maintenance(id, "SUCCEEDED", "{\"proposed\":2}", null);
+		order.verify(runs).maintenance(id, "SUCCEEDED", "{\"analyzed\":3,\"proposed\":2}", null);
 		order.verify(runs).finish(id, "FAILED", "모델 오류");
 	}
 
 	@Test
 	@DisplayName("학습 보고서의 모델 실패도 단계 실패로 기록한다")
 	void recordsLearningReportFailure() throws Exception {
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(0, 0));
 		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
 		when(learning.run(eq(model), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0, 1, "모델 오류"));
 		runner.execute(id, setting);
@@ -63,13 +64,49 @@ class MemoryCurationRunnerTests {
 	@DisplayName("학습과 유지보수 성공을 순서대로 기록한다")
 	void recordsSuccess() throws Exception {
 		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
-		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);
+		when(learning.run(eq(model), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0));
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(1, 0));
 		runner.execute(id, setting);
 		var order = inOrder(learning, maintenance, runs);
 		order.verify(learning).run(eq(model), any());
 		order.verify(runs).learning(eq(id), eq("SUCCEEDED"), any(), eq(null));
 		order.verify(maintenance).run(eq(model), any());
 		order.verify(runs).finish(id, "SUCCEEDED", null);
+	}
+
+	@Test
+	@DisplayName("분석 대상이 없으면 단계와 전체를 SKIPPED로 기록한다")
+	void skipsWhenNothingToAnalyze() throws Exception {
+		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
+		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(0, 0));
+		runner.execute(id, setting);
+		verify(runs).learning(eq(id), eq("SKIPPED"), any(), eq(null));
+		verify(runs).maintenance(id, "SKIPPED", "{\"analyzed\":0,\"proposed\":0}", null);
+		verify(runs).finish(id, "SKIPPED", null);
+	}
+
+	@Test
+	@DisplayName("분석했으면 제안이 0이어도 SUCCEEDED이고 한쪽만 건너뛰어도 전체는 SUCCEEDED다")
+	void analyzedWithoutProposalSucceeds() throws Exception {
+		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
+		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(2, 0));
+		runner.execute(id, setting);
+		verify(runs).learning(eq(id), eq("SKIPPED"), any(), eq(null));
+		verify(runs).maintenance(id, "SUCCEEDED", "{\"analyzed\":2,\"proposed\":0}", null);
+		verify(runs).finish(id, "SUCCEEDED", null);
+	}
+
+	@Test
+	@DisplayName("한쪽이 건너뛰어도 다른 쪽 오류가 있으면 전체는 FAILED다")
+	void failureBeatsSkip() throws Exception {
+		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
+		when(learning.run(eq(model), any())).thenReturn(LearningReport.EMPTY);
+		when(maintenance.run(eq(model), any())).thenThrow(new IllegalStateException("유지보수 오류"));
+		runner.execute(id, setting);
+		verify(runs).learning(eq(id), eq("SKIPPED"), any(), eq(null));
+		verify(runs).finish(id, "FAILED", "유지보수 오류");
 	}
 
 	@Test

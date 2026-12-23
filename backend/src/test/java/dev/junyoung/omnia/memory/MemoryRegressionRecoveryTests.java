@@ -92,7 +92,7 @@ class MemoryRegressionRecoveryTests extends MemoryRegressionSupport {
 		enableMemoryCuration();
 
 		String fresh = runMemoryCuration();
-		assertThat(JsonPath.<String>read(fresh, "$.status")).isEqualTo("SUCCEEDED");
+		assertThat(JsonPath.<String>read(fresh, "$.status")).isEqualTo("SKIPPED");
 		assertThat(jdbc.sql("SELECT status FROM curation.memory_run WHERE id = ?").param(stale).query(String.class).single()).isEqualTo("FAILED");
 	}
 
@@ -104,6 +104,7 @@ class MemoryRegressionRecoveryTests extends MemoryRegressionSupport {
 		useLearning(NEW_RULE);
 		enableMemoryCuration();
 
+		observe("PREFERENCE", "Inbox 실패와 독립적으로 학습할 경험", null);
 		UUID inbox = startInbox();
 		assertThat(inboxStatus(inbox)).isEqualTo("FAILED");
 		assertThat(JsonPath.<String>read(runMemoryCuration(), "$.status")).isEqualTo("SUCCEEDED");

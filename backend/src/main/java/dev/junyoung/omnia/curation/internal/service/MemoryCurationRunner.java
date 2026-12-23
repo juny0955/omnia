@@ -57,25 +57,33 @@ public class MemoryCurationRunner {
 
 	void execute(UUID id, MemorySettingRepository.Setting setting) {
 		long deadline = System.nanoTime() + Duration.ofSeconds(setting.timeoutSeconds()).toNanos();
+		String learningStatus;
 		String learningError = null;
+		String maintenanceStatus;
 		String maintenanceError = null;
 		try {
 			var report = learning.run(setting.modelId(), remaining(deadline));
 			learningError = report.failed() > 0 ? report.error() : null;
-			if (!runs.learning(id, learningError == null ? "SUCCEEDED" : "FAILED", JSON.writeValueAsString(report), learningError)) return;
+			learningStatus = report.failed() > 0 ? "FAILED" : report.analyzed() ? "SUCCEEDED" : "SKIPPED";
+			if (!runs.learning(id, learningStatus, JSON.writeValueAsString(report), learningError)) return;
 		} catch (Exception e) {
+			learningStatus = "FAILED";
 			learningError = message(e);
 			if (!runs.learning(id, "FAILED", null, learningError)) return;
 		}
 		try {
-			int count = maintenance.run(setting.modelId(), remaining(deadline));
-			runs.maintenance(id, "SUCCEEDED", JSON.writeValueAsString(java.util.Map.of("proposed", count)), null);
+			var result = maintenance.run(setting.modelId(), remaining(deadline));
+			maintenanceStatus = result.analyzed() > 0 ? "SUCCEEDED" : "SKIPPED";
+			runs.maintenance(id, maintenanceStatus, JSON.writeValueAsString(result), null);
 		} catch (Exception e) {
+			maintenanceStatus = "FAILED";
 			maintenanceError = message(e);
 			runs.maintenance(id, "FAILED", null, maintenanceError);
 		}
 		String error = learningError != null ? learningError : maintenanceError;
-		runs.finish(id, error == null ? "SUCCEEDED" : "FAILED", error);
+		String status = learningStatus.equals("FAILED") || maintenanceStatus.equals("FAILED") ? "FAILED"
+			: learningStatus.equals("SKIPPED") && maintenanceStatus.equals("SKIPPED") ? "SKIPPED" : "SUCCEEDED";
+		runs.finish(id, status, error);
 	}
 
 	private static Duration remaining(long deadline) {

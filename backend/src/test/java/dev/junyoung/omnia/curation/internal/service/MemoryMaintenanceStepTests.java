@@ -52,7 +52,7 @@ class MemoryMaintenanceStepTests {
 		UUID id = memory();
 		feedback(id, "INCORRECT");
 		when(llm.decide(any(), any(), any())).thenReturn(new ChatMaintenanceLlm.Decision("EDIT", "오류 수정", "수정", "새 내용"));
-		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(10))).isEqualTo(1);
+		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(10))).isEqualTo(new MemoryMaintenanceStep.Result(1, 1));
 		assertThat(proposals.pending()).singleElement().satisfies(p -> {
 			assertThat(p.action()).isEqualTo("EDIT");
 			assertThat(p.memoryId()).isEqualTo(id);
@@ -60,7 +60,7 @@ class MemoryMaintenanceStepTests {
 		assertThat(memories.list()).filteredOn(m -> m.id().equals(id)).singleElement()
 			.satisfies(m -> assertThat(m.content()).isEqualTo("기존 내용"));
 		feedback(id, "CORRECTED");
-		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(10))).isZero();
+		assertThat(step.run(UUID.randomUUID(), Duration.ofSeconds(10))).isEqualTo(new MemoryMaintenanceStep.Result(0, 0));
 		verify(llm, times(1)).decide(any(), any(), any());
 	}
 
