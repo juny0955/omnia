@@ -33,9 +33,13 @@ public class MemoryMaintenanceStep {
 	private final JdbcClient jdbc;
 	private final TransactionTemplate tx;
 
-	public int run(UUID modelId, Duration timeout) throws Exception {
+	/** @param analyzed 모델에 판단을 맡긴 규칙 수 @param proposed 그중 제안을 만든 수 */
+	public record Result(int analyzed, int proposed) {}
+
+	public Result run(UUID modelId, Duration timeout) throws Exception {
 		long deadline = System.nanoTime() + timeout.toNanos();
 		Set<UUID> pending = proposals.pending().stream().map(p -> p.memoryId()).filter(Objects::nonNull).collect(Collectors.toSet());
+		int analyzed = 0;
 		int created = 0;
 		for (var memory : memories.listActive()) {
 			if (!memory.status().equals("ACTIVE") || pending.contains(memory.id())) continue;
@@ -50,6 +54,7 @@ public class MemoryMaintenanceStep {
 			String input = "규칙: " + memory.title() + "\n" + memory.content() + "\n피드백:\n" + reports.stream()
 				.map(f -> f.outcome() + ": " + Objects.toString(f.reason(), ""))
 				.collect(Collectors.joining("\n"));
+			analyzed++;
 			var decision = llm.decide(modelId, Duration.ofNanos(remaining), input);
 			if (decision == null || decision.action() == null || !Set.of("NONE", "EDIT", "SUSPEND", "ARCHIVE").contains(decision.action()))
 				throw new IllegalArgumentException("잘못된 유지보수 판단");
@@ -72,6 +77,6 @@ public class MemoryMaintenanceStep {
 			});
 			if (proposed) created++;
 		}
-		return created;
+		return new Result(analyzed, created);
 	}
 }
