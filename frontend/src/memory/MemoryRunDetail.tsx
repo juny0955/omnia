@@ -15,7 +15,7 @@ const LEARNING_LABELS: Record<string, string> = {
   deferred: '보류',
   failed: '실패',
 }
-const MAINTENANCE_LABELS: Record<string, string> = { proposed: '제안' }
+const MAINTENANCE_LABELS: Record<string, string> = { analyzed: '분석', proposed: '제안' }
 
 function Step({
   title,

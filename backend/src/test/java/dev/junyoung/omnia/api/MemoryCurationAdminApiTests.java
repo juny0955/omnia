@@ -155,8 +155,9 @@ class MemoryCurationAdminApiTests {
 			maintenance_result, started_at, finished_at)
 			VALUES (?, 'MANUAL', 20, 'SKIPPED', 'SKIPPED', 'SKIPPED', '{"analyzed":0,"proposed":0}', now(), now())
 			""").param(UUID.randomUUID()).update();
-		String skipped = mvc.perform(get(BASE + "/runs?status=skipped").header(HttpHeaders.AUTHORIZATION, auth()))
+		String skipped = mvc.perform(get(BASE + "/runs?status=SKIPPED").header(HttpHeaders.AUTHORIZATION, auth()))
 			.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<Integer>read(skipped, "$.length()")).isEqualTo(1);
 		assertThat(JsonPath.<String>read(skipped, "$[0].learningStatus")).isEqualTo("SKIPPED");
 		mvc.perform(get(BASE + "/runs/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, auth())).andExpect(status().isNotFound());
 		mvc.perform(get(BASE + "/runs?limit=0").header(HttpHeaders.AUTHORIZATION, auth())).andExpect(status().isBadRequest());

@@ -51,6 +51,7 @@ class MemoryCurationRunnerTests {
 	@Test
 	@DisplayName("학습 보고서의 모델 실패도 단계 실패로 기록한다")
 	void recordsLearningReportFailure() throws Exception {
+		when(maintenance.run(eq(model), any())).thenReturn(new MemoryMaintenanceStep.Result(0, 0));
 		when(runs.learning(any(), any(), any(), any())).thenReturn(true);
 		when(learning.run(eq(model), any())).thenReturn(new LearningReport(1, 0, 0, 0, 0, 0, 0, 1, "모델 오류"));
 		runner.execute(id, setting);

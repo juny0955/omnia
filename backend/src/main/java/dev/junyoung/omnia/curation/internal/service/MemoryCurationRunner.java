@@ -81,7 +81,7 @@ public class MemoryCurationRunner {
 			runs.maintenance(id, "FAILED", null, maintenanceError);
 		}
 		String error = learningError != null ? learningError : maintenanceError;
-		String status = error != null ? "FAILED"
+		String status = learningStatus.equals("FAILED") || maintenanceStatus.equals("FAILED") ? "FAILED"
 			: learningStatus.equals("SKIPPED") && maintenanceStatus.equals("SKIPPED") ? "SKIPPED" : "SUCCEEDED";
 		runs.finish(id, status, error);
 	}
