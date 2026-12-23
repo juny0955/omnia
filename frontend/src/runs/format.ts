@@ -9,8 +9,3 @@ export const STATUS_LABELS: Record<Run['status'], string> = {
 }
 
 export const formatTime = (value: string) => new Date(value).toLocaleString('ko-KR')
-
-export function formatDuration(run: Run) {
-  if (!run.finishedAt) return '-'
-  return `${((Date.parse(run.finishedAt) - Date.parse(run.startedAt)) / 1000).toFixed(1)}초`
-}
