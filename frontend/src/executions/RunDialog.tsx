@@ -1,8 +1,8 @@
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
-import { formatDuration, formatTime } from './format.ts'
-import { RunBadge } from './RunBadge.tsx'
-import type { Run, RunItem } from './types.ts'
+import { formatDuration, formatTime } from '../runs/format.ts'
+import { RunBadge } from '../runs/RunBadge.tsx'
+import type { Run, RunItem } from '../runs/types.ts'
 
 export function RunDialog({ runId, onClose }: { runId: string; onClose: () => void }) {
   const detail = useResource<{ run: Run; items: RunItem[] }>(`/api/admin/runtime/runs/${runId}`)

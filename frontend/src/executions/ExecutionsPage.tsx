@@ -4,10 +4,10 @@ import { useResource } from '../api/useResource.ts'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { Pager } from '../components/Pager.tsx'
 import type { Profile } from '../runtime/types.ts'
-import { formatDuration, formatTime, STATUS_LABELS } from './format.ts'
-import { RunBadge } from './RunBadge.tsx'
+import { formatDuration, formatTime, STATUS_LABELS } from '../runs/format.ts'
+import { RunBadge } from '../runs/RunBadge.tsx'
 import { RunDialog } from './RunDialog.tsx'
-import type { Run } from './types.ts'
+import type { Run } from '../runs/types.ts'
 import './executions.css'
 
 const PAGE_SIZE = 50
