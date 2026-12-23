@@ -5,7 +5,6 @@ import { LoginPage } from './auth/LoginPage.tsx'
 import { clearSession, loadSession, saveSession, type Session } from './auth/session.ts'
 import { PageHeader } from './components/PageHeader.tsx'
 import { CurationPage } from './curation/CurationPage.tsx'
-import { ExecutionsPage } from './executions/ExecutionsPage.tsx'
 import { InboxPage } from './inbox/InboxPage.tsx'
 import { DocumentPage } from './knowledge/DocumentPage.tsx'
 import { KnowledgePage } from './knowledge/KnowledgePage.tsx'
@@ -21,7 +20,6 @@ import { ProjectDocumentPage } from './project/ProjectDocumentPage.tsx'
 import { ProjectDetailPage } from './project/ProjectDetailPage.tsx'
 import { ProjectsPage } from './project/ProjectsPage.tsx'
 import { RegistryPage } from './registry/RegistryPage.tsx'
-import { RuntimePage } from './runtime/RuntimePage.tsx'
 import { SettingsPage } from './settings/SettingsPage.tsx'
 
 const GraphPage = lazy(() => import('./knowledge/GraphPage.tsx').then((m) => ({ default: m.GraphPage })))
@@ -35,10 +33,8 @@ const ELEMENTS: Record<string, ReactNode> = {
   '/tags': <TagsPage />,
   '/memory': <MemoryPage />,
   '/projects': <ProjectsPage />,
-  '/executions': <ExecutionsPage />,
   '/models': <ModelsPage />,
   '/monitoring': <MonitoringPage />,
-  '/runtime': <RuntimePage />,
   '/registry': <RegistryPage />,
   '/settings': <SettingsPage />,
 }

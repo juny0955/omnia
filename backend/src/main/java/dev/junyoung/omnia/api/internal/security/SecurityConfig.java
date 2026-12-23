@@ -28,8 +28,8 @@ class SecurityConfig {
 	private static final String[] DASHBOARD_PATHS = {
 		"/", "/index.html", "/assets/**",
 		"/machines", "/inbox", "/curation", "/knowledge", "/knowledge/*", "/projects", "/projects/*",
-		"/tags", "/agents", "/registry", "/runtime", "/memory",
-		"/executions", "/models", "/monitoring", "/settings"
+		"/tags", "/agents", "/registry", "/memory",
+		"/models", "/monitoring", "/settings"
 	};
 
 	// 필터를 빈으로 만들면 서블릿 컨테이너에도 따로 등록되어 두 번 실행된다.

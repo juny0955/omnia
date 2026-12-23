@@ -30,10 +30,6 @@ import dev.junyoung.omnia.project.task.InvalidTaskException;
 import dev.junyoung.omnia.project.task.TaskVersionConflictException;
 import dev.junyoung.omnia.registry.AssetNotFoundException;
 import dev.junyoung.omnia.registry.DuplicateAssetException;
-import dev.junyoung.omnia.runtime.administration.exception.DuplicateProfileException;
-import dev.junyoung.omnia.runtime.administration.exception.ProfileNotFoundException;
-import dev.junyoung.omnia.runtime.administration.exception.TriggerNotFoundException;
-import dev.junyoung.omnia.runtime.history.RunNotFoundException;
 
 @RestControllerAdvice(basePackageClasses = AdminExceptionHandler.class)
 class AdminExceptionHandler {
@@ -44,8 +40,8 @@ class AdminExceptionHandler {
 	}
 
 	@ExceptionHandler({AgentNotFoundException.class, MachineNotFoundException.class, CredentialNotFoundException.class, AssetNotFoundException.class,
-		ProviderNotFoundException.class, ModelNotFoundException.class, ProfileNotFoundException.class,
-		TriggerNotFoundException.class, RunNotFoundException.class, CurationRunNotFoundException.class, MemoryCurationRunNotFoundException.class, InboxNotFoundException.class,
+		ProviderNotFoundException.class, ModelNotFoundException.class,
+		CurationRunNotFoundException.class, MemoryCurationRunNotFoundException.class, InboxNotFoundException.class,
 		DocumentNotFoundException.class, ProjectNotFoundException.class, ProjectDocumentNotFoundException.class,
 		TaskNotFoundException.class})
 	ProblemDetail notFound(RuntimeException e) {
@@ -54,7 +50,7 @@ class AdminExceptionHandler {
 
 	@ExceptionHandler({DuplicateAgentNameException.class, DuplicateAssetException.class, InternalAgentTokenException.class,
 		DuplicateProviderException.class, DuplicateModelException.class, ProviderInUseException.class,
-		DuplicateProfileException.class, TaskVersionConflictException.class, ConcurrentModificationException.class, MemoryCurationUnavailableException.class})
+		TaskVersionConflictException.class, ConcurrentModificationException.class, MemoryCurationUnavailableException.class})
 	ProblemDetail conflict(RuntimeException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
 	}

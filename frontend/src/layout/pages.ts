@@ -3,7 +3,6 @@ import {
   BookOpen,
   Brain,
   FolderKanban,
-  History,
   Inbox,
   LayoutDashboard,
   Library,
@@ -12,7 +11,6 @@ import {
   Settings,
   Sparkles,
   Tags,
-  Workflow,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -36,8 +34,6 @@ export const NAV_GROUPS: { label?: string; separated?: boolean; pages: Page[] }[
     pages: [
       { path: '/registry', title: 'Registry', icon: Library },
       { path: '/machines', title: 'Machines', icon: Monitor },
-      { path: '/runtime', title: 'Runtime', icon: Workflow, experimental: true },
-      { path: '/executions', title: 'Executions', icon: History, experimental: true },
       { path: '/models', title: 'Models', icon: Brain },
     ],
   },

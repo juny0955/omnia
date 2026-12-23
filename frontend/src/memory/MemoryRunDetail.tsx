@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useResource } from '../api/useResource.ts'
 import { Dialog } from '../components/Dialog.tsx'
-import { formatTime } from '../executions/format.ts'
-import { RunBadge } from '../executions/RunBadge.tsx'
+import { formatTime } from '../runs/format.ts'
+import { RunBadge } from '../runs/RunBadge.tsx'
 import type { MemoryCurationRun } from './types.ts'
 
 const LEARNING_LABELS: Record<string, string> = {

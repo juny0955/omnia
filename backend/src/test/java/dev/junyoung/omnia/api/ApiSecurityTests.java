@@ -61,7 +61,7 @@ class ApiSecurityTests {
 		String[] paths = {
 			"/", "/index.html", "/projects", "/projects/123", "/inbox", "/curation",
 			"/knowledge", "/knowledge/123", "/tags", "/registry", "/machines", "/agents",
-			"/runtime", "/executions", "/models", "/monitoring", "/settings", "/memory"
+			"/models", "/monitoring", "/settings", "/memory"
 		};
 		for (String path : paths) {
 			mvc.perform(get(path)).andExpect(status().is(org.hamcrest.Matchers.not(401)));

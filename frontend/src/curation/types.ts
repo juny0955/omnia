@@ -1,4 +1,4 @@
-import type { Run as RuntimeRun } from '../executions/types.ts'
+import type { Run as BaseRun } from '../runs/types.ts'
 
 export type Setting = {
   enabled: boolean
@@ -15,7 +15,7 @@ export type Option = { id: string; label: string }
 export type Instruction = { domain: string; version: number | null; body: string; usesDefault: boolean }
 
 export type Run = Pick<
-  RuntimeRun,
+  BaseRun,
   | 'id'
   | 'status'
   | 'startedAt'
